@@ -5,6 +5,11 @@ All notable changes to the specification are recorded here.
 The API surface is versioned as `v1`. Changes within `v1` are **additive only**;
 removing a field or changing its type would require `v2`.
 
+## [1.13.94] - 2026-11-29
+
+### Changed
+- **A Grand Slam deciding-set tiebreak reads its final at 10.** In a Grand Slam's deciding set the breaker is played to 10, from 2022 at all four events and from 2019 at the Australian Open. Since 2026-11-29 the API reads those finals at 10, so 9-7 is set point and reads 10-7. The `tiebreaks` description on `GET /history/matches/{matchId}` now says so. The `tiebreak_final` description on the live point row says each set is judged by the same rule, and a recorded final short of 10 is not used there. While a match is live its deciding set is read from the match format. Once the match is complete, the history read is the reference. No field was added or removed.
+
 ## [1.13.93] - 2026-11-26
 
 ### Added
