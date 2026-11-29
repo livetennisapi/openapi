@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Live Tennis API
-  version: "1.13.93"
+  version: "1.13.94"
   contact:
     name: Live Tennis API
     url: https://livetennisapi.com
@@ -9480,7 +9480,10 @@ components:
             wins), a source's finished-match summary, or the point-by-point
             reconstruction — named per set in meta.tiebreaks_source. Nothing
             is inferred from a partial state: a breaker whose closing point no
-            source states reads null rather than an under-report. Before
+            source states reads null rather than an under-report. In a Grand
+            Slam's deciding set the breaker is played to 10 (from 2022 at all
+            four events, from 2019 at the Australian Open), so there 9-7 is
+            set point and reads 10-7 (since 2026-11-29). Before
             2026-09-16 only the tape kind existed and the array was null on
             ~99% of 7-6 sets.
             TIMING. Only the `tape` kind is available the instant a match
@@ -10819,6 +10822,13 @@ components:
             the recorded finals alone, and so read null on a set that closed
             while the match was still live). The deciding set of a
             match-tiebreak format is judged under the 10-point rule.
+            Each set is judged by the same breaker rule as the history
+            tiebreaks entry: in a Grand Slam's deciding set (from 2022 at all
+            four events, from 2019 at the Australian Open) the breaker is
+            played to 10, so 9-7 → [10, 7] and a recorded final short of 10 is
+            not used; every other 7-6 set at 7 (since 2026-11-29). While a
+            match is live its deciding set is read from the match format; once
+            the match is complete the history read is the reference.
     PointUpdate:
       type: object
       description: >-
