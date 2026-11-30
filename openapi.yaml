@@ -1433,8 +1433,9 @@ paths:
 
 
         Tiebreak games are excluded from the DERIVED family and counted
-        separately; the live record collapses a whole tiebreak onto one entry,
-        so most of its points are lost.
+        separately in `tiebreak_games_excluded`, which counts excluded
+        tiebreak entries, not tiebreaks (one per tiebreak point the record
+        holds, plus the closing 7-6 entry of the set).
       operationId: getMatchStatistics
       x-codeSamples:
         - lang: shell
@@ -8366,10 +8367,12 @@ components:
           description: >-
             The free-text round label, verbatim, as published for the match. It is the round
             WITHIN the draw this match belongs to, and the draw is named by
-            `is_qualifying` — NOT by this string. A qualifying draw has its
-            own semi-final and its own final, so `"Buenos Aires 3 -
-            Semi-finals"` with `is_qualifying: true` is the semi-final of the
-            QUALIFYING draw, not of the tournament. Read the two fields
+            `is_qualifying` — NOT by this string. A qualifying draw is listed
+            with the main draw's labels, which count back from the round whose
+            winners qualify. So `"Buenos Aires 3 - Semi-finals"` with
+            `is_qualifying: true` is the round before the last qualifying
+            round, not a semi-final, and its `round_code` reads `SF`.
+            `round_label` gives the plain wording. Read the two fields
             together or not at all. The label also embeds the tournament name
             on most matches — parse the suffix after the last `" - "`, or
             better, use `round_code`.
