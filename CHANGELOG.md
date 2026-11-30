@@ -5,6 +5,20 @@ All notable changes to the specification are recorded here.
 The API surface is versioned as `v1`. Changes within `v1` are **additive only**;
 removing a field or changing its type would require `v2`.
 
+## [1.13.95] - 2026-11-30
+
+### Added
+- **`round_label` names a qualifying round in words.** A qualifying draw uses the main draw's round labels. They count back from the round whose winners qualify. So `round: "US Open - Final"` with `is_qualifying: true` is the last qualifying round, not the final. There the new field reads "Qualifying: round 3 of 3 (final round)". Only Grand Slam singles qualifying is numbered. Other qualifying rows read "Qualifying: <round>" or a bare "Qualifying". The field is null on every row whose `is_qualifying` is not true. It is on the Match object, on `Fixture` (always unnumbered), on `PlayerRecentMatch` and on the current `meetings` of `GET /h2h`. It is also the last field of the broadcast object, so every earlier field keeps its position. `round` and `round_code` are unchanged.
+- **`is_qualifying` on recent matches and head-to-head meetings.** `recent` on `GET /players/{playerId}/stats` and the current `meetings` of `GET /h2h` now carry it. It has the same three values as on the Match object.
+
+### Fixed
+- **`event_status` lists `Defaulted` and `Awarded`.** Both values are served, 4 rows each on 2026-11-30, and a strictly-validating client rejected those rows. The description now gives the count of every value served on that date. The vocabulary page describes both codes.
+- **What a null `is_qualifying` means.** The description said null marked rows written before the flag existed. That was wrong for 2023-2025, where the flag is stated on every row except 262 ATP matches. It now gives the measured state of each period as of 2026-11-30.
+- **An `SF` qualifying row is not a qualifying semi-final.** It is the round before the last qualifying round. The `round_code` description and the vocabulary page now say so. The description gives the count of each code over the 39,348 qualifying matches held on 2026-11-30.
+- **`tiebreak_games_excluded` counts entries, not tiebreaks.** The field description said the live record collapses a whole tiebreak onto one entry. The field counts one entry per tiebreak point the record holds, plus the set's closing 7-6 entry.
+- **The results archive spans 1967 to 2022.** The `GET /history/archive/matches` summary and the `archive` kind of `GET /history/packages` now say so. That kind holds 56 yearly files with 1,485,752 results, measured 2026-11-30.
+- **The ITF serve split note is dated.** Over the 30 days to 2026-11-30, 0 of 4,328 ITF singles payloads carried a first-serve-in figure. None carried first-serve or second-serve points won.
+
 ## [1.13.94] - 2026-11-29
 
 ### Changed
