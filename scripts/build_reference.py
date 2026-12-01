@@ -4306,7 +4306,7 @@ reason is withdrawal. The nearest outcome type for a default is authority-decisi
 VOCAB_SLUG = "tennis-data-vocabulary"
 VOCAB_JSON = "tennis-data-vocabulary.json"
 # The day the meanings below were last checked against the spec's own field descriptions.
-VOCAB_CHECKED = "2026-11-26"
+VOCAB_CHECKED = "2026-11-30"
 
 
 def _schema_enum(spec: dict[str, Any], schema: str, *path: str) -> list[str]:
@@ -4430,8 +4430,9 @@ VOCABULARIES: list[dict[str, Any]] = [
         "title": "Round code",
         "fields": ["Match.round_code", "Fixture.round_code", "GET /history/archive/matches?round="],
         "about": ("The round in one controlled vocabulary, shared by live matches and the results "
-                  "archive. It is relative to the draw: a qualifying semi-final also reads SF, so "
-                  "read it together with is_qualifying. Null when the round label is not recognised. "
+                  "archive. It is relative to the draw: the round before the last qualifying round "
+                  "also reads SF, so read it together with is_qualifying, or read round_label for "
+                  "the qualifying round in words. Null when the round label is not recognised. "
                   "Q appears on matches only: the archive's round filter does not accept it."),
         "codes": lambda s: _schema_enum(s, "Match", "round_code"),
         "labels": {
@@ -4539,6 +4540,8 @@ VOCABULARIES: list[dict[str, Any]] = [
             "Postponed": "Stated as postponed",
             "Interrupted": "Suspended in play, for example rain, darkness or a medical stop",
             "Unresolved": "Closed before a result could be confirmed",
+            "Defaulted": "A player was defaulted",
+            "Awarded": "The record's own word for a default",
         },
     },
     {
