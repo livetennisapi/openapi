@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Live Tennis API
-  version: "1.13.94"
+  version: "1.13.95"
   contact:
     name: Live Tennis API
     url: https://livetennisapi.com
@@ -1433,8 +1433,9 @@ paths:
 
 
         Tiebreak games are excluded from the DERIVED family and counted
-        separately; the live record collapses a whole tiebreak onto one entry,
-        so most of its points are lost.
+        separately in `tiebreak_games_excluded`, which counts excluded
+        tiebreak entries, not tiebreaks (one per tiebreak point the record
+        holds, plus the closing 7-6 entry of the set).
       operationId: getMatchStatistics
       x-codeSamples:
         - lang: shell
@@ -3542,7 +3543,7 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
   /history/archive/matches:
     get:
-      summary: Results archive (1968–2022) — deep historical results (BASIC)
+      summary: Results archive (1967–2022) — deep historical results (BASIC)
       description: >-
         Completed-match RESULTS from a licensed historical corpus — ATP and
         WTA main draws, qualifying/challengers and futures tiers, 1968 through
@@ -4532,7 +4533,8 @@ paths:
             Package family. `tape` (default) = monthly point-by-point match
             tapes; `rankings` = as-of ranking records (ULTRA); `rally` = the
             charted rally corpus (shot-by-shot) as YEARLY exports (ULTRA);
-            `archive` = the results archive (1968–2022) as YEARLY exports,
+            `archive` = the results archive as YEARLY exports (56 files,
+            1967–2022, 1,485,752 results, measured 2026-11-30),
             same entitlement as the tape packages; `elo` = the as-of Elo tape
             as YEARLY exports (ULTRA); `archive_tape` = the RECONSTRUCTED
             2013–2022 point-by-point tape as YEARLY exports — ten periods, 2013
@@ -4543,7 +4545,9 @@ paths:
             download years of them). The yearly kinds' `period`
             is `YYYY`, one file per year, because a fixed historical corpus is
             not an accruing monthly stream. The default means a tape-only
-            client never sees a new kind of row appear.
+            client never sees a new kind of row appear. The 1967 `archive`
+            file holds the 35 results of events that began in that year's
+            last week.
         - name: year
           in: query
           required: false
@@ -7759,6 +7763,14 @@ components:
           type: [string, 'null']
         round_code:
           type: [string, 'null']
+        is_qualifying:
+          type: [boolean, 'null']
+          description: Added 2026-11-30. As on the Match object (three-valued).
+        round_label:
+          type: [string, 'null']
+          description: >-
+            Added 2026-11-30. As on the Match object. The qualifying round in
+            words, null unless is_qualifying is true.
         surface:
           type: [string, 'null']
         indoor:
@@ -8355,10 +8367,12 @@ components:
           description: >-
             The free-text round label, verbatim, as published for the match. It is the round
             WITHIN the draw this match belongs to, and the draw is named by
-            `is_qualifying` — NOT by this string. A qualifying draw has its
-            own semi-final and its own final, so `"Buenos Aires 3 -
-            Semi-finals"` with `is_qualifying: true` is the semi-final of the
-            QUALIFYING draw, not of the tournament. Read the two fields
+            `is_qualifying` — NOT by this string. A qualifying draw is listed
+            with the main draw's labels, which count back from the round whose
+            winners qualify. So `"Buenos Aires 3 - Semi-finals"` with
+            `is_qualifying: true` is the round before the last qualifying
+            round, not a semi-final, and its `round_code` reads `SF`.
+            `round_label` gives the plain wording. Read the two fields
             together or not at all. The label also embeds the tournament name
             on most matches — parse the suffix after the last `" - "`, or
             better, use `round_code`.
@@ -8372,11 +8386,43 @@ components:
             Null when the label is unrecognised — never guessed.
 
             IT IS DRAW-RELATIVE AND CANNOT, BY ITSELF, TELL YOU WHETHER A
-            MATCH IS QUALIFYING. A qualifying semi-final carries `SF`, the
-            same as a main-draw semi-final; only `Q`/`Q1`..`Q4` appear when
+            MATCH IS QUALIFYING. The qualifying draw is listed with the main
+            draw's rounds. So the round before the last qualifying round
+            carries `SF` with `is_qualifying: true`, the same code as a
+            main-draw semi-final. Only `Q`/`Q1`..`Q4` appear when
             the label itself names the round as qualifying, which most labels
-            do not. To branch on main draw vs qualifying, use `round_code`
-            AND `is_qualifying` together.
+            do not. These values stay within v1. Measured 2026-11-30 over
+            39,348 qualifying matches: `SF` 16,140, `F` 8,607, `Q` 4,912,
+            `R32` 3,967, `R64` 2,933, `QF` 1,801, `Q1` 453, `R16` 418, `Q2` 66
+            and null 51. To branch on main draw vs qualifying, use `round_code`
+            AND `is_qualifying` together. Read `round_label` for the
+            qualifying round in words.
+        round_label:
+          type: [string, "null"]
+          description: >-
+            Added 2026-11-30. On a QUALIFYING row (`is_qualifying: true`), the
+            round in words that cannot be read as a main-draw round. The
+            qualifying draw is listed with the main draw's labels, which count
+            back from the round whose winners qualify. 'Final' is the last
+            qualifying round, and 'Semi-finals' is the round before it. So
+            round "US Open - Final" with `round_code` `F` and `is_qualifying:
+            true` is the third and last qualifying round of the US Open. It
+            reads "Qualifying: round 3 of 3 (final round)" here.
+
+
+            There are three forms. "Qualifying: round N of 3", plus " (final
+            round)" for N = 3, is for Grand Slam singles qualifying. That is
+            the one draw whose three-round shape the per-draw match counts
+            prove (all 32 such draws of 2023-2026). "Qualifying: <round>" is
+            for any other qualifying row whose label names a round (final
+            round, semi-final round, quarter-final round, round of 32, round
+            2). "Qualifying" is for a label that names no round we can read. A
+            non-Slam round is never numbered.
+
+
+            Null on every row whose `is_qualifying` is not true. `round` and
+            `round_code` are unchanged. Display `round_label` when it is set
+            and `round` otherwise.
         is_qualifying:
           type: [boolean, "null"]
           description: >-
@@ -8393,12 +8439,20 @@ components:
             vocabulary: a tournament will publish a dozen `Semi-finals` and
             several `Final` that are all qualifying, a week before the main
             draw begins. Neither `tournament`, `tournament_id` nor
-            `round_code` can tell them apart.
+            `round_code` can tell them apart. `round_label` states the
+            qualifying round in words.
 
             THREE-VALUED, and `null` is NOT `false`. `true`/`false` are the
-            source's own assertion; `null` means no source has ever stated
-            it — every row written before the field existed, and rows whose
-            only feed carries no equivalent field. Treat `null` as unknown
+            source's own assertion. `null` means it was never stated for this
+            row. Measured 2026-11-30 over completed matches, for 2023-2025 the
+            flag is stated on every row except 262 ATP matches (0.2% of
+            135,671). Every ITF row of those years reads `false`, because
+            only the ITF main draw was held then. In 2026, 8,956 of 88,371
+            completed rows read `null`. Most are 7,461 UTR matches, whose
+            record carries no such flag. The rest are doubles, rows with no
+            stated or only an inferred event type, and 423 singles rows. Until
+            2026-11-30 this said `null` marked every row written before the
+            field existed, which was wrong for 2023-2025. Treat `null` as unknown
             and filter accordingly, exactly as with every other nullable
             field on this object.
         status:
@@ -8419,12 +8473,20 @@ components:
             scheduled time, no play recorded), never inline on a momentary status flap.
         event_status:
           type: [string, "null"]
-          enum: [Finished, Retired, Cancelled, Walk Over, Postponed, Interrupted, Unresolved, null]
+          enum: [Finished, Retired, Cancelled, Walk Over, Postponed, Interrupted, Unresolved, Defaulted, Awarded, null]
           description: >-
             The stated designator for the match state, published
-            verbatim. `Finished` is by far the most common value — 144,266 of
-            the 150,678 rows carrying one at 2026-09-18 — and until this
-            version it was missing from this enum, so a strictly-validating
+            verbatim. Every value served, with its count over all matches on
+            2026-11-30: `Finished` 179,350, `Retired` 6,694, `Walk Over` 937,
+            `Unresolved` 933, `Cancelled` 828, `Interrupted` 5, `Defaulted` 4
+            and `Awarded` 4. `Defaulted` means a player was defaulted, with
+            outcome `default`. `Awarded` is the record's own word for a
+            default, on four ATP rows of 2023-2024, also with outcome
+            `default`. `Postponed` had none at that date. It is passed through
+            when a record states it. `Defaulted` and `Awarded` were
+            missing from this enum until 2026-11-30, so a strictly-validating
+            generated client rejected those rows. `Finished` was itself missing
+            from this enum until 2026-09-18, so a strictly-validating
             generated client rejected the majority of completed matches. It is
             listed now, with `Unresolved` (every source lost the match before a
             result; see `outcome`). The rest name a match that did not run its
@@ -8960,6 +9022,15 @@ components:
         age_seconds: { type: [integer, "null"], description: "Seconds since the score CONTENT last changed." }
         stale: { type: [boolean, "null"], description: "A live match whose content has frozen past the threshold." }
         served_at: { type: string, format: date-time, description: "When this response was built. Changes on every read — do not use it to detect a new state." }
+        round_label:
+          type: [string, "null"]
+          description: >-
+            Added 2026-11-30. `Match.round_label`. On a qualifying match it is
+            the round in words, and it is null on a main-draw match. Examples
+            are Qualifying: final round, and Qualifying: round 3 of 3 (final
+            round) at a Grand Slam.
+            Bind this, not `round`, where a qualifying Final must not read as
+            a final. It is the last field, so every earlier field keeps its position.
     ScoreWithdrawal:
       type: object
       description: >-
@@ -9141,6 +9212,13 @@ components:
             match's value when the match states one. The qualifying draw is
             published under the main draw's tournament name, so group a
             schedule on `round_code` and this flag together.
+        round_label:
+          type: [string, "null"]
+          description: >-
+            Added 2026-11-30. Same field as `Match.round_label`. On a
+            qualifying fixture it is the round in words ("Qualifying: final
+            round"), null unless `is_qualifying` is true. It is always the
+            unnumbered form here, because a fixture carries no season tier.
         created_at:
           type: [string, "null"]
           format: date-time
@@ -10161,7 +10239,10 @@ components:
 
         TIER 2 — present on essentially all ATP, WTA and Challenger matches and
         on NO ITF singles match: the first and second serve split, break points
-        saved, tiebreaks won, games won, service games played.
+        saved, tiebreaks won, games won, service games played. ITF singles
+        carry no first-serve-in figure and no first-serve or second-serve
+        points won. Over the 30 days to 2026-11-30, 0 of 4,328 ITF singles
+        payloads carried them.
 
         TIER 3 — the winners / unforced-errors / forced-errors family, in
         total and by shot type. Present where the statistics source counts
@@ -10358,8 +10439,11 @@ components:
         tiebreak_games_excluded:
           type: integer
           description: >-
-            Tiebreaks are excluded — the live record collapses a whole tiebreak
-            onto one entry
+            Tiebreaks are excluded. This is a count of excluded tiebreak
+            ENTRIES, not of tiebreaks: one per tiebreak point the record holds,
+            plus the set's closing 7-6 entry. One 7-4 breaker reads 12 (11
+            points and the closing entry) beside games_counted 19, on match
+            98655.
         inconsistent_games_excluded:
           type: integer
           description: >-
@@ -11417,8 +11501,9 @@ components:
           description: >-
             Newest first, capped at 200. `era` says which half served the
             row — 'archive' rows carry `archive_match_id`/`level`/`score`;
-            'current' rows carry `match_id`/`round_code` and read their score
-            from the match endpoints. `winner` is 1|2 OF THIS H2H (p1/p2 as
+            'current' rows carry `match_id`/`round_code`, `is_qualifying` and
+            `round_label` (since 2026-11-30, as on the Match object) and read
+            their score from the match endpoints. `winner` is 1|2 OF THIS H2H (p1/p2 as
             requested), null when underivable.
           items:
             type: object
@@ -11428,6 +11513,14 @@ components:
               tournament: { type: [string, "null"] }
               level: { type: [string, "null"] }
               round: { type: [string, "null"] }
+              is_qualifying:
+                type: [boolean, "null"]
+                description: Current rows only (since 2026-11-30). As on the Match object.
+              round_label:
+                type: [string, "null"]
+                description: >-
+                  Current rows only (since 2026-11-30). As on the Match object.
+                  The qualifying round in words, null unless is_qualifying is true.
               surface: { type: [string, "null"] }
               score: { type: [string, "null"] }
               outcome: { type: [string, "null"] }

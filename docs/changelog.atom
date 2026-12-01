@@ -3,13 +3,37 @@
 <id>https://docs.livetennisapi.com/changelog.html</id>
 <title type="text">Live Tennis API changelog</title>
 <subtitle type="text">Every change to the Live Tennis API specification, dated and versioned, newest first.</subtitle>
-<updated>2026-11-29T00:00:00Z</updated>
+<updated>2026-11-30T00:00:00Z</updated>
 <link rel="self" type="application/atom+xml" href="https://docs.livetennisapi.com/changelog.atom"/>
 <link rel="alternate" type="text/html" href="https://docs.livetennisapi.com/changelog.html"/>
 <link rel="alternate" type="application/feed+json" href="https://docs.livetennisapi.com/changelog.json"/>
 <author><name>Live Tennis API</name><uri>https://livetennisapi.com</uri></author>
 <icon>https://docs.livetennisapi.com/icon-256.png</icon>
 <rights type="text">MIT licence, https://github.com/livetennisapi/openapi/blob/main/LICENSE</rights>
+<entry>
+<id>https://docs.livetennisapi.com/changelog.html#v1.13.95</id>
+<title type="text">1.13.95: round_label names a qualifying round in words, and 7 more changes</title>
+<published>2026-11-30T00:00:00Z</published>
+<updated>2026-11-30T00:00:00Z</updated>
+<link rel="alternate" type="text/html" href="https://docs.livetennisapi.com/changelog.html#v1.13.95"/>
+<category term="Added"/>
+<category term="Fixed"/>
+<summary type="text">Added: round_label names a qualifying round in words. is_qualifying on recent matches and head-to-head meetings. Plus 6 more changes.</summary>
+<content type="html">&lt;h3&gt;Added&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;round_label&lt;/code&gt; names a qualifying round in words.&lt;/strong&gt; A qualifying draw uses the main draw&amp;#x27;s round labels. They count back from the round whose winners qualify. So &lt;code&gt;round: &amp;quot;US Open - Final&amp;quot;&lt;/code&gt; with &lt;code&gt;is_qualifying: true&lt;/code&gt; is the last qualifying round, not the final. There the new field reads &amp;quot;Qualifying: round 3 of 3 (final round)&amp;quot;. Only Grand Slam singles qualifying is numbered. Other qualifying rows read &amp;quot;Qualifying: &amp;lt;round&amp;gt;&amp;quot; or a bare &amp;quot;Qualifying&amp;quot;. The field is null on every row whose &lt;code&gt;is_qualifying&lt;/code&gt; is not true. It is on the Match object, on &lt;code&gt;Fixture&lt;/code&gt; (always unnumbered), on &lt;code&gt;PlayerRecentMatch&lt;/code&gt; and on the current &lt;code&gt;meetings&lt;/code&gt; of &lt;code&gt;GET /h2h&lt;/code&gt;. It is also the last field of the broadcast object, so every earlier field keeps its position. &lt;code&gt;round&lt;/code&gt; and &lt;code&gt;round_code&lt;/code&gt; are unchanged.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;is_qualifying&lt;/code&gt; on recent matches and head-to-head meetings.&lt;/strong&gt; &lt;code&gt;recent&lt;/code&gt; on &lt;code&gt;GET /players/{playerId}/stats&lt;/code&gt; and the current &lt;code&gt;meetings&lt;/code&gt; of &lt;code&gt;GET /h2h&lt;/code&gt; now carry it. It has the same three values as on the Match object.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Fixed&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;event_status&lt;/code&gt; lists &lt;code&gt;Defaulted&lt;/code&gt; and &lt;code&gt;Awarded&lt;/code&gt;.&lt;/strong&gt; Both values are served, 4 rows each on 2026-11-30, and a strictly-validating client rejected those rows. The description now gives the count of every value served on that date. The vocabulary page describes both codes.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;What a null &lt;code&gt;is_qualifying&lt;/code&gt; means.&lt;/strong&gt; The description said null marked rows written before the flag existed. That was wrong for 2023-2025, where the flag is stated on every row except 262 ATP matches. It now gives the measured state of each period as of 2026-11-30.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;An &lt;code&gt;SF&lt;/code&gt; qualifying row is not a qualifying semi-final.&lt;/strong&gt; It is the round before the last qualifying round. The &lt;code&gt;round&lt;/code&gt; and &lt;code&gt;round_code&lt;/code&gt; descriptions and the vocabulary page now say so. The description gives the count of each code over the 39,348 qualifying matches held on 2026-11-30.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;tiebreak_games_excluded&lt;/code&gt; counts entries, not tiebreaks.&lt;/strong&gt; The field description and the &lt;code&gt;GET /matches/{matchId}/statistics&lt;/code&gt; description said the live record collapses a whole tiebreak onto one entry. The field counts one entry per tiebreak point the record holds, plus the set&amp;#x27;s closing 7-6 entry. Both descriptions now say so.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;The results archive spans 1967 to 2022.&lt;/strong&gt; The &lt;code&gt;GET /history/archive/matches&lt;/code&gt; summary and the &lt;code&gt;archive&lt;/code&gt; kind of &lt;code&gt;GET /history/packages&lt;/code&gt; now say so. That kind holds 56 yearly files with 1,485,752 results, measured 2026-11-30.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;The ITF serve split note is dated.&lt;/strong&gt; Over the 30 days to 2026-11-30, 0 of 4,328 ITF singles payloads carried a first-serve-in figure. None carried first-serve or second-serve points won.&lt;/li&gt;
+&lt;/ul&gt;</content>
+</entry>
 <entry>
 <id>https://docs.livetennisapi.com/changelog.html#v1.13.94</id>
 <title type="text">1.13.94: A Grand Slam deciding-set tiebreak reads its final at 10</title>
