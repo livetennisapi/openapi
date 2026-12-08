@@ -5,6 +5,17 @@ All notable changes to the specification are recorded here.
 The API surface is versioned as `v1`. Changes within `v1` are **additive only**;
 removing a field or changing its type would require `v2`.
 
+## [1.13.96] - 2026-12-08
+
+### Fixed
+- **A point value can be null.** `points` on the Score object and on a history tape row is `[p1, p2]`. The schema said each side is a string. A side is null when no point reading exists for that state, and a state with no reading at all is `[null, null]`. A strictly-validating client rejected those rows. Both schemas now allow null per side.
+- **Measured percentages are numbers.** The seven `_pct` fields of the measured match statistics were typed as integers. Values such as `61.5` are served, and a strictly-validating client rejected them. They are now `number` or null.
+- **`indoor` can be null on a match and on a tournament.** Null means we hold no venue record. Both schemas said boolean only.
+- **An incident window can have a null `start`.** The schema said string only.
+- **Four broadcast fields can be null.** They are `status`, `is_doubles`, `is_tiebreak` and `match_tiebreak` on the broadcast object.
+- **A package manifest lists `corrections` files.** The `format` enum of `files` lacked the value the manifest already serves.
+- **Match 229732 carries the right player.** This qualifying match of 2026-12-06 listed another player's record on side 1 from 2026-12-06 to 2026-12-08. The score and the winner were right throughout. The match now links the player who played it, and the 2026-12 history package was rebuilt on 2026-12-08 with the corrected link.
+
 ## [1.13.95] - 2026-11-30
 
 ### Added

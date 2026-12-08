@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "Live Tennis API",
-  "version": "1.13.95",
+  "version": "1.13.96",
   "contact": {
    "name": "Live Tennis API",
    "url": "https://livetennisapi.com"
@@ -5450,8 +5450,12 @@
      },
      "points": {
       "type": "array",
+      "description": "The in-game point score per side as strings, [p1, p2]. A side is null when no point reading exists for this state, and a state with no reading at all is `[null, null]`.",
       "items": {
-       "type": "string"
+       "type": [
+        "string",
+        "null"
+       ]
       }
      },
      "server": {
@@ -5644,7 +5648,10 @@
       "description": "When the incident applies. Every instant is UTC, and `basis` says what the window was read from.",
       "properties": {
        "start": {
-        "type": "string",
+        "type": [
+         "string",
+         "null"
+        ],
         "format": "date-time"
        },
        "end": {
@@ -6844,7 +6851,10 @@
       "description": "Court surface. Null where no source states one, never inferred from a tournament's usual surface in other seasons. TEAM COMPETITIONS (Davis Cup, Billie Jean King Cup, Laver Cup) have no surface at tournament level — each tie is played on the surface its host nation chose — so the match carries its TIE's surface, taken from the ITF's published tie record (venue, indoor/outdoor, surface) and the same for every rubber of that tie; `tournament.surface` stays null for them. A team-event match is null only when the tie's venue is not yet published or the match cannot be matched to a single tie (competition, date window and the nations on court must agree). The other structural null is UTR events, which are not in our tournament list at all and so carry `tournament_id: null` too. For every other event a surface that IS known is published on both the match and its `tournament`, and the two agree."
      },
      "indoor": {
-      "type": "boolean"
+      "type": [
+       "boolean",
+       "null"
+      ]
      },
      "format": {
       "type": [
@@ -7704,7 +7714,10 @@
       "type": "integer"
      },
      "status": {
-      "type": "string",
+      "type": [
+       "string",
+       "null"
+      ],
       "description": "`live`, `completed`, `upcoming`"
      },
      "event_status": {
@@ -7758,7 +7771,10 @@
       ]
      },
      "is_doubles": {
-      "type": "boolean"
+      "type": [
+       "boolean",
+       "null"
+      ]
      },
      "p1_id": {
       "type": [
@@ -7935,10 +7951,16 @@
       ]
      },
      "is_tiebreak": {
-      "type": "boolean"
+      "type": [
+       "boolean",
+       "null"
+      ]
      },
      "match_tiebreak": {
-      "type": "boolean",
+      "type": [
+       "boolean",
+       "null"
+      ],
       "description": "True while a deciding match tiebreak is in play."
      },
      "server": {
@@ -8455,9 +8477,12 @@
      },
      "points": {
       "type": "array",
-      "description": "In-game points as tennis strings (\"0\", \"15\", \"30\", \"40\", \"AD\") — EXCEPT during a tiebreak, where they are the running tiebreak count as plain integer strings (\"0\", \"1\", \"2\", …); `is_tiebreak` tells the two notations apart.",
+      "description": "In-game points as tennis strings (\"0\", \"15\", \"30\", \"40\", \"AD\") — EXCEPT during a tiebreak, where they are the running tiebreak count as plain integer strings (\"0\", \"1\", \"2\", …); `is_tiebreak` tells the two notations apart. A side is null when no point reading exists for this state, and a state with no reading at all is `[null, null]`.",
       "items": {
-       "type": "string"
+       "type": [
+        "string",
+        "null"
+       ]
       }
      },
      "server": {
@@ -8839,7 +8864,8 @@
          "type": "string",
          "enum": [
           "jsonl",
-          "csv"
+          "csv",
+          "corrections"
          ]
         },
         "filename": {
@@ -9275,7 +9301,7 @@
      },
      "first_return_points_won_pct": {
       "type": [
-       "integer",
+       "number",
        "null"
       ]
      },
@@ -9317,7 +9343,7 @@
      },
      "second_return_points_won_pct": {
       "type": [
-       "integer",
+       "number",
        "null"
       ]
      },
@@ -9347,7 +9373,7 @@
      },
      "break_points_saved_pct": {
       "type": [
-       "integer",
+       "number",
        "null"
       ]
      },
@@ -9365,7 +9391,7 @@
      },
      "first_serve_points_won_pct": {
       "type": [
-       "integer",
+       "number",
        "null"
       ]
      },
@@ -9383,7 +9409,7 @@
      },
      "first_serves_in_pct": {
       "type": [
-       "integer",
+       "number",
        "null"
       ]
      },
@@ -9407,7 +9433,7 @@
      },
      "second_serve_points_won_pct": {
       "type": [
-       "integer",
+       "number",
        "null"
       ]
      },
@@ -9425,7 +9451,7 @@
      },
      "second_serves_in_pct": {
       "type": [
-       "integer",
+       "number",
        "null"
       ]
      },
@@ -10543,7 +10569,10 @@
       "description": "Court surface, null where the catalogue holds none — 61 of 10,287 tournaments on 2026-09-20. 35 of those are team competitions (Davis Cup, Billie Jean King Cup, Laver Cup), which have no tournament-level surface to hold: each tie is played on the host nation's choice, and that surface is published on each MATCH of the tie instead. A surface value that is not one of hard/clay/grass is rejected rather than published. 3 are the exhibition catch-all and 23 are ordinary events with no stated surface."
      },
      "indoor": {
-      "type": "boolean"
+      "type": [
+       "boolean",
+       "null"
+      ]
      },
      "city": {
       "type": [

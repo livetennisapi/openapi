@@ -3,7 +3,7 @@
  "description": "The closed codes the Live Tennis API returns for tournaments, rounds, surfaces, results, rankings and charted shots, with their meanings.",
  "url": "https://docs.livetennisapi.com/tennis-data-vocabulary.json",
  "page": "https://docs.livetennisapi.com/tennis-data-vocabulary.html",
- "spec_version": "1.13.95",
+ "spec_version": "1.13.96",
  "license": "MIT, https://github.com/livetennisapi/openapi/blob/main/LICENSE",
  "attribution": "Live Tennis API, https://livetennisapi.com",
  "vocabularies": [
