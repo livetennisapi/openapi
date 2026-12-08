@@ -15,6 +15,38 @@
  ],
  "items": [
   {
+   "id": "https://docs.livetennisapi.com/changelog.html#v1.13.96",
+   "url": "https://docs.livetennisapi.com/changelog.html#v1.13.96",
+   "title": "1.13.96: A point value can be null, and 6 more changes",
+   "summary": "Fixed: A point value can be null. Measured percentages are numbers. Plus 5 more changes.",
+   "content_html": "<h3>Fixed</h3>\n<ul>\n<li><strong>A point value can be null.</strong> <code>points</code> on the Score object and on a history tape row is <code>[p1, p2]</code>. The schema said each side is a string. A side is null when no point reading exists for that state, and a state with no reading at all is <code>[null, null]</code>. A strictly-validating client rejected those rows. Both schemas now allow null per side.</li>\n<li><strong>Measured percentages are numbers.</strong> The seven <code>_pct</code> fields of the measured match statistics were typed as integers. Values such as <code>61.5</code> are served, and a strictly-validating client rejected them. They are now <code>number</code> or null.</li>\n<li><strong><code>indoor</code> can be null on a match and on a tournament.</strong> Null means we hold no venue record. Both schemas said boolean only.</li>\n<li><strong>An incident window can have a null <code>start</code>.</strong> The schema said string only.</li>\n<li><strong>Four broadcast fields can be null.</strong> They are <code>status</code>, <code>is_doubles</code>, <code>is_tiebreak</code> and <code>match_tiebreak</code> on the broadcast object.</li>\n<li><strong>A package manifest lists <code>corrections</code> files.</strong> The <code>format</code> enum of <code>files</code> lacked the value the manifest already serves.</li>\n<li><strong>Match 229732 carries the right player.</strong> This qualifying match of 2026-12-06 listed another player&#x27;s record on side 1 from 2026-12-06 to 2026-12-08. The score and the winner were right throughout. The match now links the player who played it, and the 2026-12 history package was rebuilt on 2026-12-08 with the corrected link.</li>\n</ul>",
+   "date_published": "2026-12-08T00:00:00Z",
+   "tags": [
+    "Fixed"
+   ],
+   "_livetennisapi": {
+    "about": "https://docs.livetennisapi.com/llms.txt",
+    "version": "1.13.96",
+    "date": "2026-12-08",
+    "sections": [
+     {
+      "name": "Fixed",
+      "items": [
+       "A point value can be null. points on the Score object and on a history tape row is [p1, p2]. The schema said each side is a string. A side is null when no point reading exists for that state, and a state with no reading at all is [null, null]. A strictly-validating client rejected those rows. Both schemas now allow null per side.",
+       "Measured percentages are numbers. The seven _pct fields of the measured match statistics were typed as integers. Values such as 61.5 are served, and a strictly-validating client rejected them. They are now number or null.",
+       "indoor can be null on a match and on a tournament. Null means we hold no venue record. Both schemas said boolean only.",
+       "An incident window can have a null start. The schema said string only.",
+       "Four broadcast fields can be null. They are status, is_doubles, is_tiebreak and match_tiebreak on the broadcast object.",
+       "A package manifest lists corrections files. The format enum of files lacked the value the manifest already serves.",
+       "Match 229732 carries the right player. This qualifying match of 2026-12-06 listed another player's record on side 1 from 2026-12-06 to 2026-12-08. The score and the winner were right throughout. The match now links the player who played it, and the 2026-12 history package was rebuilt on 2026-12-08 with the corrected link."
+      ],
+      "notes": []
+     }
+    ],
+    "client_libraries": []
+   }
+  },
+  {
    "id": "https://docs.livetennisapi.com/changelog.html#v1.13.95",
    "url": "https://docs.livetennisapi.com/changelog.html#v1.13.95",
    "title": "1.13.95: round_label names a qualifying round in words, and 7 more changes",

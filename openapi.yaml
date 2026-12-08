@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Live Tennis API
-  version: "1.13.95"
+  version: "1.13.96"
   contact:
     name: Live Tennis API
     url: https://livetennisapi.com
@@ -7166,8 +7166,12 @@ components:
               type: integer
         points:
           type: array
+          description: >-
+            The in-game point score per side as strings, [p1, p2]. A side is
+            null when no point reading exists for this state, and a state with
+            no reading at all is `[null, null]`.
           items:
-            type: string
+            type: [string, "null"]
         server:
           type:
           - integer
@@ -7504,7 +7508,7 @@ components:
             When the incident applies. Every instant is UTC, and `basis` says
             what the window was read from.
           properties:
-            start: { type: string, format: date-time }
+            start: { type: [string, "null"], format: date-time }
             end:
               type:
               - string
@@ -8360,7 +8364,7 @@ components:
             tournament list at all and so carry `tournament_id: null` too.
             For every other event a surface that IS known is published on both
             the match and its `tournament`, and the two agree.
-        indoor: { type: boolean }
+        indoor: { type: [boolean, "null"] }
         format: { type: [string, "null"], enum: [BO3, BO5, null] }
         round:
           type: [string, "null"]
@@ -8969,7 +8973,7 @@ components:
         the set line are already in display form.
       properties:
         match_id: { type: integer }
-        status: { type: string, description: "`live`, `completed`, `upcoming`" }
+        status: { type: [string, "null"], description: "`live`, `completed`, `upcoming`" }
         event_status: { type: [string, "null"], description: "The terminal badge where one is stated (`Finished`, `Retired`, `Walk Over`, `Interrupted`); null on a normal live row." }
         outcome: { type: [string, "null"] }
         winner: { type: [integer, "null"], description: "1 or 2, null until a result is established." }
@@ -8978,7 +8982,7 @@ components:
         round: { type: [string, "null"] }
         surface: { type: [string, "null"] }
         best_of: { type: [integer, "null"] }
-        is_doubles: { type: boolean }
+        is_doubles: { type: [boolean, "null"] }
         p1_id: { type: [integer, "null"] }
         p1_name: { type: [string, "null"] }
         p1_short: { type: [string, "null"], description: "Display short form, `\"J. Sinner\"`. A doubles team keeps each side's last token." }
@@ -9007,8 +9011,8 @@ components:
         p2_set5: { type: [integer, "null"] }
         set_line: { type: [string, "null"], description: "The completed and in-play sets as one string, `\"5-7 2-0\"`." }
         current_set: { type: [integer, "null"] }
-        is_tiebreak: { type: boolean }
-        match_tiebreak: { type: boolean, description: "True while a deciding match tiebreak is in play." }
+        is_tiebreak: { type: [boolean, "null"] }
+        match_tiebreak: { type: [boolean, "null"], description: "True while a deciding match tiebreak is in play." }
         server: { type: [integer, "null"], description: "1 or 2." }
         p1_serving: { type: [boolean, "null"] }
         p2_serving: { type: [boolean, "null"] }
@@ -9350,8 +9354,10 @@ components:
             In-game points as tennis strings ("0", "15", "30", "40", "AD") —
             EXCEPT during a tiebreak, where they are the running tiebreak
             count as plain integer strings ("0", "1", "2", …); `is_tiebreak`
-            tells the two notations apart.
-          items: { type: string }
+            tells the two notations apart. A side is null when no point
+            reading exists for this state, and a state with no reading at all
+            is `[null, null]`.
+          items: { type: [string, "null"] }
         server:
           type: [integer, "null"]
           enum: [1, 2, null]
@@ -9893,7 +9899,7 @@ components:
           items:
             type: object
             properties:
-              format: { type: string, enum: [jsonl, csv] }
+              format: { type: string, enum: [jsonl, csv, corrections] }
               filename: { type: string }
               bytes: { type: integer }
               sha256: { type: string }
@@ -10265,32 +10271,32 @@ components:
         double_faults: { type: [integer, "null"] }
         first_return_points_won: { type: [integer, "null"] }
         first_return_points_won_of: { type: [integer, "null"] }
-        first_return_points_won_pct: { type: [integer, "null"] }
+        first_return_points_won_pct: { type: [number, "null"] }
         max_games_in_row: { type: [integer, "null"] }
         max_points_in_row: { type: [integer, "null"] }
         points_won: { type: [integer, "null"] }
         return_points_won: { type: [integer, "null"] }
         second_return_points_won: { type: [integer, "null"] }
         second_return_points_won_of: { type: [integer, "null"] }
-        second_return_points_won_pct: { type: [integer, "null"] }
+        second_return_points_won_pct: { type: [number, "null"] }
         service_games_won: { type: [integer, "null"] }
         service_points_won: { type: [integer, "null"] }
         break_points_saved: { type: [integer, "null"] }
         break_points_saved_of: { type: [integer, "null"] }
-        break_points_saved_pct: { type: [integer, "null"] }
+        break_points_saved_pct: { type: [number, "null"] }
         first_serve_points_won: { type: [integer, "null"] }
         first_serve_points_won_of: { type: [integer, "null"] }
-        first_serve_points_won_pct: { type: [integer, "null"] }
+        first_serve_points_won_pct: { type: [number, "null"] }
         first_serves_in: { type: [integer, "null"] }
         first_serves_in_of: { type: [integer, "null"] }
-        first_serves_in_pct: { type: [integer, "null"] }
+        first_serves_in_pct: { type: [number, "null"] }
         games_won: { type: [integer, "null"] }
         second_serve_points_won: { type: [integer, "null"] }
         second_serve_points_won_of: { type: [integer, "null"] }
-        second_serve_points_won_pct: { type: [integer, "null"] }
+        second_serve_points_won_pct: { type: [number, "null"] }
         second_serves_in: { type: [integer, "null"] }
         second_serves_in_of: { type: [integer, "null"] }
-        second_serves_in_pct: { type: [integer, "null"] }
+        second_serves_in_pct: { type: [number, "null"] }
         service_games_played: { type: [integer, "null"] }
         tiebreaks_won: { type: [integer, "null"] }
         backhand_errors:
@@ -11077,7 +11083,7 @@ components:
             surface value that is not one of hard/clay/grass is rejected
             rather than published. 3 are the exhibition catch-all and 23 are
             ordinary events with no stated surface.
-        indoor: { type: boolean }
+        indoor: { type: [boolean, "null"] }
         city:
           type: [string, "null"]
           description: Host city, from a curated table — null where not curated.
