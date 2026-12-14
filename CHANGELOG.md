@@ -5,6 +5,11 @@ All notable changes to the specification are recorded here.
 The API surface is versioned as `v1`. Changes within `v1` are **additive only**;
 removing a field or changing its type would require `v2`.
 
+## [1.13.97] - 2026-12-14
+
+### Fixed
+- **ITF World Tennis Tour matches carry their event's name and tournament link.** The ITF's own live scoring first lists many events under a sponsor's title. Later in the week it lists them by tier and city. Matches we created from it kept the event name they were created with. Their `tournament_id` came from a name lookup that could not tell one week of an event from the next. So qualifying matches of W15 Hua Hin and W35 Singapore could not be found by name or by `tournament_id`. Since 2026-12-14 the ingest renames such matches once the ITF lists the event by tier and city. It also links them to that week's tournament when we hold one. On 2026-12-14 we corrected 7,058 completed matches played from 2026-09-06 to 2026-12-14. Of these, 1,485 were renamed. 1,374 of them had carried the event's own title. Match 193652, for example, read "Magic Hotel Tours by FTT (Tunisia)" and now reads "M15 Monastir (Tunisia)". Match 213724 read "ANTALYA SERIES (Turkiye)" and now reads "W15 Antalya (Turkiye)". The other 111 had carried an earlier level name, such as "M15 HERAKLION (Greece)", now "M15 Heraklion (Greece)". 7,047 got the right `tournament_id`. Of those, 2,675 had none and 4,372 named another tournament, mostly the same event's previous week. Results, scores and winners did not change, so `result_version` did not move. Each changed match has a new `updated_at`, so `GET /matches?status=completed&updated_since=` returns it. Match 229588 had a sponsor's title and no `tournament_id`. It now reads "W15 Hua Hin (Thailand)" with `tournament_id` 10274. `GET /matches?status=completed&tournament_id=10274&from=2026-12-05&to=2026-12-08` returns 29 matches, this one included. Their names read "W15 Hua Hin (Thailand)" or "W15 Hua Hin", so filter by `tournament_id` to list an event's matches. No field or endpoint changed.
+
 ## [1.13.96] - 2026-12-08
 
 ### Fixed

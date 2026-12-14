@@ -15,6 +15,32 @@
  ],
  "items": [
   {
+   "id": "https://docs.livetennisapi.com/changelog.html#v1.13.97",
+   "url": "https://docs.livetennisapi.com/changelog.html#v1.13.97",
+   "title": "1.13.97: ITF World Tennis Tour matches carry their event's name and tournament link",
+   "summary": "Fixed: ITF World Tennis Tour matches carry their event's name and tournament link.",
+   "content_html": "<h3>Fixed</h3>\n<ul>\n<li><strong>ITF World Tennis Tour matches carry their event&#x27;s name and tournament link.</strong> The ITF&#x27;s own live scoring first lists many events under a sponsor&#x27;s title. Later in the week it lists them by tier and city. Matches we created from it kept the event name they were created with. Their <code>tournament_id</code> came from a name lookup that could not tell one week of an event from the next. So qualifying matches of W15 Hua Hin and W35 Singapore could not be found by name or by <code>tournament_id</code>. Since 2026-12-14 the ingest renames such matches once the ITF lists the event by tier and city. It also links them to that week&#x27;s tournament when we hold one. On 2026-12-14 we corrected 7,058 completed matches played from 2026-09-06 to 2026-12-14. Of these, 1,485 were renamed. 1,374 of them had carried the event&#x27;s own title. Match 193652, for example, read &quot;Magic Hotel Tours by FTT (Tunisia)&quot; and now reads &quot;M15 Monastir (Tunisia)&quot;. Match 213724 read &quot;ANTALYA SERIES (Turkiye)&quot; and now reads &quot;W15 Antalya (Turkiye)&quot;. The other 111 had carried an earlier level name, such as &quot;M15 HERAKLION (Greece)&quot;, now &quot;M15 Heraklion (Greece)&quot;. 7,047 got the right <code>tournament_id</code>. Of those, 2,675 had none and 4,372 named another tournament, mostly the same event&#x27;s previous week. Results, scores and winners did not change, so <code>result_version</code> did not move. Each changed match has a new <code>updated_at</code>, so <code>GET /matches?status=completed&amp;updated_since=</code> returns it. Match 229588 had a sponsor&#x27;s title and no <code>tournament_id</code>. It now reads &quot;W15 Hua Hin (Thailand)&quot; with <code>tournament_id</code> 10274. <code>GET /matches?status=completed&amp;tournament_id=10274&amp;from=2026-12-05&amp;to=2026-12-08</code> returns 29 matches, this one included. Their names read &quot;W15 Hua Hin (Thailand)&quot; or &quot;W15 Hua Hin&quot;, so filter by <code>tournament_id</code> to list an event&#x27;s matches. No field or endpoint changed.</li>\n</ul>",
+   "date_published": "2026-12-14T00:00:00Z",
+   "tags": [
+    "Fixed"
+   ],
+   "_livetennisapi": {
+    "about": "https://docs.livetennisapi.com/llms.txt",
+    "version": "1.13.97",
+    "date": "2026-12-14",
+    "sections": [
+     {
+      "name": "Fixed",
+      "items": [
+       "ITF World Tennis Tour matches carry their event's name and tournament link. The ITF's own live scoring first lists many events under a sponsor's title. Later in the week it lists them by tier and city. Matches we created from it kept the event name they were created with. Their tournament_id came from a name lookup that could not tell one week of an event from the next. So qualifying matches of W15 Hua Hin and W35 Singapore could not be found by name or by tournament_id. Since 2026-12-14 the ingest renames such matches once the ITF lists the event by tier and city. It also links them to that week's tournament when we hold one. On 2026-12-14 we corrected 7,058 completed matches played from 2026-09-06 to 2026-12-14. Of these, 1,485 were renamed. 1,374 of them had carried the event's own title. Match 193652, for example, read \"Magic Hotel Tours by FTT (Tunisia)\" and now reads \"M15 Monastir (Tunisia)\". Match 213724 read \"ANTALYA SERIES (Turkiye)\" and now reads \"W15 Antalya (Turkiye)\". The other 111 had carried an earlier level name, such as \"M15 HERAKLION (Greece)\", now \"M15 Heraklion (Greece)\". 7,047 got the right tournament_id. Of those, 2,675 had none and 4,372 named another tournament, mostly the same event's previous week. Results, scores and winners did not change, so result_version did not move. Each changed match has a new updated_at, so GET /matches?status=completed&updated_since= returns it. Match 229588 had a sponsor's title and no tournament_id. It now reads \"W15 Hua Hin (Thailand)\" with tournament_id 10274. GET /matches?status=completed&tournament_id=10274&from=2026-12-05&to=2026-12-08 returns 29 matches, this one included. Their names read \"W15 Hua Hin (Thailand)\" or \"W15 Hua Hin\", so filter by tournament_id to list an event's matches. No field or endpoint changed."
+      ],
+      "notes": []
+     }
+    ],
+    "client_libraries": []
+   }
+  },
+  {
    "id": "https://docs.livetennisapi.com/changelog.html#v1.13.96",
    "url": "https://docs.livetennisapi.com/changelog.html#v1.13.96",
    "title": "1.13.96: A point value can be null, and 6 more changes",
