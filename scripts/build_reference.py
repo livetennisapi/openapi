@@ -929,7 +929,7 @@ the second to player 2. Once that clicks, the rest of the API reads the same way
 In code the key travels in the <code>X-API-Key</code> header rather than the URL:</p>
 <pre><code>curl -H "X-API-Key: YOUR_KEY" \\
   "{E(base)}/matches?status=live"</code></pre>
-<p>Your key is on <a href="{SITE}/account">{SITE}/account</a> behind
+<p>Your key is on <a href="{SITE}/account/">{SITE}/account/</a> behind
 <strong>Show my key</strong>.</p>
 
 <h2 id="base-url">Base URL</h2>
