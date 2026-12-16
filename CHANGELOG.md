@@ -5,6 +5,11 @@ All notable changes to the specification are recorded here.
 The API surface is versioned as `v1`. Changes within `v1` are **additive only**;
 removing a field or changing its type would require `v2`.
 
+## [1.13.98] - 2026-12-16
+
+### Fixed
+- **The match list says it carries the score.** The summary of `GET /matches` said only that it lists matches by lifecycle status. Each row has always carried the match's latest `score`, with sets, games and points. So one `GET /matches?status=live` call reads the score of every live match, up to 200 per page with `limit=200`. Page on `meta.has_more` when more are live. A reader of the summary alone could take it for a list of ids and call `GET /matches/{matchId}/score` once per match. The summary now names the score. No field or endpoint changed.
+
 ## [1.13.97] - 2026-12-14
 
 ### Fixed

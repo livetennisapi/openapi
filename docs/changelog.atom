@@ -3,13 +3,26 @@
 <id>https://docs.livetennisapi.com/changelog.html</id>
 <title type="text">Live Tennis API changelog</title>
 <subtitle type="text">Every change to the Live Tennis API specification, dated and versioned, newest first.</subtitle>
-<updated>2026-12-14T00:00:00Z</updated>
+<updated>2026-12-16T00:00:00Z</updated>
 <link rel="self" type="application/atom+xml" href="https://docs.livetennisapi.com/changelog.atom"/>
 <link rel="alternate" type="text/html" href="https://docs.livetennisapi.com/changelog.html"/>
 <link rel="alternate" type="application/feed+json" href="https://docs.livetennisapi.com/changelog.json"/>
 <author><name>Live Tennis API</name><uri>https://livetennisapi.com</uri></author>
 <icon>https://docs.livetennisapi.com/icon-256.png</icon>
 <rights type="text">MIT licence, https://github.com/livetennisapi/openapi/blob/main/LICENSE</rights>
+<entry>
+<id>https://docs.livetennisapi.com/changelog.html#v1.13.98</id>
+<title type="text">1.13.98: The match list says it carries the score</title>
+<published>2026-12-16T00:00:00Z</published>
+<updated>2026-12-16T00:00:00Z</updated>
+<link rel="alternate" type="text/html" href="https://docs.livetennisapi.com/changelog.html#v1.13.98"/>
+<category term="Fixed"/>
+<summary type="text">Fixed: The match list says it carries the score.</summary>
+<content type="html">&lt;h3&gt;Fixed&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;The match list says it carries the score.&lt;/strong&gt; The summary of &lt;code&gt;GET /matches&lt;/code&gt; said only that it lists matches by lifecycle status. Each row has always carried the match&amp;#x27;s latest &lt;code&gt;score&lt;/code&gt;, with sets, games and points. So one &lt;code&gt;GET /matches?status=live&lt;/code&gt; call reads the score of every live match, up to 200 per page with &lt;code&gt;limit=200&lt;/code&gt;. Page on &lt;code&gt;meta.has_more&lt;/code&gt; when more are live. A reader of the summary alone could take it for a list of ids and call &lt;code&gt;GET /matches/{matchId}/score&lt;/code&gt; once per match. The summary now names the score. No field or endpoint changed.&lt;/li&gt;
+&lt;/ul&gt;</content>
+</entry>
 <entry>
 <id>https://docs.livetennisapi.com/changelog.html#v1.13.97</id>
 <title type="text">1.13.97: ITF World Tennis Tour matches carry their event's name and tournament link</title>

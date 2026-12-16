@@ -15,6 +15,32 @@
  ],
  "items": [
   {
+   "id": "https://docs.livetennisapi.com/changelog.html#v1.13.98",
+   "url": "https://docs.livetennisapi.com/changelog.html#v1.13.98",
+   "title": "1.13.98: The match list says it carries the score",
+   "summary": "Fixed: The match list says it carries the score.",
+   "content_html": "<h3>Fixed</h3>\n<ul>\n<li><strong>The match list says it carries the score.</strong> The summary of <code>GET /matches</code> said only that it lists matches by lifecycle status. Each row has always carried the match&#x27;s latest <code>score</code>, with sets, games and points. So one <code>GET /matches?status=live</code> call reads the score of every live match, up to 200 per page with <code>limit=200</code>. Page on <code>meta.has_more</code> when more are live. A reader of the summary alone could take it for a list of ids and call <code>GET /matches/{matchId}/score</code> once per match. The summary now names the score. No field or endpoint changed.</li>\n</ul>",
+   "date_published": "2026-12-16T00:00:00Z",
+   "tags": [
+    "Fixed"
+   ],
+   "_livetennisapi": {
+    "about": "https://docs.livetennisapi.com/llms.txt",
+    "version": "1.13.98",
+    "date": "2026-12-16",
+    "sections": [
+     {
+      "name": "Fixed",
+      "items": [
+       "The match list says it carries the score. The summary of GET /matches said only that it lists matches by lifecycle status. Each row has always carried the match's latest score, with sets, games and points. So one GET /matches?status=live call reads the score of every live match, up to 200 per page with limit=200. Page on meta.has_more when more are live. A reader of the summary alone could take it for a list of ids and call GET /matches/{matchId}/score once per match. The summary now names the score. No field or endpoint changed."
+      ],
+      "notes": []
+     }
+    ],
+    "client_libraries": []
+   }
+  },
+  {
    "id": "https://docs.livetennisapi.com/changelog.html#v1.13.97",
    "url": "https://docs.livetennisapi.com/changelog.html#v1.13.97",
    "title": "1.13.97: ITF World Tennis Tour matches carry their event's name and tournament link",

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Live Tennis API
-  version: "1.13.97"
+  version: "1.13.98"
   contact:
     name: Live Tennis API
     url: https://livetennisapi.com
@@ -313,7 +313,7 @@ paths:
                   version: { type: string, const: v1 }
   /matches:
     get:
-      summary: List matches by lifecycle status (FREE)
+      summary: List matches by lifecycle status, each with its latest score (FREE)
       description: >-
         `status=live` and `status=upcoming` are the FREE current-state picture.
         `status=completed` pages historical results and is part of the paid
