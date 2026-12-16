@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "Live Tennis API",
-  "version": "1.13.97",
+  "version": "1.13.98",
   "contact": {
    "name": "Live Tennis API",
    "url": "https://livetennisapi.com"
@@ -106,7 +106,7 @@
   },
   "/matches": {
    "get": {
-    "summary": "List matches by lifecycle status (FREE)",
+    "summary": "List matches by lifecycle status, each with its latest score (FREE)",
     "description": "`status=live` and `status=upcoming` are the FREE current-state picture. `status=completed` pages historical results and is part of the paid History product — it requires BASIC (the same rule as `/history/matches`). A FREE key may spend its 20 free history calls per calendar month here; past that the answer is `403 upgrade_required` carrying `free_history_taste: \"used\"`. The `player`, `country`, `from`/`to`, `tour`, `draw`, `has_analysis` and `has_market` filters are optional, AND-composed, applied inside the query (before pagination), and work on every status — omitting them returns exactly what the endpoint returned before they existed. `has_analysis` and `has_market` are the two availability flags every row already carries: filter the slate with them and call `/matches/{matchId}/analysis` and `/matches/{matchId}/prices` only for the ids that have something, rather than probing per match for a 404.",
     "operationId": "listMatches",
     "x-codeSamples": [

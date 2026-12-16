@@ -125,7 +125,7 @@ Prices: https://livetennisapi.com/historical-tennis-data-api
 
 ## Endpoints
 - GET /health — Liveness probe (no auth)
-- GET /matches — List matches by lifecycle status (FREE)
+- GET /matches — List matches by lifecycle status, each with its latest score (FREE)
 - GET /matches/{matchId} — Full match detail (FREE; +market PRO, +analysis ULTRA)
 - GET /matches/{matchId}/score — Current score only — lowest-latency REST read (FREE)
 - GET /matches/{matchId}/events — Match events, newest first (PRO)
