@@ -5,6 +5,11 @@ All notable changes to the specification are recorded here.
 The API surface is versioned as `v1`. Changes within `v1` are **additive only**;
 removing a field or changing its type would require `v2`.
 
+## [1.13.99] - 2026-12-17
+
+### Fixed
+- **The status frame is in the spec.** The native `/ws` sends a `status` frame for `signals:["status"]`, and the push feed has carried it on `status:match:{match_id}` / `status:slate` since 2026-08-26. The spec named neither. It fires when a match retires, walks over, is postponed or cancelled, or a suspension clears, live or not. It carries `event_status`, `outcome`, `winner` and `withdrew`, the side that withdrew, so a retirement reaches a client as it is recorded. The `/ws-token` description now names the two channels, which its `channels` object lists as `status_match` / `status_slate` when they are on for the key. No field, frame or endpoint changed.
+
 ## [1.13.98] - 2026-12-16
 
 ### Fixed

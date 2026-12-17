@@ -15,6 +15,32 @@
  ],
  "items": [
   {
+   "id": "https://docs.livetennisapi.com/changelog.html#v1.13.99",
+   "url": "https://docs.livetennisapi.com/changelog.html#v1.13.99",
+   "title": "1.13.99: The status frame is in the spec",
+   "summary": "Fixed: The status frame is in the spec.",
+   "content_html": "<h3>Fixed</h3>\n<ul>\n<li><strong>The status frame is in the spec.</strong> The native <code>/ws</code> sends a <code>status</code> frame for <code>signals:[&quot;status&quot;]</code>, and the push feed has carried it on <code>status:match:{match_id}</code> / <code>status:slate</code> since 2026-08-26. The spec named neither. It fires when a match retires, walks over, is postponed or cancelled, or a suspension clears, live or not. It carries <code>event_status</code>, <code>outcome</code>, <code>winner</code> and <code>withdrew</code>, the side that withdrew, so a retirement reaches a client as it is recorded. The <code>/ws-token</code> description now names the two channels, which its <code>channels</code> object lists as <code>status_match</code> / <code>status_slate</code> when they are on for the key. No field, frame or endpoint changed.</li>\n</ul>",
+   "date_published": "2026-12-17T00:00:00Z",
+   "tags": [
+    "Fixed"
+   ],
+   "_livetennisapi": {
+    "about": "https://docs.livetennisapi.com/llms.txt",
+    "version": "1.13.99",
+    "date": "2026-12-17",
+    "sections": [
+     {
+      "name": "Fixed",
+      "items": [
+       "The status frame is in the spec. The native /ws sends a status frame for signals:[\"status\"], and the push feed has carried it on status:match:{match_id} / status:slate since 2026-08-26. The spec named neither. It fires when a match retires, walks over, is postponed or cancelled, or a suspension clears, live or not. It carries event_status, outcome, winner and withdrew, the side that withdrew, so a retirement reaches a client as it is recorded. The /ws-token description now names the two channels, which its channels object lists as status_match / status_slate when they are on for the key. No field, frame or endpoint changed."
+      ],
+      "notes": []
+     }
+    ],
+    "client_libraries": []
+   }
+  },
+  {
    "id": "https://docs.livetennisapi.com/changelog.html#v1.13.98",
    "url": "https://docs.livetennisapi.com/changelog.html#v1.13.98",
    "title": "1.13.98: The match list says it carries the score",

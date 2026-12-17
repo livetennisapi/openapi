@@ -3,13 +3,26 @@
 <id>https://docs.livetennisapi.com/changelog.html</id>
 <title type="text">Live Tennis API changelog</title>
 <subtitle type="text">Every change to the Live Tennis API specification, dated and versioned, newest first.</subtitle>
-<updated>2026-12-16T00:00:00Z</updated>
+<updated>2026-12-17T00:00:00Z</updated>
 <link rel="self" type="application/atom+xml" href="https://docs.livetennisapi.com/changelog.atom"/>
 <link rel="alternate" type="text/html" href="https://docs.livetennisapi.com/changelog.html"/>
 <link rel="alternate" type="application/feed+json" href="https://docs.livetennisapi.com/changelog.json"/>
 <author><name>Live Tennis API</name><uri>https://livetennisapi.com</uri></author>
 <icon>https://docs.livetennisapi.com/icon-256.png</icon>
 <rights type="text">MIT licence, https://github.com/livetennisapi/openapi/blob/main/LICENSE</rights>
+<entry>
+<id>https://docs.livetennisapi.com/changelog.html#v1.13.99</id>
+<title type="text">1.13.99: The status frame is in the spec</title>
+<published>2026-12-17T00:00:00Z</published>
+<updated>2026-12-17T00:00:00Z</updated>
+<link rel="alternate" type="text/html" href="https://docs.livetennisapi.com/changelog.html#v1.13.99"/>
+<category term="Fixed"/>
+<summary type="text">Fixed: The status frame is in the spec.</summary>
+<content type="html">&lt;h3&gt;Fixed&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;The status frame is in the spec.&lt;/strong&gt; The native &lt;code&gt;/ws&lt;/code&gt; sends a &lt;code&gt;status&lt;/code&gt; frame for &lt;code&gt;signals:[&amp;quot;status&amp;quot;]&lt;/code&gt;, and the push feed has carried it on &lt;code&gt;status:match:{match_id}&lt;/code&gt; / &lt;code&gt;status:slate&lt;/code&gt; since 2026-08-26. The spec named neither. It fires when a match retires, walks over, is postponed or cancelled, or a suspension clears, live or not. It carries &lt;code&gt;event_status&lt;/code&gt;, &lt;code&gt;outcome&lt;/code&gt;, &lt;code&gt;winner&lt;/code&gt; and &lt;code&gt;withdrew&lt;/code&gt;, the side that withdrew, so a retirement reaches a client as it is recorded. The &lt;code&gt;/ws-token&lt;/code&gt; description now names the two channels, which its &lt;code&gt;channels&lt;/code&gt; object lists as &lt;code&gt;status_match&lt;/code&gt; / &lt;code&gt;status_slate&lt;/code&gt; when they are on for the key. No field, frame or endpoint changed.&lt;/li&gt;
+&lt;/ul&gt;</content>
+</entry>
 <entry>
 <id>https://docs.livetennisapi.com/changelog.html#v1.13.98</id>
 <title type="text">1.13.98: The match list says it carries the score</title>
