@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Live Tennis API
-  version: "1.13.98"
+  version: "1.13.99"
   contact:
     name: Live Tennis API
     url: https://livetennisapi.com
@@ -143,6 +143,17 @@ info:
     timeouts, trainer calls, toilet breaks, whole-match stops and clock-inferred
     pauses, each an Event object plus `match_id` — (schemas
     `BreakPoint` / `BreakPointResult`). Without `signals`, score frames only.
+
+    `signals:["status"]` adds a `status` frame each time a subscribed match's
+    status changes: a retirement, walkover, postponement, cancellation, or a
+    suspension clearing. Unlike `score`, it fires whether or not the match is
+    live. Its fields are `type` (`status`), `match_id`, `status`,
+    `event_status`, `event_status_updated_at` (when we recorded the change),
+    `outcome`, `winner`, `withdrew` (1 or 2, the side that withdrew, where it
+    can be told), `result_version`, `result_restated_at` and `ts`. A
+    correction to a published result sends one too, with `status` and
+    `event_status` unchanged. There is no replay: after a reconnect, re-read
+    `GET /matches/{matchId}` or its `/status-history`.
 
     `signals` may also name `points` — the live per-point event stream: one
     `point` frame (schema `PointFrame`) per persisted point of your
@@ -6480,7 +6491,10 @@ paths:
         `signal:match:{match_id}` / `signal:slate` (derived `break_point`,
         `break_point_result` and `divergence` events, and since 2026-09-12 the
         stoppage family: `medical_timeout_start/end`, `trainer_called/_end`,
-        `toilet_break_start/end`, `stoppage_start/end`, `pause_start/end`). A family absent from
+        `toilet_break_start/end`, `stoppage_start/end`, `pause_start/end`), and
+        `status:match:{match_id}` / `status:slate`, listed as `status_match` /
+        `status_slate`: the same `status` frame the native `/ws` sends for
+        `signals:["status"]`. A family absent from
         the response will not deliver for your key right now.
         Deliberately separate channels: a `slate:all` subscriber asked
         for score states and never starts receiving events unasked. Point
