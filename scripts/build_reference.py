@@ -281,7 +281,7 @@ CLARITY = (
 
 
 def load_spec() -> dict[str, Any]:
-    return yaml.safe_load(SPEC.read_text(encoding="utf-8"))
+    return yaml.load(SPEC.read_text(encoding="utf-8"), Loader=build_code_samples.SAFE_LOADER)  # noqa: S506
 
 
 def resolve(node: Any, spec: dict[str, Any], _seen: frozenset[str] = frozenset()) -> Any:

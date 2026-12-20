@@ -24,7 +24,9 @@ jobs:
       # Spectral's oas ruleset crashes on 3.1 nullable type-arrays combined
       # with enum, which this spec uses throughout.
       - name: Lint the specification
-        run: npx --yes @redocly/cli@latest lint openapi.yaml --format=stylish
+        # Pinned, so a new Redocly release can't change the verdict on an unchanged spec.
+        # Dependabot doesn't see npx versions: bump this by hand.
+        run: npx --yes @redocly/cli@2.97.0 lint openapi.yaml --format=stylish
 
   contract:
     name: Parses + structural invariants
@@ -51,7 +53,8 @@ jobs:
           python - <<'PY'
           import sys, yaml
 
-          spec = yaml.safe_load(open('openapi.yaml'))
+          # libyaml when present: the same result, about ten times faster on this spec.
+          spec = yaml.load(open('openapi.yaml'), Loader=getattr(yaml, 'CSafeLoader', yaml.SafeLoader))
           fail = []
 
           if spec.get('openapi', '').split('.')[0] != '3':
