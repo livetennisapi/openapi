@@ -70,7 +70,13 @@ class MapError(Exception):
 # --------------------------------------------------------------------- loading
 
 
-class _UniqueKeyLoader(yaml.SafeLoader):
+# libyaml's parser reads the 516 KB spec about ten times faster than the pure Python one,
+# with the same result. The checks parse it several times per run, so CI uses it.
+# Without libyaml (a PyYAML build without the C extension) the pure Python loader runs.
+SAFE_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
+
+class _UniqueKeyLoader(SAFE_LOADER):
     """A safe loader that refuses a repeated key instead of keeping the last one."""
 
 
@@ -475,7 +481,7 @@ def render_spec(text: str, samples: dict[str, list[dict[str, str]]]) -> str:
 
 def generate(text: str, methods: dict[str, Any]) -> str:
     """The spec text with fresh samples, after checking the map against the spec."""
-    spec = yaml.safe_load(text)
+    spec = yaml.load(text, Loader=SAFE_LOADER)  # noqa: S506
     found = problems(spec, methods)
     if found:
         raise MapError("\n  ".join(["the method map and the spec disagree:", *found]))
@@ -483,14 +489,14 @@ def generate(text: str, methods: dict[str, Any]) -> str:
     new_text = render_spec(text, samples)
     # Read the result back. The samples must parse to exactly what was generated,
     # and nothing else in the spec may change.
-    reread = yaml.safe_load(new_text)
+    reread = yaml.load(new_text, Loader=SAFE_LOADER)  # noqa: S506
     for oid, (_m, _p, op) in spec_operations(reread).items():
         if op.get(BLOCK_KEY) != samples[oid]:
             raise MapError(f"{oid}: the written samples do not read back as generated")
         op.pop(BLOCK_KEY)
     # Compare with the spec as given, minus only the operations' own samples, so a line the
     # strip removed by mistake shows up here.
-    original = yaml.safe_load(text)
+    original = yaml.load(text, Loader=SAFE_LOADER)  # noqa: S506
     for _oid, (_m, _p, op) in spec_operations(original).items():
         op.pop(BLOCK_KEY, None)
     if reread != original:
@@ -535,7 +541,7 @@ def main() -> int:
     args = ap.parse_args()
 
     if args.coverage:
-        print(coverage_table(yaml.safe_load(SPEC.read_text(encoding="utf-8")), load_methods()))
+        print(coverage_table(yaml.load(SPEC.read_text(encoding="utf-8"), Loader=SAFE_LOADER), load_methods()))  # noqa: S506
         return 0
     if args.check:
         found = check()
