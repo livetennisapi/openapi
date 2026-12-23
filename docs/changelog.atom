@@ -3,13 +3,27 @@
 <id>https://docs.livetennisapi.com/changelog.html</id>
 <title type="text">Live Tennis API changelog</title>
 <subtitle type="text">Every change to the Live Tennis API specification, dated and versioned, newest first.</subtitle>
-<updated>2026-12-17T00:00:00Z</updated>
+<updated>2026-12-23T00:00:00Z</updated>
 <link rel="self" type="application/atom+xml" href="https://docs.livetennisapi.com/changelog.atom"/>
 <link rel="alternate" type="text/html" href="https://docs.livetennisapi.com/changelog.html"/>
 <link rel="alternate" type="application/feed+json" href="https://docs.livetennisapi.com/changelog.json"/>
 <author><name>Live Tennis API</name><uri>https://livetennisapi.com</uri></author>
 <icon>https://docs.livetennisapi.com/icon-256.png</icon>
 <rights type="text">MIT licence, https://github.com/livetennisapi/openapi/blob/main/LICENSE</rights>
+<entry>
+<id>https://docs.livetennisapi.com/changelog.html#v1.13.100</id>
+<title type="text">1.13.100: Name searches ignore accents, and 1 more change</title>
+<published>2026-12-23T00:00:00Z</published>
+<updated>2026-12-23T00:00:00Z</updated>
+<link rel="alternate" type="text/html" href="https://docs.livetennisapi.com/changelog.html#v1.13.100"/>
+<category term="Changed"/>
+<summary type="text">Changed: Name searches ignore accents. UTR Pro Tennis Tour matches carry a draw and a gender.</summary>
+<content type="html">&lt;h3&gt;Changed&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Name searches ignore accents.&lt;/strong&gt; Since 2026-12-23 &lt;code&gt;GET /players?search=&lt;/code&gt; and &lt;code&gt;GET /tournaments?search=&lt;/code&gt; ignore case and accents. That holds for the name you type and for the stored name. &lt;code&gt;search=Świątek&lt;/code&gt; finds &lt;code&gt;Iga Swiatek&lt;/code&gt;, and &lt;code&gt;search=Cina&lt;/code&gt; finds &lt;code&gt;Federico Cinà&lt;/code&gt;. &lt;code&gt;search=Sao Carlos&lt;/code&gt; finds &lt;code&gt;W15 São Carlos&lt;/code&gt;. Before that date an accent on either side returned nothing. Letters with no base letter follow fixed pairs, such as &lt;code&gt;ß&lt;/code&gt; and &lt;code&gt;ss&lt;/code&gt;. Nothing else is transliterated, so &lt;code&gt;Müller&lt;/code&gt; matches &lt;code&gt;Muller&lt;/code&gt;, not &lt;code&gt;Mueller&lt;/code&gt;. Three more filters also try the typed name with its accents removed. They are &lt;code&gt;name=&lt;/code&gt; on &lt;code&gt;GET /history/archive/matches&lt;/code&gt; and &lt;code&gt;GET /history/archive/players&lt;/code&gt;, and &lt;code&gt;player=&lt;/code&gt; on &lt;code&gt;GET /rally/matches&lt;/code&gt;. There &lt;code&gt;name=Björn Borg&lt;/code&gt; finds &lt;code&gt;Bjorn Borg&lt;/code&gt;. In all five parameters &lt;code&gt;%&lt;/code&gt; and &lt;code&gt;_&lt;/code&gt; are literal characters now. In the two &lt;code&gt;search=&lt;/code&gt; parameters they acted as wildcards before that date. &lt;code&gt;GET /h2h&lt;/code&gt;, &lt;code&gt;GET /history/archive/career&lt;/code&gt; and &lt;code&gt;GET /charting/players&lt;/code&gt; are unchanged. They ignore case and do not ignore accents. The five parameter descriptions now state this. No field or endpoint changed.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;UTR Pro Tennis Tour matches carry a draw and a gender.&lt;/strong&gt; Since 2026-12-23 a UTR Pro Tennis Tour match reads &lt;code&gt;draw: singles&lt;/code&gt; and a &lt;code&gt;gender&lt;/code&gt; of &lt;code&gt;men&lt;/code&gt; or &lt;code&gt;women&lt;/code&gt;. Before that date both read null, so the &lt;code&gt;draw=&lt;/code&gt; and &lt;code&gt;gender=&lt;/code&gt; filters matched no UTR match. Both filters now include them on the match listings. &lt;code&gt;?tier=utr&amp;amp;draw=singles&lt;/code&gt; returns the UTR singles matches, and &lt;code&gt;?tier=utr&amp;amp;gender=women&lt;/code&gt; is the women&amp;#x27;s UTR slice. Every UTR event is a singles event. The &lt;code&gt;tour&lt;/code&gt; of a UTR match stays null, because UTR is not one of the five tours. Select these matches with &lt;code&gt;?tier=utr&lt;/code&gt;. The &lt;code&gt;draw&lt;/code&gt; and &lt;code&gt;gender&lt;/code&gt; filter descriptions say so, and so do the &lt;code&gt;tour&lt;/code&gt; and &lt;code&gt;draw&lt;/code&gt; fields of the Match object. No field or endpoint was added or removed.&lt;/li&gt;
+&lt;/ul&gt;</content>
+</entry>
 <entry>
 <id>https://docs.livetennisapi.com/changelog.html#v1.13.99</id>
 <title type="text">1.13.99: The status frame is in the spec</title>

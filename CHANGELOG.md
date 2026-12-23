@@ -5,6 +5,12 @@ All notable changes to the specification are recorded here.
 The API surface is versioned as `v1`. Changes within `v1` are **additive only**;
 removing a field or changing its type would require `v2`.
 
+## [1.13.100] - 2026-12-23
+
+### Changed
+- **Name searches ignore accents.** Since 2026-12-23 `GET /players?search=` and `GET /tournaments?search=` ignore case and accents. That holds for the name you type and for the stored name. `search=Świątek` finds `Iga Swiatek`, and `search=Cina` finds `Federico Cinà`. `search=Sao Carlos` finds `W15 São Carlos`. Before that date an accent on either side returned nothing. Letters with no base letter follow fixed pairs, such as `ß` and `ss`. Nothing else is transliterated, so `Müller` matches `Muller`, not `Mueller`. Three more filters also try the typed name with its accents removed. They are `name=` on `GET /history/archive/matches` and `GET /history/archive/players`, and `player=` on `GET /rally/matches`. There `name=Björn Borg` finds `Bjorn Borg`. In all five parameters `%` and `_` are literal characters now. In the two `search=` parameters they acted as wildcards before that date. `GET /h2h`, `GET /history/archive/career` and `GET /charting/players` are unchanged. They ignore case and do not ignore accents. The five parameter descriptions now state this. No field or endpoint changed.
+- **UTR Pro Tennis Tour matches carry a draw and a gender.** Since 2026-12-23 a UTR Pro Tennis Tour match reads `draw: singles` and a `gender` of `men` or `women`. Before that date both read null, so the `draw=` and `gender=` filters matched no UTR match. Both filters now include them on the match listings. `?tier=utr&draw=singles` returns the UTR singles matches, and `?tier=utr&gender=women` is the women's UTR slice. Every UTR event is a singles event. The `tour` of a UTR match stays null, because UTR is not one of the five tours. Select these matches with `?tier=utr`. The `draw` and `gender` filter descriptions say so, and so do the `tour` and `draw` fields of the Match object. No field or endpoint was added or removed.
+
 ## [1.13.99] - 2026-12-17
 
 ### Fixed
