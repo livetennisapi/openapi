@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Live Tennis API
-  version: "1.13.99"
+  version: "1.13.100"
   contact:
     name: Live Tennis API
     url: https://livetennisapi.com
@@ -1883,6 +1883,15 @@ paths:
         - name: search
           in: query
           schema: { type: string }
+          description: >-
+            Substring of the player name. Since 2026-12-23 it ignores case and
+            accents on both sides: `Świątek` finds `Iga Swiatek`, and `Cina`
+            finds `Federico Cinà`. Letters with no base letter follow fixed
+            pairs: `ł` and `l`, `đ` and `d`, `ø` and `o`, `ß` and `ss`, `æ` and
+            `ae`. Nothing else is transliterated: `Müller` matches `Muller`, not
+            `Mueller`. Names in Cyrillic, Greek or CJK match as stored. `%` and
+            `_` are literal characters, not wildcards. The response carries the
+            stored spelling.
         - name: restated_since
           in: query
           required: false
@@ -2320,7 +2329,13 @@ paths:
         - name: search
           in: query
           schema: { type: string }
-          description: Case-insensitive substring match on the tournament name.
+          description: >-
+            Substring of the tournament name. Since 2026-12-23 it ignores case
+            and accents on both sides: `Sao Carlos` finds `W15 São Carlos`, and
+            `Zurich` finds `Zürich`. The letter pairs are those
+            of `/players?search=`: `ł` and `l`, `đ` and `d`, `ø` and `o`, `ß`
+            and `ss`, `æ` and `ae`. `%` and `_` are literal characters, not
+            wildcards.
         - $ref: "#/components/parameters/tour"
         - $ref: "#/components/parameters/draw"
         - name: tier
@@ -3685,7 +3700,11 @@ paths:
           schema: { type: string, minLength: 3 }
           description: >-
             Case-insensitive substring match on EITHER player's name (min 3
-            chars).
+            chars). Archive names are stored without accents. Since 2026-12-23
+            the typed name is also tried with its accents removed: `Björn Borg`
+            finds `Bjorn Borg`. Six archive players are stored with an accent
+            (counted 2026-12-23) and match only when it is typed. `%` and `_`
+            are literal characters, not wildcards.
         - name: from
           in: query
           schema: { type: string, format: date }
@@ -4114,7 +4133,13 @@ paths:
         - name: name
           in: query
           schema: { type: string, minLength: 3 }
-          description: Case-insensitive substring filter (min 3 chars).
+          description: >-
+            Case-insensitive substring filter (min 3 chars). Archive names are
+            stored without accents. Since 2026-12-23 the typed name is also
+            tried with its accents removed: `Björn Borg` finds `Bjorn Borg`. Six
+            archive players are stored with an accent (counted 2026-12-23) and
+            match only when it is typed. `%` and `_` are literal characters, not
+            wildcards.
         - name: tour
           in: query
           schema: { type: string, enum: [atp, wta] }
@@ -5033,9 +5058,8 @@ paths:
         silent holes. `utr` has no listing (a rating, not a ranking).
 
 
-        SYSTEM=UTR — observed ratings, honestly bounded. UTR records are
-        observed from UTR's public search: a rating UTR withholds appears as
-        ABSENT, never as 0, and `rating` is the only populated value —
+        SYSTEM=UTR — observed ratings, honestly bounded. A rating UTR
+        withholds appears as ABSENT, never as 0, and `rating` is the only populated value —
         `rank` and `points` are always null. Per-player as-of ONLY — there
         is deliberately no UTR listing, because a table of only the players
         we happen to track would be a fake leaderboard. Per-player history accumulates from 2026-07-29; scattered earlier single-snapshot observations reach back to 2026-06-01. Coverage is a deliberate bias, not a roster
@@ -5415,7 +5439,11 @@ paths:
           in: query
           required: false
           schema: { type: string }
-          description: Substring match on either player name.
+          description: >-
+            Case-insensitive substring match on either player name. Charted
+            names are stored without accents. Since 2026-12-23 the typed name is
+            also tried with its accents removed: `Björn Borg` finds `Bjorn
+            Borg`. `%` and `_` are literal characters, not wildcards.
         - name: from
           in: query
           required: false
@@ -6764,6 +6792,9 @@ components:
         supply the doubles-team evidence matches have), and draw=doubles alone
         also returns mixed and exhibition doubles that no tour value reaches.
         An unknown value is a 400 bad_draw with the allowed values.
+        UTR Pro Tennis Tour matches read draw singles since 2026-12-23, so
+        `?tier=utr&draw=singles` returns them. Before that date they read null
+        and matched neither value. Their tour is null.
     player:
       name: player
       in: query
@@ -6955,6 +6986,8 @@ components:
         125, and `itf` and `juniors` are both sexes — so without this there is no way to ask for
         men's Challenger at all. A row whose `gender` is `null` (mixed doubles, a team tie) matches
         NEITHER value, the same contract as `?draw=` and `?is_qualifying=`.
+        UTR Pro Tennis Tour matches carry gender since 2026-12-23, so ?tier=utr&gender=women is
+        the women's UTR slice. Before that date they read null and matched neither value.
     country:
       name: country
       in: query
@@ -8257,7 +8290,10 @@ components:
             both are derived from one registry, so a match selected by
             `?tour=X` always carries that value in `tour`. Null when no tour
             is stated for the match or the event type has no public tour name
-            (exhibitions, team and mixed events) — never guessed. Safe to
+            (exhibitions, team and mixed events) — never guessed. A UTR Pro
+            Tennis Tour match reads null too: UTR is not one of the five tours.
+            Select it with `?tier=utr`. Its draw and gender are stated (since
+            2026-12-23). Safe to
             group and filter on; never parse the tournament name for this.
         tournament_id:
           type: [string, "null"]
@@ -8557,7 +8593,9 @@ components:
             anything — no event type is stated, or the match is part of
             a team tie (Davis Cup / BJK Cup / United Cup class), where one
             event type covers both singles and doubles rubbers and we will not
-            guess which this is. Null is NOT singles.
+            guess which this is. Null is NOT singles. UTR Pro Tennis Tour matches
+            read singles (since 2026-12-23, null before that date): every UTR
+            event is a singles event.
         scheduled_time: { type: [string, "null"], format: date-time }
         live_at:
           type: [string, "null"]

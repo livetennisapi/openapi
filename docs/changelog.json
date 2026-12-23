@@ -15,6 +15,33 @@
  ],
  "items": [
   {
+   "id": "https://docs.livetennisapi.com/changelog.html#v1.13.100",
+   "url": "https://docs.livetennisapi.com/changelog.html#v1.13.100",
+   "title": "1.13.100: Name searches ignore accents, and 1 more change",
+   "summary": "Changed: Name searches ignore accents. UTR Pro Tennis Tour matches carry a draw and a gender.",
+   "content_html": "<h3>Changed</h3>\n<ul>\n<li><strong>Name searches ignore accents.</strong> Since 2026-12-23 <code>GET /players?search=</code> and <code>GET /tournaments?search=</code> ignore case and accents. That holds for the name you type and for the stored name. <code>search=Świątek</code> finds <code>Iga Swiatek</code>, and <code>search=Cina</code> finds <code>Federico Cinà</code>. <code>search=Sao Carlos</code> finds <code>W15 São Carlos</code>. Before that date an accent on either side returned nothing. Letters with no base letter follow fixed pairs, such as <code>ß</code> and <code>ss</code>. Nothing else is transliterated, so <code>Müller</code> matches <code>Muller</code>, not <code>Mueller</code>. Three more filters also try the typed name with its accents removed. They are <code>name=</code> on <code>GET /history/archive/matches</code> and <code>GET /history/archive/players</code>, and <code>player=</code> on <code>GET /rally/matches</code>. There <code>name=Björn Borg</code> finds <code>Bjorn Borg</code>. In all five parameters <code>%</code> and <code>_</code> are literal characters now. In the two <code>search=</code> parameters they acted as wildcards before that date. <code>GET /h2h</code>, <code>GET /history/archive/career</code> and <code>GET /charting/players</code> are unchanged. They ignore case and do not ignore accents. The five parameter descriptions now state this. No field or endpoint changed.</li>\n<li><strong>UTR Pro Tennis Tour matches carry a draw and a gender.</strong> Since 2026-12-23 a UTR Pro Tennis Tour match reads <code>draw: singles</code> and a <code>gender</code> of <code>men</code> or <code>women</code>. Before that date both read null, so the <code>draw=</code> and <code>gender=</code> filters matched no UTR match. Both filters now include them on the match listings. <code>?tier=utr&amp;draw=singles</code> returns the UTR singles matches, and <code>?tier=utr&amp;gender=women</code> is the women&#x27;s UTR slice. Every UTR event is a singles event. The <code>tour</code> of a UTR match stays null, because UTR is not one of the five tours. Select these matches with <code>?tier=utr</code>. The <code>draw</code> and <code>gender</code> filter descriptions say so, and so do the <code>tour</code> and <code>draw</code> fields of the Match object. No field or endpoint was added or removed.</li>\n</ul>",
+   "date_published": "2026-12-23T00:00:00Z",
+   "tags": [
+    "Changed"
+   ],
+   "_livetennisapi": {
+    "about": "https://docs.livetennisapi.com/llms.txt",
+    "version": "1.13.100",
+    "date": "2026-12-23",
+    "sections": [
+     {
+      "name": "Changed",
+      "items": [
+       "Name searches ignore accents. Since 2026-12-23 GET /players?search= and GET /tournaments?search= ignore case and accents. That holds for the name you type and for the stored name. search=Świątek finds Iga Swiatek, and search=Cina finds Federico Cinà. search=Sao Carlos finds W15 São Carlos. Before that date an accent on either side returned nothing. Letters with no base letter follow fixed pairs, such as ß and ss. Nothing else is transliterated, so Müller matches Muller, not Mueller. Three more filters also try the typed name with its accents removed. They are name= on GET /history/archive/matches and GET /history/archive/players, and player= on GET /rally/matches. There name=Björn Borg finds Bjorn Borg. In all five parameters % and _ are literal characters now. In the two search= parameters they acted as wildcards before that date. GET /h2h, GET /history/archive/career and GET /charting/players are unchanged. They ignore case and do not ignore accents. The five parameter descriptions now state this. No field or endpoint changed.",
+       "UTR Pro Tennis Tour matches carry a draw and a gender. Since 2026-12-23 a UTR Pro Tennis Tour match reads draw: singles and a gender of men or women. Before that date both read null, so the draw= and gender= filters matched no UTR match. Both filters now include them on the match listings. ?tier=utr&draw=singles returns the UTR singles matches, and ?tier=utr&gender=women is the women's UTR slice. Every UTR event is a singles event. The tour of a UTR match stays null, because UTR is not one of the five tours. Select these matches with ?tier=utr. The draw and gender filter descriptions say so, and so do the tour and draw fields of the Match object. No field or endpoint was added or removed."
+      ],
+      "notes": []
+     }
+    ],
+    "client_libraries": []
+   }
+  },
+  {
    "id": "https://docs.livetennisapi.com/changelog.html#v1.13.99",
    "url": "https://docs.livetennisapi.com/changelog.html#v1.13.99",
    "title": "1.13.99: The status frame is in the spec",
