@@ -11,6 +11,19 @@
 <icon>https://docs.livetennisapi.com/icon-256.png</icon>
 <rights type="text">MIT licence, https://github.com/livetennisapi/openapi/blob/main/LICENSE</rights>
 <entry>
+<id>https://docs.livetennisapi.com/changelog.html#v1.13.103</id>
+<title type="text">1.13.103: verdict.reason lists its values, and foreign_final is one of them</title>
+<published>2026-12-24T00:00:00Z</published>
+<updated>2026-12-24T00:00:00Z</updated>
+<link rel="alternate" type="text/html" href="https://docs.livetennisapi.com/changelog.html#v1.13.103"/>
+<category term="Added"/>
+<summary type="text">Added: verdict.reason lists its values, and foreign_final is one of them.</summary>
+<content type="html">&lt;h3&gt;Added&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;verdict.reason&lt;/code&gt; lists its values, and &lt;code&gt;foreign_final&lt;/code&gt; is one of them.&lt;/strong&gt; The &lt;code&gt;reason&lt;/code&gt; of a refused score state was a bare string in the spec. Its description now lists the eight values and what each means. Seven come from the checks that run when a state is read or published: &lt;code&gt;illegal_completed_set&lt;/code&gt;, &lt;code&gt;corrupt_games&lt;/code&gt;, &lt;code&gt;ragged_games&lt;/code&gt;, &lt;code&gt;unverified&lt;/code&gt;, &lt;code&gt;side_mirror&lt;/code&gt;, &lt;code&gt;uncorroborated_jump&lt;/code&gt; and &lt;code&gt;uncorroborated_set_jump&lt;/code&gt;. The eighth, &lt;code&gt;foreign_final&lt;/code&gt;, was served and not documented. It means the state was the final score of another match, published on this match by mistake and removed later. A correction writes it after the fact. The live checks never do, and no stream frame announced it. You read it from the withdrawal record: &lt;code&gt;GET /matches/{matchId}/withdrawals&lt;/code&gt;, &lt;code&gt;GET /matches?withdrawn_since=&lt;/code&gt; and the &lt;code&gt;verdict&lt;/code&gt; of &lt;code&gt;GET /matches/{matchId}/score?sequence=N&lt;/code&gt;. Its &lt;code&gt;kind&lt;/code&gt; is always &lt;code&gt;withdrawn&lt;/code&gt;. The record holds 17 states with this reason, all withdrawn on 2026-09-29. Records are kept 90 days, so these 17 are served until at least 2026-12-28. The type stays an open string, so a client that validates against the spec is not affected. No response changed.&lt;/li&gt;
+&lt;/ul&gt;</content>
+</entry>
+<entry>
 <id>https://docs.livetennisapi.com/changelog.html#v1.13.102</id>
 <title type="text">1.13.102: The spec now lists what the API already served, and 21 more changes</title>
 <published>2026-12-24T00:00:00Z</published>

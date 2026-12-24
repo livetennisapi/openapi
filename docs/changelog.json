@@ -15,6 +15,32 @@
  ],
  "items": [
   {
+   "id": "https://docs.livetennisapi.com/changelog.html#v1.13.103",
+   "url": "https://docs.livetennisapi.com/changelog.html#v1.13.103",
+   "title": "1.13.103: verdict.reason lists its values, and foreign_final is one of them",
+   "summary": "Added: verdict.reason lists its values, and foreign_final is one of them.",
+   "content_html": "<h3>Added</h3>\n<ul>\n<li><strong><code>verdict.reason</code> lists its values, and <code>foreign_final</code> is one of them.</strong> The <code>reason</code> of a refused score state was a bare string in the spec. Its description now lists the eight values and what each means. Seven come from the checks that run when a state is read or published: <code>illegal_completed_set</code>, <code>corrupt_games</code>, <code>ragged_games</code>, <code>unverified</code>, <code>side_mirror</code>, <code>uncorroborated_jump</code> and <code>uncorroborated_set_jump</code>. The eighth, <code>foreign_final</code>, was served and not documented. It means the state was the final score of another match, published on this match by mistake and removed later. A correction writes it after the fact. The live checks never do, and no stream frame announced it. You read it from the withdrawal record: <code>GET /matches/{matchId}/withdrawals</code>, <code>GET /matches?withdrawn_since=</code> and the <code>verdict</code> of <code>GET /matches/{matchId}/score?sequence=N</code>. Its <code>kind</code> is always <code>withdrawn</code>. The record holds 17 states with this reason, all withdrawn on 2026-09-29. Records are kept 90 days, so these 17 are served until at least 2026-12-28. The type stays an open string, so a client that validates against the spec is not affected. No response changed.</li>\n</ul>",
+   "date_published": "2026-12-24T00:00:00Z",
+   "tags": [
+    "Added"
+   ],
+   "_livetennisapi": {
+    "about": "https://docs.livetennisapi.com/llms.txt",
+    "version": "1.13.103",
+    "date": "2026-12-24",
+    "sections": [
+     {
+      "name": "Added",
+      "items": [
+       "verdict.reason lists its values, and foreign_final is one of them. The reason of a refused score state was a bare string in the spec. Its description now lists the eight values and what each means. Seven come from the checks that run when a state is read or published: illegal_completed_set, corrupt_games, ragged_games, unverified, side_mirror, uncorroborated_jump and uncorroborated_set_jump. The eighth, foreign_final, was served and not documented. It means the state was the final score of another match, published on this match by mistake and removed later. A correction writes it after the fact. The live checks never do, and no stream frame announced it. You read it from the withdrawal record: GET /matches/{matchId}/withdrawals, GET /matches?withdrawn_since= and the verdict of GET /matches/{matchId}/score?sequence=N. Its kind is always withdrawn. The record holds 17 states with this reason, all withdrawn on 2026-09-29. Records are kept 90 days, so these 17 are served until at least 2026-12-28. The type stays an open string, so a client that validates against the spec is not affected. No response changed."
+      ],
+      "notes": []
+     }
+    ],
+    "client_libraries": []
+   }
+  },
+  {
    "id": "https://docs.livetennisapi.com/changelog.html#v1.13.102",
    "url": "https://docs.livetennisapi.com/changelog.html#v1.13.102",
    "title": "1.13.102: The spec now lists what the API already served, and 21 more changes",

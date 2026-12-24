@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Live Tennis API
-  version: "1.13.102"
+  version: "1.13.103"
   contact:
     name: Live Tennis API
     url: https://livetennisapi.com
@@ -7683,6 +7683,22 @@ components:
               - 'null'
             reason:
               type: string
+              description: >-
+                Why the state was refused, as one slug. The type is an open
+                string, so a new value can be added within v1. Eight values
+                exist today. Four judge the state itself.
+                `illegal_completed_set` is a completed set at a score no set
+                can end on. `corrupt_games` is a games value that cannot be
+                read. `ragged_games` means the two players' games lists differ
+                in length. `unverified` means the state was accepted without
+                corroboration. Three judge it against the state published
+                before it. `side_mirror` is its completed sets with the players
+                swapped. `uncorroborated_jump` is many games ahead in one step.
+                `uncorroborated_set_jump` is one set gaining more games than a
+                step allows. One comes from a later correction and is read only
+                from the withdrawal record. `foreign_final` means the state was
+                the final score of another match, published on this match by
+                mistake and removed later. Its `kind` is always `withdrawn`.
             safe_to_resume:
               type: boolean
         origin:
@@ -9522,7 +9538,9 @@ components:
           description: The frame's `kind`. Only `withdrawn` means discard and resume.
         reason:
           type: string
-          description: The legality gate's slug, the same value the frame carries.
+          description: >-
+            The reason slug, the same value the frame carries. The `reason`
+            of the `verdict` on the Score object lists the values.
         published_at:
           type:
           - string
