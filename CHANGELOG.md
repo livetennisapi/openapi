@@ -5,6 +5,11 @@ All notable changes to the specification are recorded here.
 The API surface is versioned as `v1`. Changes within `v1` are **additive only**;
 removing a field or changing its type would require `v2`.
 
+## [1.13.103] - 2026-12-24
+
+### Added
+- **`verdict.reason` lists its values, and `foreign_final` is one of them.** The `reason` of a refused score state was a bare string in the spec. Its description now lists the eight values and what each means. Seven come from the checks that run when a state is read or published: `illegal_completed_set`, `corrupt_games`, `ragged_games`, `unverified`, `side_mirror`, `uncorroborated_jump` and `uncorroborated_set_jump`. The eighth, `foreign_final`, was served and not documented. It means the state was the final score of another match, published on this match by mistake and removed later. A correction writes it after the fact. The live checks never do, and no stream frame announced it. You read it from the withdrawal record: `GET /matches/{matchId}/withdrawals`, `GET /matches?withdrawn_since=` and the `verdict` of `GET /matches/{matchId}/score?sequence=N`. Its `kind` is always `withdrawn`. The record holds 17 states with this reason, all withdrawn on 2026-09-29. Records are kept 90 days, so these 17 are served until at least 2026-12-28. The type stays an open string, so a client that validates against the spec is not affected. No response changed.
+
 ## [1.13.102] - 2026-12-24
 
 ### Added
