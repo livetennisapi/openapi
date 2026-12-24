@@ -22,7 +22,7 @@ over REST and WebSocket, across ATP, WTA, Challenger, ITF and juniors.
 
 | File | Purpose |
 |---|---|
-| [`openapi.yaml`](openapi.yaml) | The specification — OpenAPI 3.1.0, 49 operations (48 paths), 66 schemas |
+| [`openapi.yaml`](openapi.yaml) | The specification — OpenAPI 3.1.0, 49 operations (48 paths), 71 schemas |
 | [`docs/`](docs/) | Rendered reference, published to <https://docs.livetennisapi.com> |
 | [`code-samples/sdk-methods.yaml`](code-samples/sdk-methods.yaml) | The method each official client calls for each operation. The code samples in the spec are built from it |
 
@@ -72,7 +72,7 @@ X-API-Key: twjp_…
 **Tiers** — FREE (live & upcoming matches, scores, players, fixtures, tournaments,
 your own usage stats — self-serve, no card:
 <https://livetennisapi.com/subscribe/free>) · BASIC (+ history in two halves: the
-point-by-point tape (2023→now) and the results archive (1968–2022) with `/h2h` and
+point-by-point tape (2023→now) and the results archive (1967–2022) with `/h2h` and
 career aggregates) · PRO (+ events, market prices, bulk packages, the rankings
 listing, per-player W/L records) · ULTRA (+ analysis, model fields, in-play statistics
 and their per-player sums, live per-point

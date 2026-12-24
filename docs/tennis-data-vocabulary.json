@@ -3,7 +3,7 @@
  "description": "The closed codes the Live Tennis API returns for tournaments, rounds, surfaces, results, rankings and charted shots, with their meanings.",
  "url": "https://docs.livetennisapi.com/tennis-data-vocabulary.json",
  "page": "https://docs.livetennisapi.com/tennis-data-vocabulary.html",
- "spec_version": "1.13.101",
+ "spec_version": "1.13.102",
  "license": "MIT, https://github.com/livetennisapi/openapi/blob/main/LICENSE",
  "attribution": "Live Tennis API, https://livetennisapi.com",
  "vocabularies": [
@@ -826,6 +826,11 @@
      "code": "elo",
      "meaning": "Elo rating, by surface ladder",
      "url": "https://docs.livetennisapi.com/tennis-data-vocabulary.html#ranking-system-elo"
+    },
+    {
+     "code": "elo_live",
+     "meaning": "Elo rating for the weeks after the Elo tape ends, rebuilt nightly",
+     "url": "https://docs.livetennisapi.com/tennis-data-vocabulary.html#ranking-system-elo_live"
     },
     {
      "code": "atp_doubles",
