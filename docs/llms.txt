@@ -3,7 +3,7 @@
 > Complete endpoint reference for the Live Tennis API. Real-time tennis scores,
 > players, rankings, match-winner market prices and model win-probability for ATP,
 > WTA, Challenger and ITF, over REST and WebSocket — plus the point-by-point tape
-> (2023→now), the results archive (1968–2022) of deep historical results, and the
+> (2023→now), the results archive (1967–2022) of deep historical results, and the
 > reconstructed 2013–2022 archive tape (97,901 matches, 14,340,663 rows).
 
 Base URL: https://api.livetennisapi.com/api/public/v1
@@ -67,7 +67,7 @@ The /health endpoint requires no key.
 
 ## Errors and retries
 Every error is JSON with a stable `error` code. Full table: https://docs.livetennisapi.com/errors-and-rate-limits.html
-- 400: ambiguous_name, bad_after_id, bad_after_seq, bad_changed_since, bad_combination, bad_country, bad_coverage, bad_cursor, bad_date, bad_draw, bad_format, bad_gender, bad_has_analysis, bad_has_market, bad_is_qualifying, bad_kind, bad_last, bad_level, bad_period, bad_points, bad_points_complete, bad_request, bad_restated_since, bad_sequence, bad_since, bad_status, bad_surface, bad_tier, bad_tournament_id, bad_type, bad_until, bad_updated_since, bad_window, bad_withdrawn_since, doubles_not_supported, points_disabled, points_read_disabled, window_too_long
+- 400: ambiguous_name, bad_after_id, bad_after_seq, bad_basis, bad_category, bad_changed_since, bad_combination, bad_country, bad_coverage, bad_cursor, bad_date, bad_draw, bad_format, bad_gender, bad_has_analysis, bad_has_market, bad_is_qualifying, bad_kind, bad_label, bad_last, bad_level, bad_period, bad_points, bad_points_complete, bad_request, bad_restated_since, bad_sequence, bad_since, bad_status, bad_surface, bad_tier, bad_tournament_id, bad_type, bad_until, bad_updated_since, bad_window, bad_withdrawn_since, doubles_not_supported, points_disabled, points_read_disabled, window_too_long
 - 403: upgrade_required
 - 404: no_analysis, no_market, not_charted, not_derivable, not_found
 - 409: webhook_limit
@@ -88,7 +88,7 @@ Every plan includes the plans below it. The concrete deltas:
   tape (2023→now) — the completed-match listing, the per-match tape with the
   model win-probability where computed, and the measured completeness rollup
   per tour × draw bucket (/history/coverage) — and the results archive
-  (1968–2022): deep results, archive player bios, career aggregates and
+  (1967–2022): deep results, archive player bios, career aggregates and
   head-to-head (/h2h). 60 req/min, 1,000 req/day.
 - PRO ($29.99/mo) — adds match events, market prices, bulk history packages
   (JSONL/CSV), the rank-ordered rankings listing, and per-player records over our
@@ -155,8 +155,8 @@ Prices: https://livetennisapi.com/historical-tennis-data-api
 - GET /history/archive/matches/{archiveId} — One archive result, with serve statistics where recorded (BASIC)
 - GET /history/archive/matches/{archiveId}/tape — Reconstructed 2013–2022 point-by-point tape for one archive result (ULTRA, or any History plan)
 - GET /history/archive/players — Archive player bios — hand, DOB, country, height, career-high (BASIC)
-- GET /history/archive/career — Career aggregates over the results archive, 1968–2022 (BASIC)
-- GET /h2h — Head-to-head across the results archive (1968–2022) and our own completed matches (2023→now) (BASIC)
+- GET /history/archive/career — Career aggregates over the results archive, 1967–2022 (BASIC)
+- GET /h2h — Head-to-head across the results archive (1967–2022) and our own completed matches (2023→now) (BASIC)
 - GET /history/packages — List the pre-built monthly bulk history packages (PRO)
 - GET /history/packages/{period} — One monthly package — manifest, or the bulk file itself (PRO)
 - GET /fixtures — Upcoming scheduled fixtures, earliest first (FREE)
@@ -180,11 +180,11 @@ req/day. BASIC = + every completed match and its full point-by-point tape, one
 match per request, 1,000/day. PRO = + whole months of history in one bulk file,
 plus events and market prices, 10,000/day. ULTRA = + model analysis and live
 push, 500,000/day.
-How far back does history go? 1968, in two continuous halves. The point-by-point
+How far back does history go? 1967, in two continuous halves. The point-by-point
 tape (2023→now): /history/matches pages every completed match from January 2023
-on (filter with from/to). The results archive (1968–2022): /history/archive/matches
+on (filter with from/to). The results archive (1967–2022): /history/archive/matches
 serves winner/loser-shaped results — ATP and WTA, main draws, qualifying and the
-ITF/futures tiers, 1968 through 2022 — with seeds, ranks at the time, and serve
+ITF/futures tiers, 1967 through 2022 — with seeds, ranks at the time, and serve
 stats where the era recorded them (from 1991). The archive ends where the tape
 begins. GET /history/packages lists exactly which bulk periods exist (monthly for
 tape, yearly for ?kind=archive and ?kind=archive_tape) and is always the
@@ -193,7 +193,7 @@ Is there point-by-point data before 2023? For 2013–2022 yes, RECONSTRUCTED, no
 recorded: GET /history/archive/matches/{archiveId}/tape serves the score sequence
 behind a 2013–2022 archive result as reconstructed point sequences, no capture
 timestamps. 97,901 matches and 14,340,663 rows. The floor is hard: 977,903 archive
-results from 1968–2012 have NO tape and never will, because we hold no point
+results from 1967–2012 have NO tape and never will, because we hold no point
 sequence for those years and we do not manufacture one. Nobody watched those matches, so
 timestamp, win_probability_p1 and danger are null on EVERY row and cannot be filled
 in later — the production table has no timestamp column at all, and the promotion

@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "Live Tennis API",
-  "version": "1.13.101",
+  "version": "1.13.102",
   "contact": {
    "name": "Live Tennis API",
    "url": "https://livetennisapi.com"
@@ -12,7 +12,7 @@
    "identifier": "MIT"
   },
   "termsOfService": "https://livetennisapi.com/terms",
-  "description": "Real-time tennis scores, player data, match-winner market prices, and\nmodel-driven match analysis. Read-only. Coverage spans ATP, WTA,\nChallenger, ITF and the junior Grand Slam draws — depth differs by tour\nand surface; `GET /history/coverage` states the measured numbers.\n\nAccess is tiered (FREE / BASIC / PRO / ULTRA). Each tier includes\neverything in the tiers below it; the concrete deltas are:\n\n`FREE` — self-serve, no card (https://livetennisapi.com/subscribe/free).\nLive and upcoming matches, current scores, players, fixtures, the\ntournament catalogue (`/tournaments`), and your own usage stats.\n30 requests/minute, 100/day. No market prices, no model fields, no\nWebSocket. Historical results are not part of the tier, but a FREE key\nmay spend 20 calls per calendar month on the history endpoints as a\ntaste of the product — served exactly like an entitled call. Past that\nthey answer `403 upgrade_required` carrying\n`free_history_taste: \"used\"`.\n\n`BASIC` — adds historical data: the completed-match listing\n(`/history/matches`, and `status=completed` on `/matches`), the\nper-match point-by-point tape with the model win-probability on the\nrows where the model ran\n(`/history/matches/{matchId}`), the measured completeness rollup\n(`/history/coverage`), and the results archive (1968–2022) —\ndeep results (`/history/archive/matches`), archive player bios\n(`/history/archive/players`), career aggregates\n(`/history/archive/career`) and head-to-head (`/h2h`).\n60 requests/minute, 1,000/day.\n\n`PRO` — adds match events (`/matches/{matchId}/events`), market prices\n(`/markets`, `/markets/{matchId}/prices`, `/matches/{matchId}/prices`),\nthe pre-built monthly bulk history packages (`/history/packages`), the\nrank-ordered rankings listing (`/rankings?system=`) and one player's\nwin/loss and set-based record (`/players/{playerId}/stats`).\n300 requests/minute, 10,000/day.\n\n`ULTRA` — adds model analysis (`/matches/{matchId}/analysis`), the live\nmodel fields (`win_probability_p1`, `danger`) on every score object,\nin-play match statistics (`/matches/{matchId}/statistics`) and their\nper-player sums (`serve_return` on `/players/{playerId}/stats`), per-player\nas-of ranking records (`/rankings?player=`), the as-of Elo tape\n(`/rankings?system=elo` — both modes, plus `kind=elo` bulk packages),\nrally construction\n(`/rally/matches`, shot-by-shot charted data), career and per-match\ncharting stats (`/charting/players`, `/charting/matches/{chartingMatchId}`),\nthe reconstructed 2013–2022 archive tape\n(`/history/archive/matches/{archiveId}/tape` — also opened by ANY active\nHistory plan, Starter included), the WebSocket live feed at `/ws` and the\nhigh-fan-out push feed (`/ws-token`), and outbound webhooks (direct keys).\n600 requests/minute, 500,000/day.\n\nHistory runs in two continuous halves, deliberately non-overlapping: the\npoint-by-point tape (2023→now) covers January 2023 to now, match by\nmatch, point by point; the results archive (1968–2022) covers 1968\nthrough 2022 as winner/loser-shaped RESULTS (final score, seeds, ranks at\nthe time — no point-by-point). The archive ends exactly where the tape\nbegins, so no match is ever served from two datasets.\n\nArchive results played **2013–2022** additionally carry a RECONSTRUCTED\npoint-by-point tape at `/history/archive/matches/{archiveId}/tape` — the\nscore sequence behind the published result: reconstructed point sequences,\nno capture timestamps. 97,901 matches / 14,340,663 rows, seasons **2013–2022\nONLY**: the archive holds a further 977,903 results from 1968–2012 and NOT\nONE of them has a tape, because we hold no point sequence for those years and\nwe do not manufacture one. Write the range as\n2013–2022, never as \"pre-2023\" — the second phrasing reads as 1968 onward\nand is wrong by 45 seasons.\n\nNobody watched those matches, and the data says so: `timestamp`,\n`win_probability_p1` and `danger` are null on EVERY row and cannot be\nfilled in later — the production table has no timestamp column at all, and\nthe promotion script refuses to run if one ever appears.\nContrast the 2023→now tape, which is our own recording: the rows we\nactually watched carry a real clock, and most of them a model probability.\nCoverage of the era is real but partial — 19.3% of archive matches played\n2013–2022 and 44.9% of tour-level play; main-draw tour buckets run\n91.6–98.7%, ATP Challenger main draws 55.3% and Challenger qualifying\n33.6%, slam QUALIFYING only 16.0% (ATP) / 18.1% (WTA), and ITF/futures\neffectively nothing (25 of 116,575 ATP futures matches). It is not a\ncomplete record of the era and is not sold as one.\n\nTwo different gates, on purpose: the per-match tape needs core ULTRA **or\nany active History plan, Starter included**; the per-year bulk files\n(`/history/packages?kind=archive_tape`, 2013–2022, JSONL + CSV) need core\nULTRA **or** a History Pro/Business subscription (an active one-off package\nwindow counts). Core PRO carries NEITHER — it reads the archive RESULT and\nis refused the tape.\n\nA call above your tier returns `403 {\"error\":\"upgrade_required\"}` — never\na silent empty result.\n\nCORS is enabled across the REST surface: every response carries\n`Access-Control-Allow-Origin: *` (GET/OPTIONS, no credentials mode — there\nis no cookie or session, and a wildcard origin is incompatible with\ncredentials by design). Putting a FREE key in browser code is acceptable —\nit is capped and revocable; a paid key belongs server-side only.\n\nThe `/history/*` endpoints are also sold standalone as the **Historical\nData API** (no live-API subscription required): **Starter** — single-match\npoint-by-point tape reads via the API (tape plus the model win-probability\nper point), all tours (ATP/WTA/Challenger/ITF/juniors), one match per\nrequest, no bulk downloads; **Pro** — everything in Starter plus bulk\nmonthly package\ndownloads and higher rate limits; **Business** — everything in Pro plus\nyear-scale archive exports, top rate limits and priority support. One-off\n1-month and 1-year access passes are available without a subscription.\nThe results archive (1968–2022) endpoints (`/history/archive/*`, `/h2h`)\nride with the same entitlement — any active History plan, Starter\nincluded, opens them alongside the tape endpoints, and that includes the\nreconstructed 2013–2022 archive tape. The per-year `archive_tape` bulk\nfiles do not: those need Pro, Business or an active one-off package pass,\nbecause a Starter grant reads tapes one at a time and does not download\nyears of them.\nPlans and prices: https://livetennisapi.com/historical-tennis-data-api\n\nAll timestamps are UTC ISO 8601 with a `Z` suffix. List endpoints return\n`{data, meta}`; single resources return the object directly. Ignore\nunknown fields — additive changes land within v1.\n\nA native WebSocket live feed (ULTRA) exists at `/ws` under the same base\nURL. Subscribe with one JSON frame whose keys are `topics` and\n(optionally) `signals`: `{\"topics\":[\"live-scores\"]}` — `topics` may also\nname `\"match:<id>\"`. The server acks with a `subscribed` frame, then\npushes `score` frames on every change plus a `ping` heartbeat roughly\nevery 15s. Score frames carry the ULTRA model fields\n(`win_probability_p1`, `danger`) live; a null there means the model had\nno output for that point, not that the field is REST-only. Opt into extra\nsignals with `{\"topics\":[\"live-scores\"],\"signals\":[\"break_point\"]}` to\nalso receive `break_point` and `break_point_result` frames — and\n`signals:[\"stoppages\"]` (2026-09-12) for the stoppage family: medical\ntimeouts, trainer calls, toilet breaks, whole-match stops and clock-inferred\npauses, each an Event object plus `match_id` — (schemas\n`BreakPoint` / `BreakPointResult`). Without `signals`, score frames only.\n\n`signals:[\"status\"]` adds a `status` frame each time a subscribed match's\nstatus changes: a retirement, walkover, postponement, cancellation, or a\nsuspension clearing. Unlike `score`, it fires whether or not the match is\nlive. Its fields are `type` (`status`), `match_id`, `status`,\n`event_status`, `event_status_updated_at` (when we recorded the change),\n`outcome`, `winner`, `winner_basis`, `withdrew` (1 or 2, the side that\nwithdrew, where it can be told), `result_version`, `result_restated_at`\nand `ts`. `winner_basis` (added 2026-12-24) is `\"settlement\"` or `null`,\nwith the meaning it has on the Match object. A\ncorrection to a published result sends one too, with `status` and\n`event_status` unchanged. There is no replay: after a reconnect, re-read\n`GET /matches/{matchId}` or its `/status-history`.\n\n`signals` may also name `points` — the live per-point event stream: one\n`point` frame (schema `PointFrame`) per persisted point of your\nsubscribed matches. On the live basis `seq` is ARRIVAL order, not match\norder: use it to page, dedup and resume, and sort by\n`(set, game, number)` to replay in playing order — a tuple that may\nrepeat or carry a null `number`, so it orders points without identifying\nthem (see `GET /matches/{matchId}/points`). The signal is\nconfig-gated and ships OFF by default; the `subscribed` ack echoes the\nsignals actually active, so `points` present in the ack means point\nframes will flow and missing means they will not. Frames arrive only for\nmatches with `pbp_coverage: \"point\"` — a `game`-coverage match sends\nnone, honestly. Best-effort with NO replay: on reconnect (or to join\nmid-match) catch up via `GET /matches/{matchId}/points?after_seq=` and\ndedup by `seq`.\n\nMax 2 concurrent connections per key. For high fan-out, `GET /ws-token`\nmints a token for the separate push feed.\n\nCLOSE CODES. Every refusal sends its `error` frame **and then closes with a\ncode that says what to do next**, so a reconnect loop or a supervisor keyed\non the close code alone behaves correctly without parsing the frame. The\nclose *reason* repeats the frame's `error` string, so `(code, reason)` is a\ncomplete diagnosis even if the frame was missed.\n`1013` Try Again Later — transient, the request was fine: `connection_limit`\n(reason `connection_limit:per_key` or `connection_limit:server`) and\n`service_unavailable`. Back off and retry; for `per_key` release a\nconnection first, or move to the push feed, which has no shared ceiling.\n`1008` Policy Violation — the request as sent will never be accepted:\n`unauthorized`, `upgrade_required`, `email_unverified`, `client_blocked`,\n`bad_json`, `no_topics`, and any mid-stream loss of access. Fix the request\nor the credentials; do not retry unchanged.\n`1012` Service Restart — reconnect with backoff and re-subscribe.\n`1000` Normal Closure — you closed it, or the stream ended normally.\nChanged 2026-09-18: refusals raised during the *handshake* previously closed\n`1000` with an empty reason, indistinguishable from an orderly shutdown, so\na client awaiting its `subscribed` ack saw only a normal close. The error\nframe was, and still is, delivered before the close; only the close code and\nreason changed.\n\nGetting a match id: it is the `id` field on any match object returned by\n`GET /matches`, `GET /fixtures` or `GET /history/matches`, and the same value\nworks on every route that takes `matchId`.\n"
+  "description": "Real-time tennis scores, player data, match-winner market prices, and\nmodel-driven match analysis. Read-only. Coverage spans ATP, WTA,\nChallenger, ITF and the junior Grand Slam draws — depth differs by tour\nand surface; `GET /history/coverage` states the measured numbers.\n\nAccess is tiered (FREE / BASIC / PRO / ULTRA). Each tier includes\neverything in the tiers below it; the concrete deltas are:\n\n`FREE` — self-serve, no card (https://livetennisapi.com/subscribe/free).\nLive and upcoming matches, current scores, players, fixtures, the\ntournament catalogue (`/tournaments`), and your own usage stats.\n30 requests/minute, 100/day. No market prices, no model fields, no\nWebSocket. Historical results are not part of the tier, but a FREE key\nmay spend 20 calls per calendar month on the history endpoints as a\ntaste of the product — served exactly like an entitled call. Past that\nthey answer `403 upgrade_required` carrying\n`free_history_taste: \"used\"`.\n\n`BASIC` — adds historical data: the completed-match listing\n(`/history/matches`, and `status=completed` on `/matches`), the\nper-match point-by-point tape with the model win-probability on the\nrows where the model ran\n(`/history/matches/{matchId}`), the measured completeness rollup\n(`/history/coverage`), and the results archive (1967–2022) —\ndeep results (`/history/archive/matches`), archive player bios\n(`/history/archive/players`), career aggregates\n(`/history/archive/career`) and head-to-head (`/h2h`).\n60 requests/minute, 1,000/day.\n\n`PRO` — adds match events (`/matches/{matchId}/events`), market prices\n(`/markets`, `/markets/{matchId}/prices`, `/matches/{matchId}/prices`),\nthe pre-built monthly bulk history packages (`/history/packages`), the\nrank-ordered rankings listing (`/rankings?system=`) and one player's\nwin/loss and set-based record (`/players/{playerId}/stats`).\n300 requests/minute, 10,000/day.\n\n`ULTRA` — adds model analysis (`/matches/{matchId}/analysis`), the live\nmodel fields (`win_probability_p1`, `danger`) on every score object,\nin-play match statistics (`/matches/{matchId}/statistics`) and their\nper-player sums (`serve_return` on `/players/{playerId}/stats`), per-player\nas-of ranking records (`/rankings?player=`), the as-of Elo tape\n(`/rankings?system=elo` — both modes, plus `kind=elo` bulk packages),\nrally construction\n(`/rally/matches`, shot-by-shot charted data), career and per-match\ncharting stats (`/charting/players`, `/charting/matches/{chartingMatchId}`),\nthe reconstructed 2013–2022 archive tape\n(`/history/archive/matches/{archiveId}/tape` — also opened by ANY active\nHistory plan, Starter included), the WebSocket live feed at `/ws` and the\nhigh-fan-out push feed (`/ws-token`), and outbound webhooks (direct keys).\n600 requests/minute, 500,000/day.\n\nHistory runs in two continuous halves, deliberately non-overlapping: the\npoint-by-point tape (2023→now) covers January 2023 to now, match by\nmatch, point by point; the results archive (1967–2022) covers 1967\nthrough 2022 as winner/loser-shaped RESULTS (final score, seeds, ranks at\nthe time — no point-by-point). The archive ends exactly where the tape\nbegins, so no match is ever served from two datasets.\n\nArchive results played **2013–2022** additionally carry a RECONSTRUCTED\npoint-by-point tape at `/history/archive/matches/{archiveId}/tape` — the\nscore sequence behind the published result: reconstructed point sequences,\nno capture timestamps. 97,901 matches / 14,340,663 rows, seasons **2013–2022\nONLY**: the archive holds a further 977,903 results from 1967–2012 and NOT\nONE of them has a tape, because we hold no point sequence for those years and\nwe do not manufacture one. Write the range as\n2013–2022, never as \"pre-2023\" — the second phrasing reads as 1967 onward\nand is wrong by 45 seasons.\n\nNobody watched those matches, and the data says so: `timestamp`,\n`win_probability_p1` and `danger` are null on EVERY row and cannot be\nfilled in later — the production table has no timestamp column at all, and\nthe promotion script refuses to run if one ever appears.\nContrast the 2023→now tape, which is our own recording: the rows we\nactually watched carry a real clock, and most of them a model probability.\nCoverage of the era is real but partial — 19.3% of archive matches played\n2013–2022 and 44.9% of tour-level play; main-draw tour buckets run\n91.6–98.7%, ATP Challenger main draws 55.3% and Challenger qualifying\n33.6%, slam QUALIFYING only 16.0% (ATP) / 18.1% (WTA), and ITF/futures\neffectively nothing (25 of 116,575 ATP futures matches). It is not a\ncomplete record of the era and is not sold as one.\n\nTwo different gates, on purpose: the per-match tape needs core ULTRA **or\nany active History plan, Starter included**; the per-year bulk files\n(`/history/packages?kind=archive_tape`, 2013–2022, JSONL + CSV) need core\nULTRA **or** a History Pro/Business subscription (an active one-off package\nwindow counts). Core PRO carries NEITHER — it reads the archive RESULT and\nis refused the tape.\n\nA call above your tier returns `403 {\"error\":\"upgrade_required\"}` — never\na silent empty result.\n\nCORS is enabled across the REST surface: every response carries\n`Access-Control-Allow-Origin: *` (GET/OPTIONS, no credentials mode — there\nis no cookie or session, and a wildcard origin is incompatible with\ncredentials by design). Putting a FREE key in browser code is acceptable —\nit is capped and revocable; a paid key belongs server-side only.\n\nThe `/history/*` endpoints are also sold standalone as the **Historical\nData API** (no live-API subscription required): **Starter** — single-match\npoint-by-point tape reads via the API (tape plus the model win-probability\nper point), all tours (ATP/WTA/Challenger/ITF/juniors), one match per\nrequest, no bulk downloads; **Pro** — everything in Starter plus bulk\nmonthly package\ndownloads and higher rate limits; **Business** — everything in Pro plus\nyear-scale archive exports, top rate limits and priority support. One-off\n1-month and 1-year access passes are available without a subscription.\nThe results archive (1967–2022) endpoints (`/history/archive/*`, `/h2h`)\nride with the same entitlement — any active History plan, Starter\nincluded, opens them alongside the tape endpoints, and that includes the\nreconstructed 2013–2022 archive tape. The per-year `archive_tape` bulk\nfiles do not: those need Pro, Business or an active one-off package pass,\nbecause a Starter grant reads tapes one at a time and does not download\nyears of them.\nPlans and prices: https://livetennisapi.com/historical-tennis-data-api\n\nAll timestamps are UTC ISO 8601 with a `Z` suffix. List endpoints return\n`{data, meta}`; single resources return the object directly. Ignore\nunknown fields — additive changes land within v1.\n\nA native WebSocket live feed (ULTRA) exists at `/ws` under the same base\nURL. Subscribe with one JSON frame whose keys are `topics` and\n(optionally) `signals`: `{\"topics\":[\"live-scores\"]}` — `topics` may also\nname `\"match:<id>\"`. The server acks with a `subscribed` frame, then\npushes `score` frames on every change plus a `ping` heartbeat roughly\nevery 15s. Score frames carry the ULTRA model fields\n(`win_probability_p1`, `danger`) live; a null there means the model had\nno output for that point, not that the field is REST-only. Opt into extra\nsignals with `{\"topics\":[\"live-scores\"],\"signals\":[\"break_point\"]}` to\nalso receive `break_point` and `break_point_result` frames — and\n`signals:[\"stoppages\"]` (2026-09-12) for the stoppage family: medical\ntimeouts, trainer calls, toilet breaks, whole-match stops and clock-inferred\npauses, each an Event object plus `match_id` — (schemas\n`BreakPoint` / `BreakPointResult`). Without `signals`, score frames only.\n\n`signals:[\"status\"]` adds a `status` frame each time a subscribed match's\nstatus changes: a retirement, walkover, postponement, cancellation, or a\nsuspension clearing. Unlike `score`, it fires whether or not the match is\nlive. Its fields are `type` (`status`), `match_id`, `status`,\n`event_status`, `event_status_updated_at` (when we recorded the change),\n`outcome`, `winner`, `winner_basis`, `withdrew` (1 or 2, the side that\nwithdrew, where it can be told), `result_version`, `result_restated_at`\nand `ts`. `winner_basis` (added 2026-12-24) is `\"settlement\"` or `null`,\nwith the meaning it has on the Match object. A\ncorrection to a published result sends one too, with `status` and\n`event_status` unchanged. There is no replay: after a reconnect, re-read\n`GET /matches/{matchId}` or its `/status-history`.\n\n`signals` may also name `points` — the live per-point event stream: one\n`point` frame (schema `PointFrame`) per persisted point of your\nsubscribed matches. On the live basis `seq` is ARRIVAL order, not match\norder: use it to page, dedup and resume, and sort by\n`(set, game, number)` to replay in playing order — a tuple that may\nrepeat or carry a null `number`, so it orders points without identifying\nthem (see `GET /matches/{matchId}/points`). The signal is\nconfig-gated and ships OFF by default; the `subscribed` ack echoes the\nsignals actually active, so `points` present in the ack means point\nframes will flow and missing means they will not. Frames arrive only for\nmatches with `pbp_coverage: \"point\"` — a `game`-coverage match sends\nnone, honestly. Best-effort with NO replay: on reconnect (or to join\nmid-match) catch up via `GET /matches/{matchId}/points?after_seq=` and\ndedup by `seq`.\n\nMax 2 concurrent connections per key. For high fan-out, `GET /ws-token`\nmints a token for the separate push feed.\n\nCLOSE CODES. Every refusal sends its `error` frame **and then closes with a\ncode that says what to do next**, so a reconnect loop or a supervisor keyed\non the close code alone behaves correctly without parsing the frame. The\nclose *reason* repeats the frame's `error` string, so `(code, reason)` is a\ncomplete diagnosis even if the frame was missed.\n`1013` Try Again Later — transient, the request was fine: `connection_limit`\n(reason `connection_limit:per_key` or `connection_limit:server`) and\n`service_unavailable`. Back off and retry; for `per_key` release a\nconnection first, or move to the push feed, which has no shared ceiling.\n`1008` Policy Violation — the request as sent will never be accepted:\n`unauthorized`, `upgrade_required`, `email_unverified`, `client_blocked`,\n`bad_json`, `no_topics`, and any mid-stream loss of access. Fix the request\nor the credentials; do not retry unchanged.\n`1012` Service Restart — reconnect with backoff and re-subscribe.\n`1000` Normal Closure — you closed it, or the stream ended normally.\nChanged 2026-09-18: refusals raised during the *handshake* previously closed\n`1000` with an empty reason, indistinguishable from an orderly shutdown, so\na client awaiting its `subscribed` ack saw only a normal close. The error\nframe was, and still is, delivered before the close; only the close code and\nreason changed.\n\nGetting a match id: it is the `id` field on any match object returned by\n`GET /matches`, `GET /fixtures` or `GET /history/matches`, and the same value\nworks on every route that takes `matchId`.\n"
  },
  "servers": [
   {
@@ -1173,6 +1173,20 @@
        "format": "date-time"
       },
       "description": "Added 2026-09-20. Return only rows whose `ts` OR `tagged_at` is later than this instant — the revision filter for a reader without a socket, composable with `after_seq`. ISO-8601 with a `Z` or an offset (e.g. `2026-09-20T00:35:18Z`); a naive value is read as UTC; a date alone is not an instant and is refused. Anything that is not an ISO-8601 timestamp is a 400 `bad_changed_since`. An empty page on the `reconstruction` basis, whose rows carry neither a clock nor a tag."
+     },
+     {
+      "name": "basis",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "auto",
+        "live"
+       ],
+       "default": "auto"
+      },
+      "description": "Which base to serve on a COMPLETED match. `auto` (default) is the published rule — the stored live stream when it is complete or tagged-and-legal, else a measured-complete reconstruction. `live` asks for the stored stream regardless, tags and clocks included, and accepts its shortfall — the page then carries `basis_forced` true and `basis_reason` naming why the rule would have projected (stream_incomplete / stream_illegal). Anything else is a 400 bad_basis. Added 2026-09-23."
      }
     ],
     "responses": {
@@ -1328,7 +1342,7 @@
   "/players/{playerId}": {
    "get": {
     "summary": "One player's bio + ranking + cached stats (FREE)",
-    "description": "`playerId` is a ROSTER id — the live player registry, the id space `/players`, `/matches` and `/rankings` all speak.\nIt is NOT the archive corpus person id. The results archive (1968–2022) keeps its own person registry, and archive match rows publish those ids as `winner.player_id` / `loser.player_id`. The two spaces are disjoint: no corpus id resolves here, and since 2026-09-20 a 404 for one says so and points at `/history/archive/players?id={playerId}`, which is where that id is read. A 404 with no `see` field is simply an id we do not hold.",
+    "description": "`playerId` is a ROSTER id — the live player registry, the id space `/players`, `/matches` and `/rankings` all speak.\nIt is NOT the archive corpus person id. The results archive (1967–2022) keeps its own person registry, and archive match rows publish those ids as `winner.player_id` / `loser.player_id`. The two spaces are disjoint: no corpus id resolves here, and since 2026-09-20 a 404 for one says so and points at `/history/archive/players?id={playerId}`, which is where that id is read. A 404 with no `see` field is simply an id we do not hold.",
     "operationId": "getPlayer",
     "x-codeSamples": [
      {
@@ -1423,7 +1437,7 @@
   "/players/{playerId}/stats": {
    "get": {
     "summary": "One player's record over our completed singles matches — W/L splits, set-based record, recent matches (PRO; +serve_return ULTRA)",
-    "description": "Added 2026-10-22. Aggregates over OUR OWN completed singles matches (2023 onward); the default window is the 365 days ending now. For 1968–2022 use `/history/archive/career`.\n\nPRO returns `records`: W/L overall, `last_12_months`, `by_surface`, `by_venue` (indoor / outdoor / unknown), `by_level` (the match `tour` vocabulary) and `by_season` (UTC calendar year); the set-based record (tiebreaks, deciding sets, after winning or losing the first set, comebacks, sets won and lost) over completed matches whose final score is complete and legal; withdrawals given and received (retired, walkover, default); `excluded` counts by reason; and `recent`, the last N matches newest first with the opponent, the outcome and the final score turned round to this player.\n\nEvery count carries its sample size, and a percentage is `null`, never 0, on an empty sample. Winner, outcome and score are read exactly as the match object publishes them, so this endpoint cannot name a different winner than `GET /matches/{matchId}`.\n\nULTRA adds `serve_return`: the measured per-match statistics of `GET /matches/{matchId}/statistics` summed over the player's completed matches in the window. Each ratio is numerator / denominator / pct with the number of matches it was summed over, and `matches_with_stats` sits beside `matches`. A field no match carried is null with `matches` 0. Below ULTRA the key is absent, not null.\n\nA doubles-team id is refused with 400 `doubles_not_supported`; query each member's player id instead. A merged or retired id answers 410 like `GET /players/{playerId}`. Cached up to 60 seconds (`meta.generated_at`).",
+    "description": "Added 2026-10-22. Aggregates over OUR OWN completed singles matches (2023 onward); the default window is the 365 days ending now. For 1967–2022 use `/history/archive/career`.\n\nPRO returns `records`: W/L overall, `last_12_months`, `by_surface`, `by_venue` (indoor / outdoor / unknown), `by_level` (the match `tour` vocabulary) and `by_season` (UTC calendar year); the set-based record (tiebreaks, deciding sets, after winning or losing the first set, comebacks, sets won and lost) over completed matches whose final score is complete and legal; withdrawals given and received (retired, walkover, default); `excluded` counts by reason; and `recent`, the last N matches newest first with the opponent, the outcome and the final score turned round to this player.\n\nEvery count carries its sample size, and a percentage is `null`, never 0, on an empty sample. Winner, outcome and score are read exactly as the match object publishes them, so this endpoint cannot name a different winner than `GET /matches/{matchId}`.\n\nULTRA adds `serve_return`: the measured per-match statistics of `GET /matches/{matchId}/statistics` summed over the player's completed matches in the window. Each ratio is numerator / denominator / pct with the number of matches it was summed over, and `matches_with_stats` sits beside `matches`. A field no match carried is null with `matches` 0. Below ULTRA the key is absent, not null.\n\nA doubles-team id is refused with 400 `doubles_not_supported`; query each member's player id instead. A merged or retired id answers 410 like `GET /players/{playerId}`. Cached up to 60 seconds (`meta.generated_at`).",
     "operationId": "getPlayerStats",
     "x-codeSamples": [
      {
@@ -1642,6 +1656,32 @@
      },
      {
       "$ref": "#/components/parameters/offset"
+     },
+     {
+      "name": "category",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "grand_slam",
+        "masters_1000",
+        "tour_finals",
+        "atp_500",
+        "atp_250",
+        "wta_1000",
+        "wta_500",
+        "wta_250",
+        "wta_125",
+        "challenger",
+        "itf",
+        "juniors"
+       ]
+      },
+      "description": "Filter the catalogue to one level. An unknown value is a 400 `bad_category` listing the accepted values in `allowed`. Tournaments whose category is null never match any filter — null means we do not know the level, not that it has none."
+     },
+     {
+      "$ref": "#/components/parameters/gender"
      }
     ],
     "responses": {
@@ -2219,7 +2259,7 @@
   "/history/matches": {
    "get": {
     "summary": "Completed matches, newest first, with derived winner and tape coverage (BASIC)",
-    "description": "Requires BASIC on the live API, or any Historical Data API plan (Starter and up — see https://livetennisapi.com/historical-tennis-data-api). A FREE key may spend its 20 free history calls per calendar month here; past that the answer is `403 upgrade_required` carrying `free_history_taste: \"used\"`. All tours, January 2023 → now (deeper results live in the results archive, 1968–2022, at `/history/archive/matches`). Filter to a date range with `from`/`to`, and by `tour`, `draw` (singles/doubles), `player` (either participant) and `country` — same vocabulary as `/matches`. Each item carries a `tape` object saying what point-by-point data we hold for that match, so a whole page can be qualified in one call instead of one request per match. NOTE `?coverage=` is applied AFTER the page is cut, so a filtered page is routinely shorter than `limit` (and may be empty) while later pages still hold matching matches — a short filtered page is not an end-of-data signal; `?points_complete=` filters the same way. `?tier=` (added 2026-09-22) selects by the level the tournament was played at in the match's season, and `?restated_since=` (added 2026-09-22) keeps only the matches whose published result was corrected after an instant — the poll to run after each settlement pass.",
+    "description": "Requires BASIC on the live API, or any Historical Data API plan (Starter and up — see https://livetennisapi.com/historical-tennis-data-api). A FREE key may spend its 20 free history calls per calendar month here; past that the answer is `403 upgrade_required` carrying `free_history_taste: \"used\"`. All tours, January 2023 → now (deeper results live in the results archive, 1967–2022, at `/history/archive/matches`). Filter to a date range with `from`/`to`, and by `tour`, `draw` (singles/doubles), `player` (either participant) and `country` — same vocabulary as `/matches`. Each item carries a `tape` object saying what point-by-point data we hold for that match, so a whole page can be qualified in one call instead of one request per match. NOTE `?coverage=` is applied AFTER the page is cut, so a filtered page is routinely shorter than `limit` (and may be empty) while later pages still hold matching matches — a short filtered page is not an end-of-data signal; `?points_complete=` filters the same way. `?tier=` (added 2026-09-22) selects by the level the tournament was played at in the match's season, and `?restated_since=` (added 2026-09-22) keeps only the matches whose published result was corrected after an instant — the poll to run after each settlement pass.",
     "operationId": "listCompletedMatches",
     "x-codeSamples": [
      {
@@ -2334,11 +2374,17 @@
        "format": "date-time"
       },
       "description": "Keep only matches whose published result was CORRECTED after this instant (added 2026-09-22) — a `restatement` row on their status history later than it. The poll to run after recording results: anything it returns has a `result_restated_at` past your cursor and a `result_version` above the one you hold, and its status history says what changed. An ISO-8601 instant with a `Z` or an offset (a naive value is read as UTC); a bare date is a 400 `bad_restated_since` — a day is not an instant, exactly as for `changed_since`. Composes with every other filter here. A match whose correction was a reopen is `live` again and reappears here once re-completed, with a further `restatement` row. Rows with this basis exist from 2026-09-22; earlier corrections were not signalled and nothing is reconstructed for them."
+     },
+     {
+      "$ref": "#/components/parameters/updatedSince"
+     },
+     {
+      "$ref": "#/components/parameters/cursor"
      }
     ],
     "responses": {
      "200": {
-      "description": "Completed matches (`winner` = 1|2|null, from final sets), each with its tape coverage",
+      "description": "Completed matches (`winner` = 1|2, the key absent when nothing decides it), each with its tape coverage",
       "content": {
        "application/json": {
         "schema": {
@@ -2619,7 +2665,8 @@
       "in": "path",
       "required": true,
       "schema": {
-       "type": "string"
+       "type": "string",
+       "pattern": "^[a-z0-9-]{1,80}$"
       }
      },
      {
@@ -2687,7 +2734,7 @@
   "/history/archive/matches": {
    "get": {
     "summary": "Results archive (1967–2022) — deep historical results (BASIC)",
-    "description": "Completed-match RESULTS from a licensed historical corpus — ATP and WTA main draws, qualifying/challengers and futures tiers, 1968 through 2022. Winner/loser-shaped records with final score, round, seeds, the players' ranks AT THE TIME, and per-match serve statistics where the era recorded them. Requires BASIC on the live API, or any Historical Data API plan (Starter and up).\n\nA SEPARATE id space from `/matches` — archive people are identified by the corpus person id and by name, never by roster player ids — and the archive ends where our own point-by-point coverage begins (2023-01), so no match is ever served from two datasets. `event_date` is the TOURNAMENT START date, the only date records of this era carry.",
+    "description": "Completed-match RESULTS from a licensed historical corpus — ATP and WTA main draws, qualifying/challengers and futures tiers, 1967 through 2022. Winner/loser-shaped records with final score, round, seeds, the players' ranks AT THE TIME, and per-match serve statistics where the era recorded them. Requires BASIC on the live API, or any Historical Data API plan (Starter and up).\n\nA SEPARATE id space from `/matches` — archive people are identified by the corpus person id and by name, never by roster player ids — and the archive ends where our own point-by-point coverage begins (2023-01), so no match is ever served from two datasets. `event_date` is the TOURNAMENT START date, the only date records of this era carry.",
     "operationId": "listArchiveMatches",
     "x-codeSamples": [
      {
@@ -2938,7 +2985,7 @@
   "/history/archive/matches/{archiveId}/tape": {
    "get": {
     "summary": "Reconstructed 2013–2022 point-by-point tape for one archive result (ULTRA, or any History plan)",
-    "description": "The score sequence behind a 2013–2022 archive result: RECONSTRUCTED POINT SEQUENCES, NO CAPTURE TIMESTAMPS. The result tells you what happened; this tells you how.\n\nNOBODY WATCHED THESE MATCHES, and every field that would imply otherwise is null. `timestamp` is null on every row — not by convention, but because the production table has no timestamp column at all, so no repair, backfill or re-archive can put a wall clock on a 2016 row, and the promotion script refuses to run if such a column ever appears. `win_probability_p1` and `danger` are null on every row: the model was not running in 2016 and nothing has been back-computed and served as if it had been (`meta.model_rows` and `meta.observed_rows` are both 0, always). `profiles` is always `[]`. The rule we publish for the 2023+ tape — a non-null `timestamp` means we watched that point live — holds across both halves of the product.\n\nYEARS: 2013–2022 ONLY. 97,901 matches and 14,340,663 rows. The results archive holds a further 977,903 matches from 1968–2012 and NONE of them has a tape — there is no public point-by-point record of those years to rebuild and we do not manufacture one. A match with no tape answers 404, which is also the answer when a tape exists and failed the proof below; the two are deliberately not distinguished.\n\nCOVERAGE OF THE ERA, thin spots beside the strong ones: 19.3% of archive matches played 2013–2022 overall, 44.9% of tour-level play. Main-draw tour buckets run 91.6–98.7% (ATP Masters 98.7%, ATP slam 98.0%, WTA Premier Mandatory 97.9%, WTA slam 97.4%, ATP 250–500 95.4%, WTA Premier 94.1%, WTA International 91.6%); ATP Challenger main draws 55.3% and Challenger qualifying 33.6%; slam QUALIFYING is thin at 16.0% (ATP) and 18.1% (WTA); ITF and futures are effectively absent — 25 of 116,575 ATP futures matches, 68 of 19,162 ITF M15, 48 of 9,380 ITF M25 — and this product does not cover them. If your work is ITF, this is the wrong dataset and we would rather you knew now. 31.0% of the corpus is qualifying-draw play, which is unusual at this scale and is the part you are least likely to hold already.\n\nHOW A TAPE IS BOUND TO ITS MATCH. A tape attached to the wrong match is silent, permanent and poisons anything trained on it, so each one proves five things before publication: the EDITION binds by majority vote onto one archive tournament; the NAMES resolve to exactly one archive row with an unambiguous orientation; the ROUND agrees through an explicit map (this is what separates the qualifying and main-draw meetings of the same pair inside one edition); the SET SPINE derived from the rows equals the published final score exactly (a retirement matches on a one-directional prefix rule — a tape may stop short, never run past the printed score); and the recorded match DATE lies inside the tournament's window. The tape is then walked step by step against 23 interior invariants — games and sets never regress or jump, a closed set holds a score a set can actually finish on, a tiebreak is flagged only where one can be played, points never run backwards inside a game, `seq` is contiguous. A tape that fails any clause or any invariant is REFUSED WHOLESALE rather than published against a guess, which is why this endpoint answers 404 instead of serving a probable match.\n\n`archiveId` is an `archive_matches.id` (the `id` on a `/history/archive/matches` row), NOT a match id — the two are separate, overlapping integer spaces, so passing one to the other's routes resolves a different, real record without erroring. The response names it `meta.archive_match_id` for exactly that reason. Rows are WINNER-FIRST (`sets[0]` / `games[0]` / `points[0]` are the winner's, `server: 1` means the winner was serving), unlike the p1/p2-shaped 2023+ tape — a live match has no winner while it is being played.\n\nThis operation takes NO query parameters: `sequence` and `points` are ignored rather than refused. `meta.sequence` is always `raw` — a reconstructed tape has one source and no corrections, so there is nothing for a clean collapse to remove.\n\nTier: core ULTRA, or any active History plan (Starter included, which opens it on a FREE core key). The archive RESULT itself (`GET /history/archive/matches/{archiveId}`) stays on BASIC — core BASIC and core PRO read the result and are refused the tape, and the refusal is `403 upgrade_required` carrying `capability: archive_tape`. The per-year BULK files (`?kind=archive_tape`) are a separate gate: core ULTRA, or a History Pro/Business subscription, or an active one-off package window.",
+    "description": "The score sequence behind a 2013–2022 archive result: RECONSTRUCTED POINT SEQUENCES, NO CAPTURE TIMESTAMPS. The result tells you what happened; this tells you how.\n\nNOBODY WATCHED THESE MATCHES, and every field that would imply otherwise is null. `timestamp` is null on every row — not by convention, but because the production table has no timestamp column at all, so no repair, backfill or re-archive can put a wall clock on a 2016 row, and the promotion script refuses to run if such a column ever appears. `win_probability_p1` and `danger` are null on every row: the model was not running in 2016 and nothing has been back-computed and served as if it had been (`meta.model_rows` and `meta.observed_rows` are both 0, always). `profiles` is always `[]`. The rule we publish for the 2023+ tape — a non-null `timestamp` means we watched that point live — holds across both halves of the product.\n\nYEARS: 2013–2022 ONLY. 97,901 matches and 14,340,663 rows. The results archive holds a further 977,903 matches from 1967–2012 and NONE of them has a tape — there is no public point-by-point record of those years to rebuild and we do not manufacture one. A match with no tape answers 404, which is also the answer when a tape exists and failed the proof below; the two are deliberately not distinguished.\n\nCOVERAGE OF THE ERA, thin spots beside the strong ones: 19.3% of archive matches played 2013–2022 overall, 44.9% of tour-level play. Main-draw tour buckets run 91.6–98.7% (ATP Masters 98.7%, ATP slam 98.0%, WTA Premier Mandatory 97.9%, WTA slam 97.4%, ATP 250–500 95.4%, WTA Premier 94.1%, WTA International 91.6%); ATP Challenger main draws 55.3% and Challenger qualifying 33.6%; slam QUALIFYING is thin at 16.0% (ATP) and 18.1% (WTA); ITF and futures are effectively absent — 25 of 116,575 ATP futures matches, 68 of 19,162 ITF M15, 48 of 9,380 ITF M25 — and this product does not cover them. If your work is ITF, this is the wrong dataset and we would rather you knew now. 31.0% of the corpus is qualifying-draw play, which is unusual at this scale and is the part you are least likely to hold already.\n\nHOW A TAPE IS BOUND TO ITS MATCH. A tape attached to the wrong match is silent, permanent and poisons anything trained on it, so each one proves five things before publication: the EDITION binds by majority vote onto one archive tournament; the NAMES resolve to exactly one archive row with an unambiguous orientation; the ROUND agrees through an explicit map (this is what separates the qualifying and main-draw meetings of the same pair inside one edition); the SET SPINE derived from the rows equals the published final score exactly (a retirement matches on a one-directional prefix rule — a tape may stop short, never run past the printed score); and the recorded match DATE lies inside the tournament's window. The tape is then walked step by step against 23 interior invariants — games and sets never regress or jump, a closed set holds a score a set can actually finish on, a tiebreak is flagged only where one can be played, points never run backwards inside a game, `seq` is contiguous. A tape that fails any clause or any invariant is REFUSED WHOLESALE rather than published against a guess, which is why this endpoint answers 404 instead of serving a probable match.\n\n`archiveId` is an `archive_matches.id` (the `id` on a `/history/archive/matches` row), NOT a match id — the two are separate, overlapping integer spaces, so passing one to the other's routes resolves a different, real record without erroring. The response names it `meta.archive_match_id` for exactly that reason. Rows are WINNER-FIRST (`sets[0]` / `games[0]` / `points[0]` are the winner's, `server: 1` means the winner was serving), unlike the p1/p2-shaped 2023+ tape — a live match has no winner while it is being played.\n\nThis operation takes NO query parameters: `sequence` and `points` are ignored rather than refused. `meta.sequence` is always `raw` — a reconstructed tape has one source and no corrections, so there is nothing for a clean collapse to remove.\n\nTier: core ULTRA, or any active History plan (Starter included, which opens it on a FREE core key). The archive RESULT itself (`GET /history/archive/matches/{archiveId}`) stays on BASIC — core BASIC and core PRO read the result and are refused the tape, and the refusal is `403 upgrade_required` carrying `capability: archive_tape`. The per-year BULK files (`?kind=archive_tape`) are a separate gate: core ULTRA, or a History Pro/Business subscription, or an active one-off package window.",
     "operationId": "getArchiveTape",
     "x-codeSamples": [
      {
@@ -2976,7 +3023,7 @@
       "$ref": "#/components/responses/UpgradeRequired"
      },
      "404": {
-      "description": "No tape for this archive result — it is 1968–2012, it is 2013–2022 and was never reconstructed, or a reconstruction exists and did not prove its binding. The three are deliberately not distinguished: \"we hold something we will not stand behind\" is not a state this product reports.",
+      "description": "No tape for this archive result — it is 1967–2012, it is 2013–2022 and was never reconstructed, or a reconstruction exists and did not prove its binding. The three are deliberately not distinguished: \"we hold something we will not stand behind\" is not a state this product reports.",
       "content": {
        "application/json": {
         "schema": {
@@ -2994,7 +3041,7 @@
   "/history/archive/players": {
    "get": {
     "summary": "Archive player bios — hand, DOB, country, height, career-high (BASIC)",
-    "description": "People of the results archive (1968–2022), in their own id space — `id` is the corpus person id that archive match rows carry as `winner.player_id` / `loser.player_id`, scoped per tour; never a roster id. Career-high rank and the earliest week it was reached are computed offline from the corpus's own weekly ranking tables. Null fields are the era's silence, never guessed. Requires BASIC, or any Historical Data API plan.",
+    "description": "People of the results archive (1967–2022), in their own id space — `id` is the corpus person id that archive match rows carry as `winner.player_id` / `loser.player_id`, scoped per tour; never a roster id. Career-high rank and the earliest week it was reached are computed offline from the corpus's own weekly ranking tables. Null fields are the era's silence, never guessed. Requires BASIC, or any Historical Data API plan.",
     "operationId": "listArchivePlayers",
     "x-codeSamples": [
      {
@@ -3126,7 +3173,7 @@
   },
   "/history/archive/career": {
    "get": {
-    "summary": "Career aggregates over the results archive, 1968–2022 (BASIC)",
+    "summary": "Career aggregates over the results archive, 1967–2022 (BASIC)",
     "description": "One player's whole archive career in one response: W-L record (overall, by surface, by level, by year), titles, and the summed serve-stat block with derived ratios. Everything is a sum or a ratio of sums over rows you can fetch individually from `/history/archive/matches` — nothing is modelled. `serve.matches_with_stats` states the coverage honestly: the corpus records per-match serve statistics from 1991 only, so a 1970s career has a full W-L record and an empty serve block. Ambiguous name fragments are refused with candidates, and an exact name selects its person even where a longer name contains it (same rule as `/h2h`); an unknown name is a 404. Requires BASIC, or any Historical Data API plan.",
     "operationId": "getArchiveCareer",
     "x-codeSamples": [
@@ -3219,7 +3266,7 @@
   },
   "/h2h": {
    "get": {
-    "summary": "Head-to-head across the results archive (1968–2022) and our own completed matches (2023→now) (BASIC)",
+    "summary": "Head-to-head across the results archive (1967–2022) and our own completed matches (2023→now) (BASIC)",
     "description": "The record between two players, assembled from BOTH halves of the product: the results archive, where the winner is a stored column, and our own completed matches, where the winner is derived from the final recorded state. Names are the keys — archive people have no roster ids. A fragment matching more than one player is refused with the candidate list (`400 ambiguous_name`), because two people summed into one record is a wrong answer, not a convenience. Passing a name EXACTLY selects that person, even where a longer name contains it, so `Carlos Alcaraz` resolves although `Carlos Alcaraz Gonzalez` also exists. A name you did not type in full stays a fragment: `Sinner` still refuses, and lists Jannik and Martin. Totals count meetings with a KNOWN winner; `undecided` counts the rest. Walkovers and retirements are part of the record, and each meeting carries `outcome` so you can exclude them. Requires BASIC, or any Historical Data API plan. On ULTRA, a per-player `stats` block adds serve/return/break-point aggregates over the pairing: `archive_serve` (serve-side, from 1991) and `current` (2023+, adding return and break-point conversion, aces and winners), each with `meetings_with_stats`.",
     "operationId": "getHeadToHead",
     "x-codeSamples": [
@@ -3514,7 +3561,7 @@
        ],
        "default": "tape"
       },
-      "description": "Package family; `rankings`, `rally`, `elo` and `archive_tape` require ULTRA, a History Pro/Business subscription, or an active one-off package window (changed 2026-08-19). `rally` = the yearly charted rally corpus exports; `archive` = the yearly results archive (1968–2022) exports, same entitlement as the tape packages; `elo` = the yearly as-of Elo tape exports; `archive_tape` = the yearly reconstructed 2013–2022 point-by-point tape exports (`period` 2013 through 2022 — no other year exists)."
+      "description": "Package family; `rankings`, `rally`, `elo` and `archive_tape` require ULTRA, a History Pro/Business subscription, or an active one-off package window (changed 2026-08-19). `rally` = the yearly charted rally corpus exports; `archive` = the yearly results archive (1967–2022) exports, same entitlement as the tape packages; `elo` = the yearly as-of Elo tape exports; `archive_tape` = the yearly reconstructed 2013–2022 point-by-point tape exports (`period` 2013 through 2022 — no other year exists)."
      },
      {
       "name": "format",
@@ -3529,6 +3576,15 @@
         "corrections"
        ]
       }
+     },
+     {
+      "name": "label",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "pattern": "^[a-z0-9-]{1,80}$"
+      },
+      "description": "With `format=corrections` only (added 2026-09-24): which correction file to stream when the package carries more than one - the `label` of a manifest `files` entry (for example `surface-2026-09-10`, `format-2026-09-24`). 404 `not_found` with the labels that exist in `available` when none matches; 400 `bad_label` with any other `format`."
      }
     ],
     "responses": {
@@ -3648,6 +3704,37 @@
      },
      {
       "$ref": "#/components/parameters/offset"
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "scheduled",
+        "live",
+        "finished",
+        "cancelled",
+        "postponed"
+       ]
+      },
+      "description": "Filter on the published fixture status (the closed enum on each row). An unknown value is a 400 carrying the allowed list. To distinguish WHY a fixture was cancelled (walkover vs retired vs plain cancelled vs default), read the per-row `reason` field — `status` deliberately collapses those into one `cancelled` bucket."
+     },
+     {
+      "name": "from",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      },
+      "description": "Earliest fixture date (YYYY-MM-DD). Opens a bounded PAST window so you can find recently cancelled / walkover / postponed fixtures the default upcoming-only view hides. Capped to ~30 days in the past — an earlier `from` is a 400 `window_too_old` naming the earliest allowed date. Without `from`/`to`, only today-and-later fixtures are returned."
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      },
+      "description": "Latest fixture date (YYYY-MM-DD); must not precede `from`."
      }
     ],
     "responses": {
@@ -3751,7 +3838,7 @@
   "/rankings": {
    "get": {
     "summary": "Rankings and Elo — rank-ordered listing (PRO) or per-player as-of records (ULTRA); the as-of Elo tape is ULTRA in both modes",
-    "description": "Returns, per ranking system, the newest record effective ON OR BEFORE `as_of` — never one dated after it. Every other ranking field in this API is the player's CURRENT value joined at read time, so replaying an old match elsewhere shows today's ranks; this endpoint is the point-in-time answer. Systems are never collapsed into a single \"rank\": ATP/WTA and the ITF circuits carry rank+points, UTR carries a rating with null rank and points because it has neither. `meta.coverage.oldest_available` gives the earliest date each system can answer for — ITF and UTR observations reach back to 2026-06-01 (append-only per-player history accumulates from 2026-07-29) and nothing earlier can be reconstructed.\n\nTWO MODES — with `player` ids (ULTRA) — the per-player point-in-time records described above. WITHOUT `player` (PRO) — the FULL published table in rank order for exactly one `system`, the newest week at or before `as_of`; rows carry `player_name` as published and a null `player_id` for players outside our roster, so the table has no silent holes. `utr` has no listing (a rating, not a ranking).\n\nSYSTEM=UTR — observed ratings, honestly bounded. A rating UTR withholds appears as ABSENT, never as 0, and `rating` is the only populated value — `rank` and `points` are always null. Per-player as-of ONLY — there is deliberately no UTR listing, because a table of only the players we happen to track would be a fake leaderboard. Per-player history accumulates from 2026-07-29; scattered earlier single-snapshot observations reach back to 2026-06-01. Coverage is a deliberate bias, not a roster mirror: the 24-hour sweep targets players with no official rank and no Elo rating (so it skews ITF), and among players active in the last 60 days it holds 931 of 5,606 ITF players (16.6%), 197 of 1,903 Challenger (10.4%), 43 of 573 WTA (7.5%) and 15 of 525 ATP (2.9%) — measured 2026-08-17.\n\nSYSTEM=ELO — THE AS-OF ELO TAPE (ULTRA in BOTH modes). Our own computed Elo for 65,622 players on four independent ladders (overall, hard, clay, grass), back to 1877 (ATP) and 1968 (WTA), covering the main tours plus challengers plus the futures tier. It answers what a player was rated BEFORE a given match, which is the only shape a backtest can consume. It is a HISTORICAL TAPE rather than a live leaderboard — the corpus behind it is fixed and no longer receives new results, so `meta.coverage.newest_available` states the tape's head date on every response (2026-06-15 at publication), and you should read it before treating the table as current. A week's results become effective 14 days after that week begins — strictly after the longest event in tennis — so the failure direction is staleness, never look-ahead. `rating` is the Elo. `rank` is LISTING MODE ONLY and is null in per-player mode, because an Elo has no global rank at a past instant until you say which field and which activity window you mean. `points` is always null. `matches` is the count on THAT ladder, published so that a rating still near its 1500 cold start is visible rather than inferred. A ladder a player has never played is omitted, never substituted. Ratings are on our own scale, are not comparable with Elo published elsewhere, and do not decay — a surface played only a few weeks a year (grass in particular) moves slowly, so a rising player can sit below an established one for several seasons while beating them. A CURRENT per-player Elo remains free on `GET /players/{id}`; this is the point-in-time series, the leaderboard and the bulk export. That free rating is computed differently and sits on a DIFFERENT scale — the two differ by roughly 150 Elo of per-player standard deviation — so never present a rating from one scale against a rating from the other. The Elo listing REQUIRES `tour` — the ATP and WTA walks are disjoint, so a combined leaderboard would not be comparable — and takes exactly one `surface` (default `overall`). `elo` is never implicit — omitting `system` returns the official systems only.",
+    "description": "Returns, per ranking system, the newest record effective ON OR BEFORE `as_of` — never one dated after it. Every other ranking field in this API is the player's CURRENT value joined at read time, so replaying an old match elsewhere shows today's ranks; this endpoint is the point-in-time answer. Systems are never collapsed into a single \"rank\": ATP/WTA and the ITF circuits carry rank+points, UTR carries a rating with null rank and points because it has neither. `meta.coverage.oldest_available` gives the earliest date each system can answer for — ITF and UTR observations reach back to 2026-06-01 (append-only per-player history accumulates from 2026-07-29) and nothing earlier can be reconstructed.\n\nTWO MODES — with `player` ids (ULTRA) — the per-player point-in-time records described above. WITHOUT `player` (PRO) — the FULL published table in rank order for exactly one `system`, the newest week at or before `as_of`; rows carry `player_name` as published and a null `player_id` for players outside our roster, so the table has no silent holes. `utr` has no listing (a rating, not a ranking).\n\nSYSTEM=UTR — observed ratings, honestly bounded. A rating UTR withholds appears as ABSENT, never as 0, and `rating` is the only populated value — `rank` and `points` are always null. Per-player as-of ONLY — there is deliberately no UTR listing, because a table of only the players we happen to track would be a fake leaderboard. Per-player history accumulates from 2026-07-29; scattered earlier single-snapshot observations reach back to 2026-06-01. Coverage is a deliberate bias, not a roster mirror: the 24-hour sweep targets players with no official rank and no Elo rating (so it skews ITF), and among players active in the last 60 days it holds 931 of 5,606 ITF players (16.6%), 197 of 1,903 Challenger (10.4%), 43 of 573 WTA (7.5%) and 15 of 525 ATP (2.9%) — measured 2026-08-17.\n\nSYSTEM=ELO — THE AS-OF ELO TAPE (ULTRA in BOTH modes). Our own computed Elo for 65,622 players on four independent ladders (overall, hard, clay, grass), back to 1877 (ATP) and 1968 (WTA), covering the main tours plus challengers plus the futures tier. It answers what a player was rated BEFORE a given match, which is the only shape a backtest can consume. It is a HISTORICAL TAPE rather than a live leaderboard — the corpus behind it is fixed and no longer receives new results, so `meta.coverage.newest_available` states the tape's head date on every response (2026-06-15 at publication), and you should read it before treating the table as current. A week's results become effective 14 days after that week begins — strictly after the longest event in tennis — so the failure direction is staleness, never look-ahead. `rating` is the Elo. `rank` is LISTING MODE ONLY and is null in per-player mode, because an Elo has no global rank at a past instant until you say which field and which activity window you mean. `points` is always null. `matches` is the count on THAT ladder, published so that a rating still near its 1500 cold start is visible rather than inferred. A ladder a player has never played is omitted, never substituted. Ratings are on our own scale, are not comparable with Elo published elsewhere, and do not decay — a surface played only a few weeks a year (grass in particular) moves slowly, so a rising player can sit below an established one for several seasons while beating them. A CURRENT per-player Elo remains free on `GET /players/{id}`; this is the point-in-time series, the leaderboard and the bulk export. That free rating is computed differently and sits on a DIFFERENT scale — the two differ by roughly 150 Elo of per-player standard deviation — so never present a rating from one scale against a rating from the other. The Elo listing REQUIRES `tour` — the ATP and WTA walks are disjoint, so a combined leaderboard would not be comparable — and takes exactly one `surface` (default `overall`). `elo` is never implicit — omitting `system` returns the official systems only.\n\nSYSTEM=ELO_LIVE — PAST THE HEAD (ULTRA, the same entitlement as `elo`; since 2026-09-24). The tape's continuation for the weeks STRICTLY after its frozen head: the same Elo model (same K, level scaling and 14-day publication lag) walked over the results archive and then over our own finished singles matches after the archive ends, keyed on our roster id and rebuilt every night. A SEPARATE `system` value on purpose — it is a separate walk that is close to the tape at the seam but not identical (measured 2026-09-24 over the 5,736 players rated by both at the head week, overall ladder: median difference 0.1 Elo, 90th percentile 3.3, 98.6% within 10 points), so read each series under its own `system` and never splice them. It answers only for weeks after the head (an `as_of` at or before 2026-06-15 returns no `elo_live` rows; the two never answer for the same week), its rows can be RESTATED by the nightly rebuild (the tape's never are), and a row is served only once its `effective_date` is at or before both `as_of` and today. Per-player only (`player=`; no listing, and `archive_player` combined with it is refused). Every Elo record carries `last_included_result` — the date of the newest result the rating includes — stated only where the ladder knows it exactly (an `elo_live` row whose newest result is one of our own dated matches) and null otherwise, including on every `elo` row. `meta.coverage.newest_available.elo_live` is the newest week a request can obtain right now and `meta.coverage.live_ladder` says what the rows are; both appear only when `elo_live` was requested. Never implicit, like `elo`.",
     "operationId": "listRankings",
     "x-codeSamples": [
      {
@@ -3910,13 +3997,14 @@
          "itf_wt",
          "utr",
          "elo",
+         "elo_live",
          "atp_doubles",
          "wta_doubles"
         ]
        }
       },
       "explode": true,
-      "description": "Restrict to one or more systems. Omit for all of the official systems — `elo`, `atp_doubles` and `wta_doubles` are NEVER included implicitly and must be named (a doubles tie prints as repeated ranks, as the publisher prints it), so an existing request's response is unchanged. Naming a system your plan does not cover refuses the whole call with 403 rather than silently returning the part you are entitled to."
+      "description": "Restrict to one or more systems. Omit for all of the official systems — `elo`, `elo_live`, `atp_doubles` and `wta_doubles` are NEVER included implicitly and must be named (a doubles tie prints as repeated ranks, as the publisher prints it), so an existing request's response is unchanged. `elo_live` is per-player only (no listing). Naming a system your plan does not cover refuses the whole call with 403 rather than silently returning the part you are entitled to."
      },
      {
       "$ref": "#/components/parameters/limit"
@@ -4829,6 +4917,9 @@
      "404": {
       "$ref": "#/components/responses/NotFound"
      },
+     "410": {
+      "$ref": "#/components/responses/MatchGone"
+     },
      "429": {
       "$ref": "#/components/responses/RateLimited"
      }
@@ -4853,7 +4944,14 @@
       "in": "query",
       "description": "Restrict to one tour, same vocabulary as `?tour=` elsewhere.",
       "schema": {
-       "type": "string"
+       "type": "string",
+       "enum": [
+        "atp",
+        "wta",
+        "challenger",
+        "itf",
+        "juniors"
+       ]
       }
      }
     ],
@@ -4864,6 +4962,11 @@
        "application/json": {
         "schema": {
          "type": "object",
+         "required": [
+          "data",
+          "count",
+          "served_at"
+         ],
          "properties": {
           "data": {
            "type": "array",
@@ -4885,6 +4988,9 @@
      },
      "304": {
       "description": "Unchanged since the `ETag` you sent"
+     },
+     "400": {
+      "$ref": "#/components/responses/BadRequest"
      },
      "401": {
       "$ref": "#/components/responses/Unauthorized"
@@ -4945,6 +5051,21 @@
       "source": "import Foundation\nimport LiveTennisApi\n\nlet apiKey = ProcessInfo.processInfo.environment[\"LIVETENNISAPI_KEY\"] ?? \"\"\nlet client = LiveTennisApiClient(apiKey: apiKey)\n\nlet token = try await client.getWsToken()\nprint(token)"
      }
     ],
+    "parameters": [
+     {
+      "name": "model_fields",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "on",
+        "off"
+       ],
+       "default": "on"
+      },
+      "description": "`off` turns the model fields off for this key on the push feed: the response names the score-only channels (one `model: \"off\"` frame per state, model keys left out, no second frame). Default `on`: the score channels, every state as `pending` then `ready`. Honoured only while the feature is on server-side."
+     }
+    ],
     "responses": {
      "200": {
       "description": "Connection token, push URL and channel vocabulary",
@@ -4980,8 +5101,32 @@
             "point_slate": {
              "type": "string",
              "description": "Every point frame (`point:slate`). Present only when the point feed is enabled server-side and the key's plan carries the point surface."
+            },
+            "signal_match": {
+             "type": "string",
+             "description": "Per-match signal events (`signal:match:{match_id}`). Present only while the signal feed is on server-side."
+            },
+            "signal_slate": {
+             "type": "string",
+             "description": "Every signal frame (`signal:slate`). Present only while the signal feed is on server-side."
+            },
+            "status_match": {
+             "type": "string",
+             "description": "Per-match status frames (`status:match:{match_id}`). Present only while the status feed is on server-side."
+            },
+            "status_slate": {
+             "type": "string",
+             "description": "Every status frame (`status:slate`). Present only while the status feed is on server-side."
             }
            }
+          },
+          "model_fields": {
+           "type": "string",
+           "enum": [
+            "on",
+            "off"
+           ],
+           "description": "Echo of the `model_fields` switch this token was minted with (since 2026-10-23). `off` means `channels` names the score-only streams."
           }
          },
          "example": {
@@ -5383,6 +5528,17 @@
        "type": "string"
       },
       "description": "On a rejected enumerated parameter, the values that would have been accepted (e.g. the coverage vocabulary for bad_coverage)."
+     },
+     "scope": {
+      "type": "string",
+      "description": "On rate_limited only - which window refused the request. plan = a per-minute window (your tier's, or the per-IP backstop), day = your daily allowance (limit_per_day and resets_at carry the cap and the reset instant), platform = a platform-wide per-minute ceiling shared by all callers (your allowance was not touched; retry after Retry-After, no tier lifts it). Absent when the caller could not be resolved. Only SERVED requests (calls minus 4xx/5xx errors) draw the daily allowance; every request that reaches the API spends a per-minute token."
+     },
+     "free_history_taste": {
+      "type": "string",
+      "enum": [
+       "used"
+      ],
+      "description": "On upgrade_required from a history endpoint only - present when a direct FREE key has spent its 20 free history calls this calendar month (the evaluation taste). Absent on every other refusal."
      }
     }
    },
@@ -5626,6 +5782,91 @@
         "type": "boolean"
        }
       }
+     },
+     "origin": {
+      "type": "string",
+      "enum": [
+       "observed",
+       "reconstructed"
+      ],
+      "description": "Since 2026-09-23 on live score reads (on history-tape rows since 2026-09-20). `observed` — a state our own pipeline committed while the point was being played; `reconstructed` — a state expanded after the fact from a finished-match record (a corrected final appended once the official result was known, or the archive fallback of a retention-trimmed completed match). Read from the row's stored provenance, never inferred from its clock: an observed row can lack a timestamp and a reconstructed final can carry one. Present on /matches/{matchId}/score, the score embedded in a match object, and the push / WebSocket score frame."
+     },
+     "received_at": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time",
+      "description": "Since 2026-09-24. The instant this state ARRIVED at our edge (UTC), as the writer received it, stamped before the arbiter ran and never refreshed. The first of the three clocks a state passes (received_at, accepted_at, then a pushed frame's published_at): accepted_at minus received_at is our arbitration cost. Present wherever accepted_at is (live reads, push frames, every history-tape row, kept when the row is archived). Null on states written before the clock existed, on reconstructed rows (no arrival ever happened, nothing is fabricated) and on the archive fallback of a match trimmed before the column existed. The clock alone, never which source delivered the state."
+     },
+     "deciding_set": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "rule": {
+        "type": "string",
+        "enum": [
+         "match_tiebreak",
+         "full_set"
+        ]
+       },
+       "basis": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "enum": [
+         "confirmed",
+         "inferred",
+         "default",
+         null
+        ]
+       }
+      },
+      "description": "Since 2026-09-24. The deciding-set format the probability model priced THIS state under, recorded from the solve itself and read back off the stored row. `rule`: match_tiebreak (a ten-point match tiebreak decides the match) or full_set (a full deciding set — every other format, including the best-of-five ten-point breaker played at 6-6). `basis`: confirmed (a top-trust source rendered the deciding set as a live match tiebreak, so the rule is backed by the score itself), inferred (the match's own metadata: every doubles match, or a singles level / draw that plays a match tiebreak under its tour's regulations), default (no metadata rule applied; the format's tour default, a full set). A full set is never confirmed. Null when the row predates the columns, when the engine did not solve the state (a decided match is published by rule, not by a solve), and on the archive fallback of a retention-trimmed completed match. Present on /matches/{matchId}/score, the score embedded in a match object, every history-tape row and the push / WebSocket score frame. A statement about the model, never about which format the event actually used."
+     },
+     "deciding_match_tiebreak_next": {
+      "type": [
+       "boolean",
+       "null"
+      ],
+      "description": "Since 2026-09-24. The identifier of a deciding match tiebreak before it begins: true when the sets stand level one short of the match under a match_tiebreak rule — the unit now beginning (or in progress) is a deciding set the model prices as a ten-point breaker; false under a known rule otherwise; null when deciding_set is null or the sets are unknown. Derived at read time from deciding_set.rule and sets on the same object (the model prices a deciding match tiebreak only in a best-of-three format, so the condition is sets == [1, 1]). It does not say the breaker has started — read is_tiebreak and points for that."
+     },
+     "tiebreaks": {
+      "type": [
+       "array",
+       "null"
+      ],
+      "description": "On GET /matches/{id} for a COMPLETED match with a 7-6 set only (added 2026-09-23): the breaker's closing score per set, aligned to the sets of games ({p1, p2} for each 7-6 set, null per other set), resolved exactly as the tape's tiebreaks. Absent on live matches, on matches without a 7-6 set, and on list rows.",
+      "items": {
+       "type": [
+        "object",
+        "null"
+       ],
+       "properties": {
+        "p1": {
+         "type": "integer"
+        },
+        "p2": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "tiebreaks_source": {
+      "type": [
+       "array",
+       "null"
+      ],
+      "description": "Aligned to tiebreaks - tape | summary | reconstruction per populated set, null elsewhere (added 2026-09-23).",
+      "items": {
+       "type": [
+        "string",
+        "null"
+       ]
+      }
      }
     }
    },
@@ -5697,6 +5938,10 @@
        },
        "detail": {
         "type": "string"
+       },
+       "label": {
+        "type": "string",
+        "description": "On field_repair records - the `label` of this incident's correction file on every affected package (GET /history/packages/{period}?format=corrections&label=)."
        }
       }
      },
@@ -5781,7 +6026,7 @@
        },
        "note": {
         "type": "string",
-        "description": "States what the aggregates are computed from and where the 1968–2022 equivalent lives."
+        "description": "States what the aggregates are computed from and where the 1967–2022 equivalent lives."
        }
       }
      }
@@ -6857,6 +7102,13 @@
        "null"
       ]
      },
+     "court": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "Added 2026-10-12. The court the match is scheduled on, as the event's live scoring names it, for example Court 3 or Center Court. ITF World Tennis Tour matches only, and it follows the match when it moves court. Null for every other match, because no source we use publishes it. Never inferred."
+     },
      "format": {
       "type": [
        "string",
@@ -6967,6 +7219,18 @@
       ],
       "description": "The honest THREE-VALUED draw (added 2026-08-18) — same vocabulary as the `?draw=` filter, decided by the same shared definition, so filter and field cannot disagree. Evidence order as is_doubles: a doubles-team participant proves doubles over any event type; otherwise the stated event type decides. Null means neither says anything — no event type is stated, or the match is part of a team tie (Davis Cup / BJK Cup / United Cup class), where one event type covers both singles and doubles rubbers and we will not guess which this is. Null is NOT singles. UTR Pro Tennis Tour matches read singles (since 2026-12-23, null before that date): every UTR event is a singles event."
      },
+     "gender": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "enum": [
+       "men",
+       "women",
+       null
+      ],
+      "description": "men | women | null (added 2026-09-09) - the sex of the event, from the same registry as tour and the same vocabulary as the ?gender= filter; the axis tour collapses (challenger = ATP Challenger + WTA 125; itf and juniors both sexes). Null for mixed doubles and mixed team events. UTR Pro Tennis Tour matches read men or women (since 2026-12-23, null before that date), while their tour stays null."
+     },
      "scheduled_time": {
       "type": [
        "string",
@@ -6981,6 +7245,22 @@
       ],
       "format": "date-time",
       "description": "The instant our feed last reported the match in play (UTC), added 2026-09-09 — the closest thing to an actual start time; a match that starts late has this well after `scheduled_time`, one that starts early has it before. Null for matches that went live before 2026-09-05 (when the stamp began) or were never observed live; re-stamped if a match is demoted and promoted again."
+     },
+     "created_at": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time",
+      "description": "When this row first existed with us, UTC (added 2026-09-23). Read with updated_at: created_at inside your polling window means a NEW row; updated_at moved with created_at unchanged means a change to a row you hold. Our clock."
+     },
+     "updated_at": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time",
+      "description": "When this row last changed, UTC. The cursor for incremental polling — pass it back as `updated_since` (see `GET /matches`). It is an honest OVER-APPROXIMATION: it bumps when ANY column changes, including columns this API does not publish (odds, weather, head-to-head), so it can report a change you cannot see. It can never miss a change to a field you can."
      },
      "result_restated_at": {
       "type": [
@@ -7016,11 +7296,12 @@
       ]
      },
      "winner": {
-      "type": [
-       "integer",
-       "null"
+      "type": "integer",
+      "enum": [
+       1,
+       2
       ],
-      "description": "Completed matches only — derived from final sets. Served for the full archive age: a match older than the live-table window reads its final state from the same store the tape serves, so old completed matches carry a winner too. Since 2026-12-24, on an `unresolved` outcome the key is present only together with `winner_basis: settlement`."
+      "description": "Who won. Present on completed matches and on a cancelled walkover that named its winner; the key is ABSENT (never null) when nothing decides it. Decided in order: on a retired/walkover outcome the stated winner (a retiring player can be leading); otherwise the row's own final sets when they clinch under the declared format; otherwise the stated winner (resolved by player key, never positionally); otherwise no key — never guessed from a truncated tape. Since 2026-12-24, on an `unresolved` outcome the key is present only together with `winner_basis: settlement`."
      },
      "winner_basis": {
       "type": "string",
@@ -7043,7 +7324,7 @@
        "unresolved",
        null
       ],
-      "description": "The settlement outcome (added 2026-08-18), one closed vocabulary derived from `status` + `event_status` so the two can never disagree: `completed` = ran its full course; `retired` = a player retired in play; `walkover` = conceded before a ball was struck; `default` = a player was defaulted; `abandoned` = called off unfinished with no result awarded; `unresolved` (added 2026-09-10) = every source lost the match before a result and it was closed unfinished — `score` is the last state we observed, `winner` is null and no result is asserted; it flips to `completed` with the proven final when an authority confirms the result. Since 2026-12-24 an `unresolved` match can carry a `winner` marked `winner_basis: settlement`. Its `score` is still the last state observed, and how the match ended is still not stated. NULL while the match is upcoming/live and on a cancelled fixture that never produced a result — null is not `completed`. Branch settlement on this field, never on `event_status` spellings. New values may be added within v1; handle unknowns gracefully."
+      "description": "The settlement outcome (added 2026-08-18), one closed vocabulary derived from `status` + `event_status` so the two can never disagree: `completed` = ran its full course; `retired` = a player retired in play; `walkover` = conceded before a ball was struck; `default` = a player was defaulted; `abandoned` = called off unfinished with no result awarded; `unresolved` (added 2026-09-10) = every source lost the match before a result and it was closed unfinished — `score` is the last state we observed, the `winner` key is absent and no result is asserted; it flips to `completed` with the proven final when an authority confirms the result. Since 2026-12-24 an `unresolved` match can carry a `winner` marked `winner_basis: settlement`. Its `score` is still the last state observed, and how the match ended is still not stated. NULL while the match is upcoming/live and on a cancelled fixture that never produced a result — null is not `completed`. Branch settlement on this field, never on `event_status` spellings. New values may be added within v1; handle unknowns gracefully."
      },
      "withdrew": {
       "type": [
@@ -7329,7 +7610,78 @@
          "null"
         ],
         "format": "date-time"
+       },
+       "components": {
+        "type": [
+         "object",
+         "null"
+        ],
+        "description": "Added 2026-09-24. On a `prior-elo-h2h/v1` row, the inputs behind the number so the prior can be decomposed or re-weighted; null on every other row (a language-model row's reasoning is key_factors). Every value is exact from stored rows or null. The published win_probability_p1 on a prior row is the blend of the rating and the head-to-head values (0.60 / 0.40 when both are present; the rating alone otherwise) — never the Markov value.",
+        "properties": {
+         "elo_win_probability_p1": {
+          "type": [
+           "number",
+           "null"
+          ],
+          "description": "The rating pair's expected score for player 1 (standard Elo formula)."
+         },
+         "elo_source": {
+          "type": [
+           "string",
+           "null"
+          ],
+          "enum": [
+           "internal_ladder",
+           "public_rating",
+           "results_archive",
+           null
+          ],
+          "description": "Which rating system supplied the pair — our own live rating ladder (the one the in-play model is fitted on), a public rating source, or a rating computed from the results archive. Never mixed across systems."
+         },
+         "elo_scope": {
+          "type": [
+           "string",
+           "null"
+          ],
+          "enum": [
+           "overall",
+           "surface",
+           null
+          ]
+         },
+         "h2h_win_probability_p1": {
+          "type": [
+           "number",
+           "null"
+          ],
+          "description": "The head-to-head record as a probability, (w+1)/(w+l+2); null when the pair has never met — a 0-0 record carries no information and is not blended in."
+         },
+         "h2h_record": {
+          "type": [
+           "array",
+           "null"
+          ],
+          "items": {
+           "type": "integer"
+          },
+          "description": "[wins, losses] from player 1's side, or null."
+         },
+         "markov_win_probability_p1": {
+          "type": [
+           "number",
+           "null"
+          ],
+          "description": "A second, independent value — the in-play state model solved at 0-0 from the two players' estimated hold rates, raw and never anchored to a market price. Null when it could not be solved."
+         }
+        }
        }
+      }
+     },
+     "profiles": {
+      "type": "array",
+      "description": "Added 2026-09-24. EVERY profile for the match, oldest first, in the same shape as `profile` (which stays the newest row) — the same array the history tape carries. A match can hold both pre-match legs (model_version `prior-elo-h2h/v1` and `handicapper/<version>`, both stage=pregame) and its in-play rows; each entry names its leg in model_version and whether it had seen the match in stage.",
+      "items": {
+       "type": "object"
       }
      }
     }
@@ -7382,6 +7734,47 @@
       "description": "Prices endpoint / match detail only; newest first",
       "items": {
        "$ref": "#/components/schemas/Price"
+      }
+     },
+     "opening": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "description": "Since 2026-09-23. The FIRST tick we stored for this market: the earliest stored row, whichever side it quotes (`side` says which — never silently complemented to p1), no wick filtering, no smoothing; usually a `synthetic: true` pre-match tick, because the live order-book stream attaches when a match goes live. Retention: price ticks outside a match's in-play window are deleted after 30 days (the value in force 2026-09-24), and since 2026-09-24 the first stored tick of a mapped market is exempt from that deletion, so `opening` survives on a completed match. Ticks already deleted are not restored: on a market first seen before the exemption and more than 30 days ago the earliest surviving row may not be the opening and the field is null rather than a later tick dressed as one; null too when the market has no stored tick. Present on every surface that returns a market.",
+      "properties": {
+       "mid": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "side": {
+        "type": [
+         "integer",
+         "null"
+        ],
+        "enum": [
+         1,
+         2,
+         null
+        ],
+        "description": "1 = players.p1's outcome, 2 = players.p2's (same rule as Price.side)."
+       },
+       "synthetic": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       "timestamp": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "format": "date-time",
+        "description": "When we observed the tick (UTC)."
+       }
       }
      }
     }
@@ -7643,6 +8036,13 @@
        null
       ]
      },
+     "player_id": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "description": "Since 2026-09-23. The roster id behind `player`: the match's player1_id for 1, player2_id for 2 — the same ids the Match object publishes, so the row joins to /players/{playerId} without a second read. Null whenever `player` is null, and when the match holds no id for that side (a doubles team row, a participant not in our roster). Never guessed. Present on GET /matches/{matchId}/events, GET /events and the pushed stoppages frame. As of 2026-10-31, `player` and `player_id` are null on stoppage events for ITF World Tennis Tour matches. The court's live scoring records the stoppage as a match-level state without naming the player. The event, reason, UTC instant and score are still reported. We never infer the player from the server or score. No other endpoint or field identifies the player for these ITF stoppages. For ATP, WTA, Challenger, WTA 125 and UTR matches, these fields are filled when the source states the player."
+     },
      "timestamp": {
       "type": [
        "string",
@@ -7717,6 +8117,63 @@
    "BroadcastObject": {
     "type": "object",
     "description": "One flat object for a live-graphics template. EVERY key below is present on every read; a value we do not hold is `null` rather than absent, because a missing key breaks a template binding. Points and the set line are already in display form.",
+    "required": [
+     "match_id",
+     "status",
+     "event_status",
+     "outcome",
+     "winner",
+     "tour",
+     "tournament",
+     "round",
+     "surface",
+     "best_of",
+     "is_doubles",
+     "p1_id",
+     "p1_name",
+     "p1_short",
+     "p1_country",
+     "p1_ranking",
+     "p2_id",
+     "p2_name",
+     "p2_short",
+     "p2_country",
+     "p2_ranking",
+     "p1_sets",
+     "p2_sets",
+     "p1_games",
+     "p2_games",
+     "p1_points",
+     "p2_points",
+     "p1_set1",
+     "p2_set1",
+     "p1_set2",
+     "p2_set2",
+     "p1_set3",
+     "p2_set3",
+     "p1_set4",
+     "p2_set4",
+     "p1_set5",
+     "p2_set5",
+     "set_line",
+     "current_set",
+     "is_tiebreak",
+     "match_tiebreak",
+     "server",
+     "p1_serving",
+     "p2_serving",
+     "break_point_for",
+     "set_point_for",
+     "match_point_for",
+     "p1_win_pct",
+     "p2_win_pct",
+     "sequence",
+     "updated_at",
+     "age_seconds",
+     "stale",
+     "served_at",
+     "round_label"
+    ],
     "properties": {
      "match_id": {
       "type": "integer"
@@ -8509,10 +8966,7 @@
       "type": "boolean"
      },
      "tiebreak_final": {
-      "type": [
-       "array",
-       "null"
-      ],
+      "type": "array",
       "description": "Added 2026-09-24. The breaker's closing score in our player order, e.g. `[2, 7]`, on the row that CLOSES a tiebreak set. Absent on every other row, including the breaker rows themselves, which stay exactly as they were observed. Same value, from the same resolver, as this set's entry in the response's `tiebreaks` array, so the two never disagree. The row that closes a set carries the decided games before the set counter catches up, and since 2026-09-24 the games on the row decide it, so the field does not depend on which row the counter moves on. Before that a set whose counter lagged by a row was never stamped and stayed empty on every later read, while `tiebreaks` stated the final.",
       "items": {
        "type": "integer"
@@ -8632,6 +9086,168 @@
        "type": "object"
       }
      },
+     "stats": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "description": "The match's FINAL per-player statistics (since 2026-09-24), or null. Only on a completed match and only where a family is held — never zero-filled. `players.p1`/`players.p2` carry the same two families as GET /matches/{id}/statistics in the same shape (MatchStatisticsSide: derived fields at the top level, measured counts under `measured`, each measured field present only where held); a side with nothing held is null. Measured 2026-11-30 over the previous 30 days (singles and doubles), a stored final row exists for 90.1% of completed ATP matches (210 of 233), 91.2% WTA (177 of 194), 97.8% Challenger (1,966 of 2,010) and 67.0% ITF (5,691 of 8,491), and the derived family for 90.1% / 90.7% / 97.4% / 36.7%; no juniors match completed in the window (2026-09-23: 83.7% ATP, 91.7% WTA, 96.3% Challenger, 63.3% ITF). ITF matches completed before 2026-08 hold none (0% from October 2025 to July 2026), and ATP, WTA and Challenger matches of October 2025 to May 2026 hold them for 35% to 68% of matches a month (80% of the 15 ATP matches of December 2025). ITF singles carry no first-serve-in figure and no first-serve or second-serve points won (0 of 4,328 ITF singles payloads over the same 30 days). Finals have been stored since 2026-08-04. Since 2026-10-22 a completed bound match whose measured family was never read live is filled once, after it ends, from its finished-match record. Matches back to 2025-10-01 are being backfilled the same way. A fetched figure is stored only when that record is a finished match. It must join our two players by their stored ids, or by our stored match binding when the record's player names read the same way round and its tournament is not another one. Its final score must equal the final the tape serves, and the games each player won in it must agree with that final. Anything else stays null. For these matches `describes.measured` is that final score. The monthly package's JSONL line carries the same block; the CSV does not.",
+      "properties": {
+       "coverage": {
+        "type": "object",
+        "description": "Per family, `final` when held, else `none`.",
+        "properties": {
+         "derived": {
+          "type": "string",
+          "enum": [
+           "final",
+           "none"
+          ]
+         },
+         "measured": {
+          "type": "string",
+          "enum": [
+           "final",
+           "none"
+          ]
+         }
+        }
+       },
+       "as_of": {
+        "type": "object",
+        "description": "Per family, when it was last confirmed (UTC), null when not held.",
+        "properties": {
+         "derived": {
+          "type": [
+           "string",
+           "null"
+          ],
+          "format": "date-time"
+         },
+         "measured": {
+          "type": [
+           "string",
+           "null"
+          ],
+          "format": "date-time"
+         }
+        }
+       },
+       "players": {
+        "type": "object",
+        "properties": {
+         "p1": {
+          "oneOf": [
+           {
+            "$ref": "#/components/schemas/MatchStatisticsSide"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "p2": {
+          "oneOf": [
+           {
+            "$ref": "#/components/schemas/MatchStatisticsSide"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         }
+        }
+       },
+       "describes": {
+        "type": "object",
+        "description": "Per family, the match STATE the figures describe (since 2026-09-24). Today only the measured family carries one: the counting source's own score when we last read it, oriented p1/p2 — the same stamp as `freshness.measured.describes` on GET /matches/{id}/statistics. `final` means frozen at completion, NOT through the match-ending point: the last read can land a point or a game before the end, so compare this with the final score. Null when the read carried no stamp or the family is not held. The derived family states its reach in `derived.games_counted` and `sets_covered`.",
+        "properties": {
+         "measured": {
+          "type": [
+           "object",
+           "null"
+          ],
+          "properties": {
+           "games_p1": {
+            "type": "array",
+            "items": {
+             "type": "integer"
+            }
+           },
+           "games_p2": {
+            "type": "array",
+            "items": {
+             "type": "integer"
+            }
+           },
+           "total_games": {
+            "type": "integer"
+           }
+          }
+         }
+        }
+       },
+       "derived": {
+        "type": [
+         "object",
+         "null"
+        ],
+        "description": "The derivation's own game counters (null when the derived family is not held).",
+        "properties": {
+         "games_counted": {
+          "type": "integer"
+         },
+         "tiebreak_games_excluded": {
+          "type": "integer",
+          "description": "Excluded tiebreak entries, not tiebreaks (one per tiebreak point the record holds, plus the set's closing 7-6 entry), as on the statistics endpoint."
+         },
+         "inconsistent_games_excluded": {
+          "type": "integer"
+         },
+         "in_progress_games": {
+          "type": "integer"
+         },
+         "sets_covered": {
+          "type": "array",
+          "items": {
+           "type": "integer"
+          }
+         },
+         "points_basis": {
+          "type": [
+           "string",
+           "null"
+          ],
+          "enum": [
+           "tape",
+           "record",
+           "mixed",
+           null
+          ],
+          "description": "Where the counted games' points came from (since 2026-09-25): `tape` — every counted game was read from the match's own point tape (the rows GET /history/matches/{id} serves, whose transitions carry `winner`); `record` — none was (no tape, or a block frozen before this rule existed); `mixed`. For a game the tape holds whole, the points, their attribution, the game's winner and its break points are read from the tape's transitions, so `points_won` never contradicts the tape there; a game the tape does not hold whole keeps the per-point record derivation. Null when the derived family is not held."
+         },
+         "games_from_tape": {
+          "type": "integer",
+          "description": "How many of `games_counted` were read from the tape (since 2026-09-25)."
+         },
+         "tiebreak_sets_excluded": {
+          "type": [
+           "integer",
+           "null"
+          ],
+          "description": "Added 2026-11-30. How many sets' tiebreaks were left out of the derivation, one per set whatever the record holds for it (its points, its closing 7-6 entry, or both). Match 98655, one 7-4 breaker: 1. Null on a block frozen before this field existed whose point record is no longer held."
+         },
+         "tiebreak_entries_excluded": {
+          "type": [
+           "integer",
+           "null"
+          ],
+          "description": "Added 2026-11-30. How many distinct tiebreak entries were left out: one per tiebreak point the record holds, plus a set's closing 7-6 entry. Equal to tiebreak_games_excluded except that an older duplicate copy of a tiebreak point is counted once here (it adds one to tiebreak_games_excluded on about 1,040 matches). Null where tiebreak_sets_excluded is null."
+         }
+        }
+       }
+      }
+     },
      "meta": {
       "type": "object",
       "properties": {
@@ -8665,6 +9281,54 @@
        "unique_states": {
         "type": "integer",
         "description": "Distinct score states in the raw tape. `raw_rows` minus this is pure repetition."
+       },
+       "corrections": {
+        "type": "array",
+        "description": "Present on clean reads only. Changes to completed-set games, grouped by set and recorded pair. Counts describe returned rows. Empty when no correction is proven or needed. Raw omits this field.",
+        "items": {
+         "type": "object",
+         "required": [
+          "set",
+          "observed",
+          "proven",
+          "rows_affected"
+         ],
+         "additionalProperties": false,
+         "properties": {
+          "set": {
+           "type": "integer",
+           "minimum": 1,
+           "description": "One-based set number."
+          },
+          "observed": {
+           "type": "array",
+           "minItems": 2,
+           "maxItems": 2,
+           "items": {
+            "type": "integer"
+           },
+           "description": "Recorded games [p1, p2] before projection."
+          },
+          "proven": {
+           "type": "array",
+           "minItems": 2,
+           "maxItems": 2,
+           "items": {
+            "type": "integer"
+           },
+           "description": "Games [p1, p2] from the proven served final."
+          },
+          "rows_affected": {
+           "type": "integer",
+           "minimum": 1,
+           "description": "Returned rows changed from this recorded pair."
+          }
+         }
+        }
+       },
+       "mirrored_rows": {
+        "type": "integer",
+        "description": "(2026-09-24) Rows whose completed-set prefix is the tape's FINAL row's with the two players swapped — a side mirror. On `sequence=raw` they are served as committed and this is their count among `rows`; on `sequence=clean` they are dropped and this is how many the collapse removed. 0 when the tape has no such row."
        },
        "sequence": {
         "type": "string",
@@ -8731,6 +9395,21 @@
          }
         }
        },
+       "observed_index": {
+        "type": [
+         "object",
+         "null"
+        ],
+        "description": "The array positions (0-based, in served order) of the first and last OBSERVED rows in this response — the same rows observed_span brackets by clock; the observation boundary of a mixed tape. On raw every row between the two is observed (served order: reconstructed opening, observed rows, at most one reconstructed corrected final); on clean filter on origin. Null when no observed row is served. Added 2026-09-24.",
+        "properties": {
+         "first": {
+          "type": "integer"
+         },
+         "last": {
+          "type": "integer"
+         }
+        }
+       },
        "enrichment": {
         "type": "object",
         "description": "What serve/outcome tags actually landed on the rows of THIS response — the per-point stream's vocabulary. `none`/`none` on a wholly reconstructed tape. Added 2026-09-20.",
@@ -8748,6 +9427,24 @@
            "full",
            "ace_double_fault",
            "none"
+          ]
+         }
+        }
+       },
+       "score_watermark": {
+        "type": "object",
+        "description": "Added 2026-09-24. Does the tape you hold reach the score you can read right now? sequence = the score plane's current per-match sequence (what /matches/{id}/score returns at this instant); covered = whether the newest observed row in THIS response is at or past that score's state under the ordering the score plane accepts on. The same field, resolver and meaning as score_watermark on /matches/{id}/points, judged there over the newest stored point and here over the tape's own rows. covered is null when no observed row is served (a wholly reconstructed tape, every ?points=complete read) — a reconstructed row was never an accepted score row, so nothing is proved and nothing is guessed; both null when the match has no score row. sequence alone is null when the newest score row carries no counter, as on an older row or a merged-in state. From a later deploy on 2026-10-01 sequence passes over a score row the tape withholds: one whose completed sets stand at a score no set can end on, or one accepted without corroboration. It never names a row the tape withholds; covered still says whether the rows in hand reach it. Measured when the response was assembled (generated_at), so a package line carries the counter as of its build. Present on raw and clean.",
+        "properties": {
+         "sequence": {
+          "type": [
+           "integer",
+           "null"
+          ]
+         },
+         "covered": {
+          "type": [
+           "boolean",
+           "null"
           ]
          }
         }
@@ -8837,7 +9534,7 @@
    },
    "HistoryPackage": {
     "type": "object",
-    "description": "Manifest of one pre-built bulk package (PRO, Historical Data API Pro+, or a one-off package pass). Tape coverage is not a contiguous run of months and is still being extended backwards, so treat the packages listing as the authoritative set of periods that exist. For `kind=tape` the JSONL file holds ONE LINE PER MATCH (a whole HistoryTape object per line, coverage meta included), not one line per point; the CSV is flattened to one row per point and carries no coverage columns. Under `schema_version` 2 (since 2026-09-22) each JSONL line is exactly what `GET /history/matches/{matchId}` returns for that match on its default basis, produced by the same code: the same tape rows with the same fields as the per-match tape (`origin`, `serve`, `outcome`, `winner` beside the score columns) and the same `meta` (`coverage`, `point_source`, `enrichment`, `reconstructed_at`, `observed_span`, `tiebreaks_source`, and `meta.points` whenever the endpoint serves it), so a model that initialises its serve states from `server` / `serve` / `winner` reads them from the bulk file just as it would from the endpoint. The CSV column order is stable and grows only at the end: `match_id`, `row`, `timestamp`, `sets_p1`, `sets_p2`, `games_p1`, `games_p2`, `points_p1`, `points_p2`, `server`, `is_tiebreak`, `win_probability_p1`, `danger` — the columns every month has ever carried — then, since schema version 2, `origin`, `serve`, `outcome`, `winner`, with the same values and vocabularies as the JSONL row (a null is an empty cell); read the header, not positions, for anything past `danger`. A month may also list the complete-basis ADDENDUM files (tennis_history_points_complete_<period>.jsonl.gz / .csv.gz, gzipped and marked by `compression`, added 2026-08-18). The two bases, plainly: the BASE files carry every match's DEFAULT read — already the complete tape for most point-complete matches — and the ADDENDUM carries, for exactly the matches whose complete point sequence exists only as the on-disk reconstruction, the same tape `?points=complete` serves (reconstruction contract: null timestamps and null model fields). Base files are never rewritten by the addendum; their sha256 values do not move. For `kind=rally` (the charted rally corpus, ULTRA) the JSONL holds one line per charted match with its full point list and the CSV one row per point, one file per YEAR. For `kind=archive` (the results archive, 1968–2022) the JSONL holds one line per archive result (the ArchiveMatch shape) and the CSV one row per result, one file per YEAR. For `kind=archive_tape` (the reconstructed 2013–2022 point-by-point tape; ULTRA, History Pro/Business, or an active one-off package window) the JSONL record is byte-for-byte what `GET /history/archive/matches/{archiveId}/tape` returns — one whole ArchiveTape object per line, `meta` included — so a parser written against one match runs over a whole year unchanged; the CSV is the flat per-row view keyed on `archive_match_id` and deliberately carries NO `timestamp`, `win_probability_p1` or `danger` column, because a column empty in 100% of a file invites the belief that it is sometimes populated. Ten periods, `period` 2013 through 2022, each with a JSONL and a CSV file, all `ready`; no earlier year exists, because no tape earlier than 2013 exists. For `kind=elo` (the as-of Elo tape; ULTRA or History Pro/Business) the JSONL holds one rating record per line — the endpoint's field set plus `archive_player_id`, the stable person key a bulk join needs — and the CSV one row per record, one file per YEAR; the files are written in primary-key order, so a rebuild of the same data is byte-identical and the published `sha256` is a real checksum.",
+    "description": "Manifest of one pre-built bulk package (PRO, Historical Data API Pro+, or a one-off package pass). Tape coverage is not a contiguous run of months and is still being extended backwards, so treat the packages listing as the authoritative set of periods that exist. For `kind=tape` the JSONL file holds ONE LINE PER MATCH (a whole HistoryTape object per line, coverage meta included), not one line per point; the CSV is flattened to one row per point and carries no coverage columns. Under `schema_version` 2 (since 2026-09-22) each JSONL line is exactly what `GET /history/matches/{matchId}` returns for that match on its default basis, produced by the same code: the same tape rows with the same fields as the per-match tape (`origin`, `serve`, `outcome`, `winner` beside the score columns) and the same `meta` (`coverage`, `point_source`, `enrichment`, `reconstructed_at`, `observed_span`, `tiebreaks_source`, and `meta.points` whenever the endpoint serves it), so a model that initialises its serve states from `server` / `serve` / `winner` reads them from the bulk file just as it would from the endpoint. The CSV column order is stable and grows only at the end: `match_id`, `row`, `timestamp`, `sets_p1`, `sets_p2`, `games_p1`, `games_p2`, `points_p1`, `points_p2`, `server`, `is_tiebreak`, `win_probability_p1`, `danger` — the columns every month has ever carried — then, since schema version 2, `origin`, `serve`, `outcome`, `winner`, with the same values and vocabularies as the JSONL row (a null is an empty cell); read the header, not positions, for anything past `danger`. A month may also list the complete-basis ADDENDUM files (tennis_history_points_complete_<period>.jsonl.gz / .csv.gz, gzipped and marked by `compression`, added 2026-08-18). The two bases, plainly: the BASE files carry every match's DEFAULT read — already the complete tape for most point-complete matches — and the ADDENDUM carries, for exactly the matches whose complete point sequence exists only as the on-disk reconstruction, the same tape `?points=complete` serves (reconstruction contract: null timestamps and null model fields). Base files are never rewritten by the addendum; their sha256 values do not move. For `kind=rally` (the charted rally corpus, ULTRA) the JSONL holds one line per charted match with its full point list and the CSV one row per point, one file per YEAR. For `kind=archive` (the results archive, 1967–2022) the JSONL holds one line per archive result (the ArchiveMatch shape) and the CSV one row per result, one file per YEAR. For `kind=archive_tape` (the reconstructed 2013–2022 point-by-point tape; ULTRA, History Pro/Business, or an active one-off package window) the JSONL record is byte-for-byte what `GET /history/archive/matches/{archiveId}/tape` returns — one whole ArchiveTape object per line, `meta` included — so a parser written against one match runs over a whole year unchanged; the CSV is the flat per-row view keyed on `archive_match_id` and deliberately carries NO `timestamp`, `win_probability_p1` or `danger` column, because a column empty in 100% of a file invites the belief that it is sometimes populated. Ten periods, `period` 2013 through 2022, each with a JSONL and a CSV file, all `ready`; no earlier year exists, because no tape earlier than 2013 exists. For `kind=elo` (the as-of Elo tape; ULTRA or History Pro/Business) the JSONL holds one rating record per line — the endpoint's field set plus `archive_player_id`, the stable person key a bulk join needs — and the CSV one row per record, one file per YEAR; the files are written in primary-key order, so a rebuild of the same data is byte-identical and the published `sha256` is a real checksum.",
     "properties": {
      "period": {
       "type": "string",
@@ -8891,6 +9588,14 @@
           "gzip"
          ],
          "description": "Present only on compressed files (the yearly kinds and the points_complete addendum ship gzipped). `bytes` and `sha256` cover the COMPRESSED bytes — exactly what you download."
+        },
+        "label": {
+         "type": "string",
+         "description": "On `corrections` entries only (added 2026-09-24): the repair this file belongs to, one file per repair (`surface-2026-09-10`, `format-2026-09-24`, `foreign-final-2026-09-30`, `sequence-2026-09-30`, `illegal-set-2026-10-01`, `duplicate-merge-2026-10-01`, `result-restore-2026-10-01`, `match-tiebreak-2026-10-01`, `final-orientation-2026-10-02`, `late-results-2026-10-02`, `unresolved-badge-2026-10-02`, `event-type-2026-11-25`, `identity-repair-2026-11-24`, `identity-repair-2026-11-25`, `rebuild-2026-11-25`, `mirrored-finals-2026-11-25`, `appended-finals-2026-11-25`, `contradicting-rows-2026-11-25`, `archive-order-2026-11-25`, `mirrored-archive-2026-11-26`, `itf-reused-ids-2026-12-15`, `tape-server-2026-12-15`, `tape-repeats-2026-12-15`, `tape-points-2026-12-15`, `tape-points-unstated-2026-12-16`). Pass it as `?label=` to stream that file."
+        },
+        "rows": {
+         "type": "integer",
+         "description": "On `corrections` entries only - the number of corrected rows in the file."
         }
        }
       }
@@ -8974,6 +9679,9 @@
      },
      "totals": {
       "$ref": "#/components/schemas/CoverageBucket"
+     },
+     "inventory": {
+      "$ref": "#/components/schemas/CoverageInventory"
      }
     }
    },
@@ -9278,34 +9986,19 @@
     "description": "Measured counting statistics for one player. These are COUNTED during the match, not derived from the point record — which is why they can include aces and double faults, and the derived fields above cannot. They are MATCH TOTALS only — one whole-match rollup per player; there are no per-set measured statistics.\nEVERY FIELD IS OPTIONAL AND AN ABSENT FIELD IS OMITTED, never zero-filled — absent means NOT MEASURED, and a present 0 is a real measured zero. Do not assume a fixed shape; read the keys you are given. Measured over 24,552 stored payloads (2026-07-31), coverage falls into three tiers:\nTIER 1 — present on 98.6-100% of payloads, on every tour including ITF: aces, double faults, points won, service and return points won, break points won, service games won, longest point and game runs, return points.\nTIER 2 — present on essentially all ATP, WTA and Challenger matches and on NO ITF singles match: the first and second serve split, break points saved, tiebreaks won, games won, service games played. ITF singles carry no first-serve-in figure and no first-serve or second-serve points won. Over the 30 days to 2026-11-30, 0 of 4,328 ITF singles payloads carried them.\nTIER 3 — the winners / unforced-errors / forced-errors family, in total and by shot type. Present where the statistics source counts it: the 2026 Grand Slam main draws (Wimbledon and the US Open near complete; the Australian Open and Roland Garros filling as the completed-match statistics fetch walks back) and the odd regular-tour match (two at Basel 2026). On NONE of Challenger, ITF or juniors, and on almost no regular-tour match since 2026-07-12. Nothing is promised for a future event: the family appears when the source states it. A family the source filled with zeros is withheld (2026-10-29): a side that won 20 points or more with every by-shot winner and error at 0 is not measured, and the whole family is omitted, totals included.\nA `_of` suffix is the denominator of its base field and a `_pct` suffix is the percentage, recomputed from the two counts rather than read as a rounded figure.",
     "properties": {
      "aces": {
-      "type": [
-       "integer",
-       "null"
-      ]
+      "type": "integer"
      },
      "break_points_won": {
-      "type": [
-       "integer",
-       "null"
-      ]
+      "type": "integer"
      },
      "double_faults": {
-      "type": [
-       "integer",
-       "null"
-      ]
+      "type": "integer"
      },
      "first_return_points_won": {
-      "type": [
-       "integer",
-       "null"
-      ]
+      "type": "integer"
      },
      "first_return_points_won_of": {
-      "type": [
-       "integer",
-       "null"
-      ]
+      "type": "integer"
      },
      "first_return_points_won_pct": {
       "type": [
@@ -9314,40 +10007,22 @@
       ]
      },
      "max_games_in_row": {
-      "type": [
-       "integer",
-       "null"
-      ]
+      "type": "integer"
      },
      "max_points_in_row": {
-      "type": [
-       "integer",
-       "null"
-      ]
+      "type": "integer"
      },
      "points_won": {
-      "type": [
-       "integer",
-       "null"
-      ]
+      "type": "integer"
      },
      "return_points_won": {
-      "type": [
-       "integer",
-       "null"
-      ]
+      "type": "integer"
      },
      "second_return_points_won": {
-      "type": [
-       "integer",
-       "null"
-      ]
+      "type": "integer"
      },
      "second_return_points_won_of": {
-      "type": [
-       "integer",
-       "null"
-      ]
+      "type": "integer"
      },
      "second_return_points_won_pct": {
       "type": [
@@ -9356,28 +10031,16 @@
       ]
      },
      "service_games_won": {
-      "type": [
-       "integer",
-       "null"
-      ]
+      "type": "integer"
      },
      "service_points_won": {
-      "type": [
-       "integer",
-       "null"
-      ]
+      "type": "integer"
      },
      "break_points_saved": {
-      "type": [
-       "integer",
-       "null"
-      ]
+      "type": "integer"
      },
      "break_points_saved_of": {
-      "type": [
-       "integer",
-       "null"
-      ]
+      "type": "integer"
      },
      "break_points_saved_pct": {
       "type": [
@@ -9386,16 +10049,10 @@
       ]
      },
      "first_serve_points_won": {
-      "type": [
-       "integer",
-       "null"
-      ]
+      "type": "integer"
      },
      "first_serve_points_won_of": {
-      "type": [
-       "integer",
-       "null"
-      ]
+      "type": "integer"
      },
      "first_serve_points_won_pct": {
       "type": [
@@ -9404,16 +10061,10 @@
       ]
      },
      "first_serves_in": {
-      "type": [
-       "integer",
-       "null"
-      ]
+      "type": "integer"
      },
      "first_serves_in_of": {
-      "type": [
-       "integer",
-       "null"
-      ]
+      "type": "integer"
      },
      "first_serves_in_pct": {
       "type": [
@@ -9422,22 +10073,13 @@
       ]
      },
      "games_won": {
-      "type": [
-       "integer",
-       "null"
-      ]
+      "type": "integer"
      },
      "second_serve_points_won": {
-      "type": [
-       "integer",
-       "null"
-      ]
+      "type": "integer"
      },
      "second_serve_points_won_of": {
-      "type": [
-       "integer",
-       "null"
-      ]
+      "type": "integer"
      },
      "second_serve_points_won_pct": {
       "type": [
@@ -9446,16 +10088,10 @@
       ]
      },
      "second_serves_in": {
-      "type": [
-       "integer",
-       "null"
-      ]
+      "type": "integer"
      },
      "second_serves_in_of": {
-      "type": [
-       "integer",
-       "null"
-      ]
+      "type": "integer"
      },
      "second_serves_in_pct": {
       "type": [
@@ -9464,169 +10100,97 @@
       ]
      },
      "service_games_played": {
-      "type": [
-       "integer",
-       "null"
-      ]
+      "type": "integer"
      },
      "tiebreaks_won": {
-      "type": [
-       "integer",
-       "null"
-      ]
+      "type": "integer"
      },
      "backhand_errors": {
-      "type": [
-       "integer",
-       "null"
-      ],
+      "type": "integer",
       "description": "Forced errors off the backhand."
      },
      "backhand_unforced_errors": {
-      "type": [
-       "integer",
-       "null"
-      ],
+      "type": "integer",
       "description": "Unforced errors off the backhand."
      },
      "backhand_winners": {
-      "type": [
-       "integer",
-       "null"
-      ],
+      "type": "integer",
       "description": "Winners off the backhand."
      },
      "drop_shot_unforced_errors": {
-      "type": [
-       "integer",
-       "null"
-      ],
+      "type": "integer",
       "description": "Unforced errors on the drop shot."
      },
      "drop_shot_winners": {
-      "type": [
-       "integer",
-       "null"
-      ],
+      "type": "integer",
       "description": "Winners on the drop shot."
      },
      "errors_total": {
-      "type": [
-       "integer",
-       "null"
-      ],
+      "type": "integer",
       "description": "The total of FORCED errors, not of all errors. Verified over 3,766 stored payload sides (June-July 2026): it equals the forehand + backhand + return + overhead error sum in 96.2% of sides, it is SMALLER than `unforced_errors_total` in 11.7% of sides (impossible for a superset), and per-match points accounting — points won = own winners + opponent forced errors + opponent unforced errors — closes with median residual 0 over 367 matches only under the forced reading. Total errors = `errors_total` + `unforced_errors_total`; there is no separate forced-errors field to wait for, because these fields ARE the forced counts."
      },
      "forehand_errors": {
-      "type": [
-       "integer",
-       "null"
-      ],
+      "type": "integer",
       "description": "Forced errors off the forehand."
      },
      "forehand_unforced_errors": {
-      "type": [
-       "integer",
-       "null"
-      ],
+      "type": "integer",
       "description": "Unforced errors off the forehand."
      },
      "forehand_winners": {
-      "type": [
-       "integer",
-       "null"
-      ],
+      "type": "integer",
       "description": "Winners off the forehand."
      },
      "groundstroke_errors": {
-      "type": [
-       "integer",
-       "null"
-      ],
+      "type": "integer",
       "description": "`forehand_errors` + `backhand_errors` — a rollup of the two, not an additive extra."
      },
      "groundstroke_unforced_errors": {
-      "type": [
-       "integer",
-       "null"
-      ],
+      "type": "integer",
       "description": "Unforced errors off the ground strokes."
      },
      "groundstroke_winners": {
-      "type": [
-       "integer",
-       "null"
-      ],
+      "type": "integer",
       "description": "Winners off the ground strokes."
      },
      "lob_unforced_errors": {
-      "type": [
-       "integer",
-       "null"
-      ],
+      "type": "integer",
       "description": "Unforced errors on the lob."
      },
      "lob_winners": {
-      "type": [
-       "integer",
-       "null"
-      ],
+      "type": "integer",
       "description": "Winners on the lob."
      },
      "overhead_errors": {
-      "type": [
-       "integer",
-       "null"
-      ],
+      "type": "integer",
       "description": "Forced errors on the overhead — the overhead-stroke count."
      },
      "overhead_winners": {
-      "type": [
-       "integer",
-       "null"
-      ],
+      "type": "integer",
       "description": "Winners on the overhead."
      },
      "return_errors": {
-      "type": [
-       "integer",
-       "null"
-      ],
+      "type": "integer",
       "description": "Forced errors on the return."
      },
      "return_winners": {
-      "type": [
-       "integer",
-       "null"
-      ],
+      "type": "integer",
       "description": "Winners on the return."
      },
      "unforced_errors_total": {
-      "type": [
-       "integer",
-       "null"
-      ],
+      "type": "integer",
       "description": "The total of unforced errors. Total errors = `errors_total` + `unforced_errors_total`."
      },
      "volley_unforced_errors": {
-      "type": [
-       "integer",
-       "null"
-      ],
+      "type": "integer",
       "description": "Unforced errors on the volley."
      },
      "volley_winners": {
-      "type": [
-       "integer",
-       "null"
-      ],
+      "type": "integer",
       "description": "Winners on the volley."
      },
      "winners_total": {
-      "type": [
-       "integer",
-       "null"
-      ],
+      "type": "integer",
       "description": "Total winners."
      }
     }
@@ -9686,7 +10250,8 @@
       "type": [
        "string",
        "null"
-      ]
+      ],
+      "format": "date-time"
      },
      "age_seconds": {
       "type": [
@@ -9717,6 +10282,13 @@
         "type": "integer"
        }
       }
+     },
+     "complete": {
+      "type": [
+       "boolean",
+       "null"
+      ],
+      "description": "(2026-10-12) Whether this family covers the WHOLE match, judged against the final the tape serves once the match is completed. Measured (since 2026-10-22): true when `describes` matches the final scoreline set by set, oriented to p1/p2, for the published winner; a deciding match tiebreak written as its points in one and as one game in the other (10-8 against 1-0) is the same set, and the totals are not compared first. The same judgement `serve_return.matches_with_stats` counts on GET /players/{playerId}/stats. False when it stops short or a set score differs. A stamp with totals and no per-set games is never called complete: false when its total stops short of the final, null otherwise. Derived: true when `games_counted` equals the regular games of the final (one game per 7-6 set, and a deciding match tiebreak rendered as games, are outside the family by design), false when fewer were counted, null when more. Null for both while the match is not completed, when the family holds nothing and when no final row is held. `final` says the figures are closing figures; this says whether they reach the closing game."
      }
     }
    },
@@ -9787,6 +10359,41 @@
         "$ref": "#/components/schemas/MatchStatisticsSide"
        }
       }
+     },
+     "points_basis": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "enum": [
+       "tape",
+       "record",
+       "mixed",
+       null
+      ],
+      "description": "Where the counted games' points came from (since 2026-09-25): `tape` — every counted game was read from the match's own point tape (the rows GET /history/matches/{id} serves, whose transitions carry `winner`); `record` — none was (no tape, or a block frozen before this rule existed); `mixed`. For a game the tape holds whole, the points, their attribution, the game's winner and its break points are read from the tape's transitions, so `points_won` never contradicts the tape there; a game the tape does not hold whole keeps the per-point record derivation. Null when the derived family is not held."
+     },
+     "games_from_tape": {
+      "type": "integer",
+      "description": "How many of `games_counted` were read from the tape (since 2026-09-25)."
+     },
+     "in_progress_games": {
+      "type": "integer",
+      "description": "Games whose winner is not yet recorded — their points are counted, but they contribute no game or break-point accounting until they complete"
+     },
+     "tiebreak_sets_excluded": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "description": "Added 2026-11-30. How many sets' tiebreaks were left out of the derivation, one per set whatever the record holds for it (its points, its closing 7-6 entry, or both). Match 98655, one 7-4 breaker: 1. Null on a block frozen before this field existed whose point record is no longer held."
+     },
+     "tiebreak_entries_excluded": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "description": "Added 2026-11-30. How many distinct tiebreak entries were left out: one per tiebreak point the record holds, plus a set's closing 7-6 entry. Equal to tiebreak_games_excluded except that an older duplicate copy of a tiebreak point is counted once here (it adds one to tiebreak_games_excluded on about 1,040 matches). Null where tiebreak_sets_excluded is null."
      }
     }
    },
@@ -9818,6 +10425,7 @@
        "itf_wt",
        "utr",
        "elo",
+       "elo_live",
        "atp_doubles",
        "wta_doubles"
       ]
@@ -9894,6 +10502,14 @@
        "null"
       ],
       "format": "date-time"
+     },
+     "last_included_result": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date",
+      "description": "`elo` / `elo_live` only, and absent on every other system. The date of the NEWEST result the rating includes, stated only where the ladder knows it exactly: on an `elo_live` row whose newest result is one of our own dated matches. Null on every `elo` row (the corpus dates a match by its tournament start, not the day it was played) and on an `elo_live` row whose newest result is a corpus one. Never estimated."
      }
     }
    },
@@ -9964,7 +10580,37 @@
            ],
            "format": "date"
           },
-          "description": "Present only when `elo` was requested. The NEWEST effective date the Elo tape holds. The corpus behind it is fixed and no longer receives new results, so this date does not advance and will keep receding from today — that is a property of a historical tape, not a fault. Read it before treating an Elo leaderboard as a current one."
+          "description": "Present only when `elo` or `elo_live` was requested, keyed by system. `elo` — the NEWEST effective date the Elo tape holds. The corpus behind it is fixed and no longer receives new results, so this date does not advance and will keep receding from today — that is a property of a historical tape, not a fault. Read it before treating an Elo leaderboard as a current one. `elo_live` — the newest live-ladder week a request can obtain right now (the newest stored row after the tape head whose 14-day lag has elapsed, capped at `as_of`); null when the ladder holds nothing past the head."
+         },
+         "live_ladder": {
+          "type": "object",
+          "description": "Present only when `elo_live` was requested. What the `elo_live` rows ARE, read from the ladder's newest nightly build.",
+          "properties": {
+           "continues_after": {
+            "type": [
+             "string",
+             "null"
+            ],
+            "format": "date",
+            "description": "The tape head the ladder continues from; every `elo_live` row is dated strictly after it."
+           },
+           "built_at": {
+            "type": [
+             "string",
+             "null"
+            ],
+            "format": "date-time",
+            "description": "When the ladder was last rebuilt. Rows can be restated by a rebuild."
+           },
+           "players_rated": {
+            "type": "integer",
+            "description": "People with at least one rating on the ladder (all weeks, not only those past the head)."
+           },
+           "basis": {
+            "type": "string",
+            "description": "What the rows are — the same model as the tape, a separate walk that is close to the tape at the seam but not identical, recomputed nightly."
+           }
+          }
          },
          "tour": {
           "type": [
@@ -10460,6 +11106,18 @@
       ],
       "description": "Whether the persisted stream OPENS at the match's 0-0 opener — seq 1 exists and is the love-love state — i.e. whether replaying from `after_seq=0` yields the whole match or joins it mid-play. Null when the match has no rows at all (nothing to judge — null means not measured, never \"no\")."
      },
+     "point_cadence": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "enum": [
+       "realtime",
+       "batched",
+       null
+      ],
+      "description": "(2026-09-24) How this match's points reached us — the CLASS of the newest point row, nothing more. realtime = the points arrive and are published one at a time, each as it was recorded. batched = a block of points was fetched together from a point-by-point record and published as consecutive frames together, so the rows of one block reached us at once (seq order is still point order; ts is capture time, not when the point was played). null = no live point stream stands behind the row: the match-ending point we write from the final score, a match rebuilt after the fact (the reconstruction basis), and a match with no per-point row yet. `quality` (clean / revised) is independent of the cadence. Can change during a match, and cannot be known in advance: no plan guarantees points one at a time. Measured by row (2026-11-23): 47.5% of point rows batched on 22 Nov, 53.4% on 23 Nov to 20:00 Israel time. Of the 1,911 batched rows that opened a game on 22 Nov, 1,772 matched the score frame of the same state, with a median 55.6 s after it."
+     },
      "points": {
       "type": "array",
       "items": {
@@ -10490,6 +11148,10 @@
       ],
       "description": "Added 2026-09-21. Present on the `reconstruction` basis only — why the stored live stream was not served. `stream_absent` = no stream rows; `stream_incomplete` = the stream is legal but does not measure complete (joined mid-match or stopped short) and carries no tags; `stream_illegal` = at least one transition is not attributable to one point (a gap or a torn row). A stream that is complete, or tagged and legal end to end, is always served (basis `live`) and this key is absent."
      },
+     "basis_forced": {
+      "type": "boolean",
+      "description": "Present (true) only when the caller asked for ?basis=live on a completed match the rule would otherwise have projected — the stored stream was served at the caller's request, and basis_reason says what it falls short on. Added 2026-09-23."
+     },
      "duplicates_collapsed": {
       "type": "integer",
       "description": "Added 2026-10-26. How many rows of this page repeated a point the match had already published (same set, game, `number` and score) and were left out. The writer no longer stores such repeats; this counts the ones written before that, so paging stays dense and `last_seq` still advances past them. A page of repeats alone returns `points: []` and a cursor."
@@ -10497,6 +11159,27 @@
      "ends_at_final": {
       "type": "boolean",
       "description": "Added 2026-09-20. Whether the sequence served ends on the match-closing point — the state after the match-winning point: `number` 0, score 0-0, `server` null, `winner` the match winner. On a completed match served on the `live` basis that row is appended at read time from the stored stream's last row and the observed final score, and only when the two are one point apart (when the match ends in a tiebreak, the set roll-up after the decisive tiebreak row: `tiebreak` false, the set banked 7-6, the same `winner`); false when the match is completed but the stream stops short of it (a retirement or walkover, a truncated capture, or a closer that cannot be stated as one point, such as a 10-point match tiebreak), and always false on a live match. On the `reconstruction` basis it is judged from the last projected frame."
+     },
+     "score_watermark": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "description": "Added 2026-09-23. sequence = the score plane's current per-match sequence (what /matches/{id}/score returns now); covered = whether the newest stored point reaches that score's state under the same ordering the score plane accepts on. Proves the tape includes the score just read. Both null when either side has no row. sequence alone is null when the newest score row carries no counter. From a later deploy on 2026-10-01 sequence passes over a score row the tape withholds: one whose completed sets stand at a score no set can end on, or one accepted without corroboration. It never names a row the tape withholds; covered still says whether the rows in hand reach it. Read-time, never stamped. Since 2026-09-24 the history tape carries the same field as meta.score_watermark (GET /history/matches/{id}, raw and clean), judged over the tape's own newest observed row.",
+      "properties": {
+       "sequence": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "covered": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       }
+      }
      }
     }
    },
@@ -10562,6 +11245,18 @@
        "juniors",
        null
       ]
+     },
+     "gender": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "enum": [
+       "men",
+       "women",
+       null
+      ],
+      "description": "men | women | null (added 2026-09-09) - the sex of the event, from the same registry as tour and the same vocabulary as the ?gender= filter; the axis tour collapses (challenger = ATP Challenger + WTA 125; itf and juniors both sexes). Null for mixed doubles and mixed team events."
      },
      "surface": {
       "type": [
@@ -10677,12 +11372,20 @@
        null
       ],
       "description": "How `tier` was established (added 2026-09-22): `calendar` = the official per-season tour calendar named the level (ATP tour and Challenger calendars, the WTA tournament list); `name` = an unambiguous name rule (the ITF category is in the event's official name — `M25 …`, `W35 …` — team and UTR events are named as such, and the Slam junior draws and exhibitions are their own event type); `wikipedia` = a published season schedule, used only where the official calendar could not state the level for that season (Eastbourne 2023–2025); `resolver` = resolved after the seed dataset, by the same rules, from the event's name, tour and dates in that season. Null exactly when `tier` is null."
+     },
+     "updated_at": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time",
+      "description": "When this row last changed, UTC. The cursor for incremental polling — pass it back as `updated_since` (see `GET /matches`). It is an honest OVER-APPROXIMATION: it bumps when ANY column changes, including columns this API does not publish (odds, weather, head-to-head), so it can report a change you cannot see. It can never miss a change to a field you can."
      }
     }
    },
    "ArchiveMatch": {
     "type": "object",
-    "description": "One result of the results archive (1968–2022). Winner/loser-shaped — results data is recorded that way at the source, so the winner is a field, never an inference. Its own id space; `source_id` is the stable corpus key. A result played 2013–2022 may additionally carry a reconstructed point-by-point tape (`ArchiveTape`); results from 1968–2012 have none and never will.",
+    "description": "One result of the results archive (1967–2022). Winner/loser-shaped — results data is recorded that way at the source, so the winner is a field, never an inference. Its own id space; `source_id` is the stable corpus key. A result played 2013–2022 may additionally carry a reconstructed point-by-point tape (`ArchiveTape`); results from 1967–2012 have none and never will.",
     "properties": {
      "id": {
       "type": "integer"
@@ -10913,7 +11616,7 @@
    },
    "ArchiveCareer": {
     "type": "object",
-    "description": "Career aggregates over the results archive (1968–2022) — sums and ratios of sums only, nothing modelled. Serve stats exist in the corpus from 1991; `serve.matches_with_stats` states the coverage.",
+    "description": "Career aggregates over the results archive (1967–2022) — sums and ratios of sums only, nothing modelled. Serve stats exist in the corpus from 1991; `serve.matches_with_stats` states the coverage.",
     "properties": {
      "player": {
       "type": "object",
@@ -11186,7 +11889,7 @@
    },
    "HeadToHead": {
     "type": "object",
-    "description": "The record between two players across both halves of the product — the results archive (1968–2022) and our own completed matches (2023→now). Totals count meetings with a KNOWN winner; `undecided` counts the rest.",
+    "description": "The record between two players across both halves of the product — the results archive (1967–2022) and our own completed matches (2023→now). Totals count meetings with a KNOWN winner; `undecided` counts the rest.",
     "properties": {
      "players": {
       "type": [
@@ -11307,10 +12010,7 @@
       }
      },
      "stats": {
-      "type": [
-       "object",
-       "null"
-      ],
+      "$ref": "#/components/schemas/HeadToHeadStats",
       "description": "ULTRA only — per-player serve/return/break-point aggregates over the pairing, keyed `p1`/`p2`. Each side carries `archive_serve` (serve-side figures, meetings from 1991) and `current` (2023+, adding return and break-point conversion, aces and winners), each with its own `meetings_with_stats` sample size. Absent below ULTRA."
      }
     }
@@ -11673,6 +12373,328 @@
        "at_net",
        "baseline",
        null
+      ]
+     }
+    }
+   },
+   "CoverageInventory": {
+    "type": "object",
+    "description": "The self-serve coverage inventory (additive, 2026-09-23): one row per (year, tour, draw, surface, tier) group with match counts, the count under each coverage class, the point-complete share and the share of served rows carrying each of four fields. Same nightly snapshot as the buckets; absent on an artifact built before it existed.",
+    "properties": {
+     "method": {
+      "type": "string",
+      "description": "The full measurement rule for every number in the groups."
+     },
+     "dimensions": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "The group keys, in order — `year`, `tour`, `draw`, `surface`, `tier`."
+     },
+     "fields": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "The row fields whose presence is measured — `server`, `serve`, `outcome`, `win_probability_p1`."
+     },
+     "groups": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/CoverageInventoryGroup"
+      }
+     }
+    }
+   },
+   "CoverageInventoryGroup": {
+    "type": "object",
+    "description": "One (year, tour, draw, surface, tier) group of completed matches.",
+    "properties": {
+     "year": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "description": "Calendar year of the scheduled start; null when unknown."
+     },
+     "tour": {
+      "type": "string",
+      "description": "The public tour (`atp`, `wta`, `challenger`, `itf`, `juniors`) or `other`."
+     },
+     "draw": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "`singles` or `doubles`; null under `other` or when the event type does not decide it."
+     },
+     "surface": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "`hard`, `clay`, `grass`; null when not stated."
+     },
+     "tier": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "The tournament tier in that season (`Match.tier` vocabulary); null when no row names it."
+     },
+     "matches": {
+      "type": "integer",
+      "description": "Completed matches in the group."
+     },
+     "with_tape": {
+      "type": "integer",
+      "description": "Matches whose served tape holds at least one row (= `matches` minus `coverage.none`)."
+     },
+     "coverage": {
+      "type": "object",
+      "description": "Every match counted once under the coverage class the match listing reports for it.",
+      "properties": {
+       "from_start": {
+        "type": "integer"
+       },
+       "partial": {
+        "type": "integer"
+       },
+       "reconstructed": {
+        "type": "integer"
+       },
+       "reconstructed_partial": {
+        "type": "integer"
+       },
+       "none": {
+        "type": "integer"
+       }
+      }
+     },
+     "points_complete": {
+      "type": "integer",
+      "description": "Measured point-complete on the best basis (the `method` rule of this artifact)."
+     },
+     "points_complete_share": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "description": "points_complete / matches. Null on an empty group."
+     },
+     "rows": {
+      "type": "integer",
+      "description": "Rows on the default-served tapes of the group, summed — the denominator of every rate."
+     },
+     "field_rates": {
+      "type": "object",
+      "description": "Share of `rows` carrying a non-null value of the field. Reconstructed rows never carry serve, outcome or win_probability_p1. Null when the group holds no rows.",
+      "properties": {
+       "server": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "serve": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "outcome": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "win_probability_p1": {
+        "type": [
+         "number",
+         "null"
+        ]
+       }
+      }
+     }
+    }
+   },
+   "HeadToHeadStats": {
+    "type": "object",
+    "description": "ULTRA only. Serve/return/break-point aggregates over the pairing, per H2H side. Every ratio is a sum of numerators over a sum of denominators, and the fields are held for different subsets of the meetings — read the sample counts.",
+    "properties": {
+     "note": {
+      "type": "string"
+     },
+     "p1": {
+      "$ref": "#/components/schemas/HeadToHeadStatsSide"
+     },
+     "p2": {
+      "$ref": "#/components/schemas/HeadToHeadStatsSide"
+     }
+    }
+   },
+   "HeadToHeadStatsSide": {
+    "type": "object",
+    "properties": {
+     "archive_serve": {
+      "type": "object",
+      "description": "Serve-side sums from the results archive, where it recorded them, with `meetings_with_stats` (a meeting that carried any of the fields) and the ratios `first_in_pct`, `first_won_pct`, `second_won_pct`, `bp_saved_pct`, `aces_per_match`.",
+      "additionalProperties": true
+     },
+     "current": {
+      "$ref": "#/components/schemas/HeadToHeadCurrentStats"
+     },
+     "by_surface": {
+      "type": "object",
+      "description": "(2026-10-12) The `current` block per court surface, keyed by the surface stored on the match (`hard`, `clay`, `grass`, `carpet`, or `unknown`), each with its own sample counts. Only surfaces with at least one meeting that carried stats are listed.",
+      "additionalProperties": {
+       "$ref": "#/components/schemas/HeadToHeadCurrentStats"
+      }
+     }
+    }
+   },
+   "HeadToHeadCurrentStats": {
+    "type": "object",
+    "description": "2023+ meetings, summed from the same two families `/matches/{id}/statistics` serves. `meetings_with_stats` counts a meeting that carried ANY field and is kept for compatibility; since 2026-10-12 `meetings_with_derived`, `meetings_with_measured` and `samples` say what each sum was actually taken over.",
+    "properties": {
+     "meetings_with_stats": {
+      "type": "integer",
+      "description": "Meetings that carried any field of either family."
+     },
+     "meetings_with_derived": {
+      "type": "integer",
+      "description": "(2026-10-12) Meetings whose derived family (service/return games and points, break points) was held."
+     },
+     "meetings_with_measured": {
+      "type": "integer",
+      "description": "(2026-10-12) Meetings whose measured family (aces, double faults, the serve split, winners) was held."
+     },
+     "samples": {
+      "type": "object",
+      "description": "(2026-10-12) Per ratio or count, the number of meetings it was summed over. Keys are `hold_pct`, `break_pct`, `service_points_won_pct`, `return_points_won_pct`, `bp_saved_pct`, `bp_converted_pct`, `first_serves_in_pct`, `first_serve_points_won_pct`, `second_serve_points_won_pct`, `aces`, `double_faults`, `winners_total`, `unforced_errors_total`. A ratio's count is the number of meetings whose denominator was held.",
+      "additionalProperties": {
+       "type": "integer"
+      }
+     },
+     "service_points_played": {
+      "type": "integer"
+     },
+     "service_points_won": {
+      "type": "integer"
+     },
+     "return_points_played": {
+      "type": "integer"
+     },
+     "return_points_won": {
+      "type": "integer"
+     },
+     "service_games_played": {
+      "type": "integer"
+     },
+     "service_games_won": {
+      "type": "integer"
+     },
+     "return_games_played": {
+      "type": "integer"
+     },
+     "return_games_won": {
+      "type": "integer"
+     },
+     "break_points_faced": {
+      "type": "integer"
+     },
+     "break_points_saved": {
+      "type": "integer"
+     },
+     "break_points_played": {
+      "type": "integer"
+     },
+     "break_points_converted": {
+      "type": "integer"
+     },
+     "aces": {
+      "type": "integer"
+     },
+     "double_faults": {
+      "type": "integer"
+     },
+     "winners_total": {
+      "type": "integer"
+     },
+     "unforced_errors_total": {
+      "type": "integer"
+     },
+     "first_serves_in": {
+      "type": "integer"
+     },
+     "first_serves_in_of": {
+      "type": "integer"
+     },
+     "first_serve_points_won": {
+      "type": "integer"
+     },
+     "first_serve_points_won_of": {
+      "type": "integer"
+     },
+     "second_serve_points_won": {
+      "type": "integer"
+     },
+     "second_serve_points_won_of": {
+      "type": "integer"
+     },
+     "hold_pct": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "break_pct": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "service_points_won_pct": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "return_points_won_pct": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "bp_saved_pct": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "bp_converted_pct": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "first_serves_in_pct": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "first_serve_points_won_pct": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "second_serve_points_won_pct": {
+      "type": [
+       "number",
+       "null"
       ]
      }
     }

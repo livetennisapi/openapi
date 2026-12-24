@@ -953,7 +953,7 @@ clicking a link is the fastest route and that trade-off is fine.</p>
 <table><caption class="vh">Plans — what each tier adds over the one below, its rate limit and price</caption>
 <thead><tr><th scope="col">Plan</th><th scope="col">Adds</th><th scope="col">Rate limit</th><th scope="col">Price</th></tr></thead><tbody>
 <tr><th scope="row">FREE</th><td>The current state of the game: live &amp; upcoming matches, current scores, players, fixtures, your usage stats. No history, no market prices, no model fields, no WebSocket.</td><td>30/min &middot; 100/day</td><td>$0 — no card</td></tr>
-<tr><th scope="row">BASIC</th><td>Historical data, in two continuous halves: the point-by-point tape (2023&rarr;now) — the completed-match listing (<code>/history/matches</code>, <code>status=completed</code>) and the full per-match tape with the model win-probability on the rows where the model ran (<code>/history/matches/{{matchId}}</code>) and the measured completeness rollup per tour &times; draw bucket (<code>/history/coverage</code>) — and the results archive (1968&ndash;2022): deep results (<code>/history/archive/matches</code>), archive player bios, career aggregates and head-to-head (<code>/h2h</code>).</td><td>60/min &middot; 1,000/day</td><td>$9.99/mo</td></tr>
+<tr><th scope="row">BASIC</th><td>Historical data, in two continuous halves: the point-by-point tape (2023&rarr;now) — the completed-match listing (<code>/history/matches</code>, <code>status=completed</code>) and the full per-match tape with the model win-probability on the rows where the model ran (<code>/history/matches/{{matchId}}</code>) and the measured completeness rollup per tour &times; draw bucket (<code>/history/coverage</code>) — and the results archive (1967&ndash;2022): deep results (<code>/history/archive/matches</code>), archive player bios, career aggregates and head-to-head (<code>/h2h</code>).</td><td>60/min &middot; 1,000/day</td><td>$9.99/mo</td></tr>
 <tr><th scope="row">PRO</th><td>Match events, market prices (<code>/markets</code>), the pre-built bulk history packages (<code>/history/packages</code>, JSONL/CSV), the rank-ordered rankings listing (<code>/rankings?system=</code>), and per-player records over our matches (<code>/players/{{playerId}}/stats</code>).</td><td>300/min &middot; 10,000/day</td><td>$29.99/mo</td></tr>
 <tr><th scope="row">ULTRA</th><td>Model analysis, live <code>win_probability_p1</code> + <code>danger</code> on every score, in-play match statistics and their per-player sums (<code>serve_return</code> on <code>/players/{{playerId}}/stats</code>), live per-point events (<code>/matches/{{matchId}}/points</code> + the WebSocket <code>point</code> frames, where a point-level feed covers the match), per-player as-of ranking records, the as-of Elo tape (<code>/rankings?system=elo</code>), rally construction (shot-by-shot charted data), the WebSocket push feed, outbound webhooks.</td><td>600/min &middot; 500,000/day</td><td>$99.99/mo</td></tr>
 </tbody></table></div>
@@ -1081,13 +1081,13 @@ differ in which data products and volumes they unlock, never in which
 tournaments you see.</p>
 
 <h3 id="faq-how-far-back">How far back does history go?</h3>
-<p><strong>1968.</strong> History runs in two continuous, non-overlapping halves. The
+<p><strong>1967.</strong> History runs in two continuous, non-overlapping halves. The
 <strong>point-by-point tape (2023&rarr;now)</strong>: <code>/history/matches</code> pages every completed
 match from January 2023 on, all tours, newest first — filter a window with
 <code>from</code>/<code>to</code> — with the per-match point-by-point tape at
-<code>/history/matches/{{matchId}}</code>. The <strong>results archive (1968&ndash;2022)</strong>:
+<code>/history/matches/{{matchId}}</code>. The <strong>results archive (1967&ndash;2022)</strong>:
 <code>/history/archive/matches</code> serves winner/loser-shaped RESULTS — ATP and WTA,
-main draws, qualifying and the ITF/futures tiers, 1968 through 2022 — with
+main draws, qualifying and the ITF/futures tiers, 1967 through 2022 — with
 final score, seeds, ranks at the time, and per-match serve statistics where
 the era recorded them (from 1991). The archive ends exactly where the tape
 begins, so no match is ever served from two datasets. Archive results played
@@ -1105,7 +1105,7 @@ the Historical Data API Business plan.</p>
 <code>GET /history/archive/matches/{{archiveId}}/tape</code> serves the score sequence
 behind a 2013&ndash;2022 archive result: reconstructed point sequences, no capture
 timestamps. <strong>97,901 matches and 14,340,663 rows</strong>. The floor is hard. The
-archive holds a further <strong>977,903 results from 1968&ndash;2012 and not one of
+archive holds a further <strong>977,903 results from 1967&ndash;2012 and not one of
 them has a tape</strong>. We hold no point sequence for those years, and we do not
 manufacture one.</p>
 <p><strong>Nobody watched those matches, and the data says so.</strong>
@@ -1208,7 +1208,7 @@ def build_llms_txt(spec: dict[str, Any]) -> str:
         "> Complete endpoint reference for the Live Tennis API. Real-time tennis scores,",
         "> players, rankings, match-winner market prices and model win-probability for ATP,",
         "> WTA, Challenger and ITF, over REST and WebSocket — plus the point-by-point tape",
-        "> (2023→now), the results archive (1968–2022) of deep historical results, and the",
+        "> (2023→now), the results archive (1967–2022) of deep historical results, and the",
         "> reconstructed 2013–2022 archive tape (97,901 matches, 14,340,663 rows).",
         "",
         f"Base URL: {base}",
@@ -1275,7 +1275,7 @@ def build_llms_txt(spec: dict[str, Any]) -> str:
         "  tape (2023→now) — the completed-match listing, the per-match tape with the",
         "  model win-probability where computed, and the measured completeness rollup",
         "  per tour × draw bucket (/history/coverage) — and the results archive",
-        "  (1968–2022): deep results, archive player bios, career aggregates and",
+        "  (1967–2022): deep results, archive player bios, career aggregates and",
         "  head-to-head (/h2h). 60 req/min, 1,000 req/day.",
         "- PRO ($29.99/mo) — adds match events, market prices, bulk history packages",
         "  (JSONL/CSV), the rank-ordered rankings listing, and per-player records over our",
@@ -1323,11 +1323,11 @@ def build_llms_txt(spec: dict[str, Any]) -> str:
         "match per request, 1,000/day. PRO = + whole months of history in one bulk file,",
         "plus events and market prices, 10,000/day. ULTRA = + model analysis and live",
         "push, 500,000/day.",
-        "How far back does history go? 1968, in two continuous halves. The point-by-point",
+        "How far back does history go? 1967, in two continuous halves. The point-by-point",
         "tape (2023→now): /history/matches pages every completed match from January 2023",
-        "on (filter with from/to). The results archive (1968–2022): /history/archive/matches",
+        "on (filter with from/to). The results archive (1967–2022): /history/archive/matches",
         "serves winner/loser-shaped results — ATP and WTA, main draws, qualifying and the",
-        "ITF/futures tiers, 1968 through 2022 — with seeds, ranks at the time, and serve",
+        "ITF/futures tiers, 1967 through 2022 — with seeds, ranks at the time, and serve",
         "stats where the era recorded them (from 1991). The archive ends where the tape",
         "begins. GET /history/packages lists exactly which bulk periods exist (monthly for",
         "tape, yearly for ?kind=archive and ?kind=archive_tape) and is always the",
@@ -1336,7 +1336,7 @@ def build_llms_txt(spec: dict[str, Any]) -> str:
         "recorded: GET /history/archive/matches/{archiveId}/tape serves the score sequence",
         "behind a 2013–2022 archive result as reconstructed point sequences, no capture",
         "timestamps. 97,901 matches and 14,340,663 rows. The floor is hard: 977,903 archive",
-        "results from 1968–2012 have NO tape and never will, because we hold no point",
+        "results from 1967–2012 have NO tape and never will, because we hold no point",
         "sequence for those years and we do not manufacture one. Nobody watched those matches, so",
         "timestamp, win_probability_p1 and danger are null on EVERY row and cannot be filled",
         "in later — the production table has no timestamp column at all, and the promotion",
@@ -1727,7 +1727,7 @@ TOPICS: list[dict[str, Any]] = [
         "head_title": "Historical tennis results API from 1968 — Live Tennis API",
         "question": "How far back does the historical tennis data go, and what is in it?",
         "lede": (
-            "The results archive covers 1968 to 2022: <code>GET /history/archive/matches</code> for "
+            "The results archive covers 1967 to 2022: <code>GET /history/archive/matches</code> for "
             "results, <code>/archive/players</code> for bios, <code>/archive/career</code> for career "
             "aggregates and <code>GET /h2h</code> for head-to-head across both the archive and our own "
             "completed matches. All BASIC. Matches from 2013 onward additionally carry a reconstructed "
@@ -2357,7 +2357,7 @@ AI_SDK_TOOLS = [
     ("get_tournament", "getTournament", "One tournament by its stable id", "FREE"),
     ("check_api_status", "checkApiStatus", "Whether the API is up, and the plan it detects for the key", "FREE"),
     ("get_recent_results", "getRecentResults", "Completed matches with winners, filterable", "BASIC"),
-    ("search_archive_matches", "searchArchiveMatches", "The results archive, 1968 to 2022", "BASIC"),
+    ("search_archive_matches", "searchArchiveMatches", "The results archive, 1967 to 2022", "BASIC"),
     ("get_archive_match", "getArchiveMatch", "One archive result, with serve stats where recorded", "BASIC"),
     ("search_archive_players", "searchArchivePlayers", "Archive bios: hand, date of birth, career-high rank", "BASIC"),
     ("get_archive_career", "getArchiveCareer", "Career win-loss, titles and serve totals over the archive", "BASIC"),
@@ -2515,6 +2515,10 @@ ERROR_CODES: list[tuple[int, tuple[str, ...], str, str]] = [
      "The flag was something other than <code>true</code> or <code>false</code>.",
      "Send <code>true</code> or <code>false</code>."),
     (400, ("bad_gender",), "A value other than <code>men</code> or <code>women</code>.", "Fix the value."),
+    (400, ("bad_category",), "<code>category</code> on <code>GET /tournaments</code> is not a known value.",
+     "Use a value from <code>allowed</code> in the body."),
+    (400, ("bad_basis",), "<code>basis</code> on the points endpoint is neither <code>live</code> nor "
+     "<code>auto</code>.", "Fix the value."),
     (400, ("bad_country",), "A country value that is not 3 letters.", "Send a 3-letter code."),
     (400, ("bad_draw", "bad_coverage"), "An unknown value.",
      "Use a value from <code>allowed</code> in the body."),
@@ -2552,6 +2556,9 @@ ERROR_CODES: list[tuple[int, tuple[str, ...], str, str]] = [
      "Split the request into shorter windows."),
     (400, ("bad_format",), "<code>format</code> was neither <code>jsonl</code> nor <code>csv</code>.",
      "Send <code>jsonl</code> or <code>csv</code>."),
+    (400, ("bad_label",), "<code>label</code> was sent without <code>format=corrections</code>, or it holds "
+     "a character outside <code>a-z</code>, <code>0-9</code> and <code>-</code>.",
+     "Read the label from the package manifest and send <code>format=corrections</code> with it."),
     (400, ("bad_period",), "The period is not <code>YYYY-MM</code>, or not <code>YYYY</code> for the "
      "yearly kinds (<code>rally</code>, <code>archive</code>, <code>elo</code>, "
      "<code>archive_tape</code>).", "Fix the period format."),
@@ -2906,7 +2913,7 @@ the JS client's <code>requiredTier</code> work out the lowest tier from the endp
 <p>Two 404s carry no code of their own. <code>GET /matches/{{matchId}}/score</code> answers 404
 for an unknown match or an upcoming match with no score yet. It does the same for a cancelled
 match that was never played, and for a settled match with nothing recorded.</p>
-<p>The archive tape answers a plain 404 for a result from 1968 to 2012. So does a 2013 to 2022
+<p>The archive tape answers a plain 404 for a result from 1967 to 2012. So does a 2013 to 2022
 result that was never reconstructed, or one whose reconstruction did not prove its binding.
 The three are not told apart.</p>
 <p>A 410 is only ever about an id that once existed. An id that was never issued stays a 404.</p>
@@ -4034,6 +4041,12 @@ SPORTSML_SCORE_MAP: list[tuple[str, list[str], str]] = [
     ("corroborated_age_seconds", [], "Seconds since that second source confirmed it."),
     ("detail", [], "Why something is withheld, for example a null <code>games</code> array."),
     ("verdict", [], "Why a read is not the newest state we judged, for example a withdrawn state."),
+    ("origin", [], "Whether the state was observed live or rebuilt after the match."),
+    ("received_at", [], "The instant the state reached us, before we accepted it."),
+    ("deciding_set", [], "The deciding-set format our model priced the state under."),
+    ("deciding_match_tiebreak_next", [], "Whether the set now starting is a deciding match tie-break."),
+    ("tiebreaks", [], "The closing tie-break score of each 7-6 set, on the detail of a completed match."),
+    ("tiebreaks_source", [], "Where each of those closing scores was read from."),
 ]
 
 # Fields outside the Score object that the fixtures also map: (schema, field, SportsML keys, note).
@@ -4618,6 +4631,7 @@ VOCABULARIES: list[dict[str, Any]] = [
             "itf_jt": "ITF junior ranking",
             "utr": "UTR rating",
             "elo": "Elo rating, by surface ladder",
+            "elo_live": "Elo rating for the weeks after the Elo tape ends, rebuilt nightly",
         },
     },
     {
