@@ -5,6 +5,11 @@ All notable changes to the specification are recorded here.
 The API surface is versioned as `v1`. Changes within `v1` are **additive only**;
 removing a field or changing its type would require `v2`.
 
+## [1.13.101] - 2026-12-24
+
+### Added
+- **A winner that rests on a market settlement carries `winner_basis`.** Since 2026-12-24 a match we did not see end can carry a `winner`. Before that date such a match closed with `outcome: unresolved` and no `winner`. It stayed that way until a scoring authority confirmed the final. Now there is one more case. When no scoring authority holds the final and the match-winner market of the match settled on one player, the match takes that `winner`. The match then also has the new key `winner_basis: "settlement"`. The settlement names who won. It says nothing about the score or about how the match ended. So `score` stays the last state we observed, and `status`, `event_status` and `outcome` do not change. On most such matches `outcome` still reads `unresolved`. The change is a correction. `result_version` goes up, and `GET /matches/{matchId}/status-history` gets a `restatement` row. A void settlement names no one. When an authority later proves the final, the `winner` is taken from that final and `winner_basis` goes away. `result_version` goes up again. On the Match object the key is absent unless it applies. On the `status` frame of the native `/ws` and of the push feed it reads `"settlement"` or `null`. If you settle on `winner`, read `winner_basis` with it. The `outcome` and `winner` descriptions of the Match object say this too.
+
 ## [1.13.100] - 2026-12-23
 
 ### Changed

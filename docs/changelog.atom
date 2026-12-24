@@ -3,13 +3,26 @@
 <id>https://docs.livetennisapi.com/changelog.html</id>
 <title type="text">Live Tennis API changelog</title>
 <subtitle type="text">Every change to the Live Tennis API specification, dated and versioned, newest first.</subtitle>
-<updated>2026-12-23T00:00:00Z</updated>
+<updated>2026-12-24T00:00:00Z</updated>
 <link rel="self" type="application/atom+xml" href="https://docs.livetennisapi.com/changelog.atom"/>
 <link rel="alternate" type="text/html" href="https://docs.livetennisapi.com/changelog.html"/>
 <link rel="alternate" type="application/feed+json" href="https://docs.livetennisapi.com/changelog.json"/>
 <author><name>Live Tennis API</name><uri>https://livetennisapi.com</uri></author>
 <icon>https://docs.livetennisapi.com/icon-256.png</icon>
 <rights type="text">MIT licence, https://github.com/livetennisapi/openapi/blob/main/LICENSE</rights>
+<entry>
+<id>https://docs.livetennisapi.com/changelog.html#v1.13.101</id>
+<title type="text">1.13.101: A winner that rests on a market settlement carries winner_basis</title>
+<published>2026-12-24T00:00:00Z</published>
+<updated>2026-12-24T00:00:00Z</updated>
+<link rel="alternate" type="text/html" href="https://docs.livetennisapi.com/changelog.html#v1.13.101"/>
+<category term="Added"/>
+<summary type="text">Added: A winner that rests on a market settlement carries winner_basis.</summary>
+<content type="html">&lt;h3&gt;Added&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;A winner that rests on a market settlement carries &lt;code&gt;winner_basis&lt;/code&gt;.&lt;/strong&gt; Since 2026-12-24 a match we did not see end can carry a &lt;code&gt;winner&lt;/code&gt;. Before that date such a match closed with &lt;code&gt;outcome: unresolved&lt;/code&gt; and no &lt;code&gt;winner&lt;/code&gt;. It stayed that way until a scoring authority confirmed the final. Now there is one more case. When no scoring authority holds the final and the match-winner market of the match settled on one player, the match takes that &lt;code&gt;winner&lt;/code&gt;. The match then also has the new key &lt;code&gt;winner_basis: &amp;quot;settlement&amp;quot;&lt;/code&gt;. The settlement names who won. It says nothing about the score or about how the match ended. So &lt;code&gt;score&lt;/code&gt; stays the last state we observed, and &lt;code&gt;status&lt;/code&gt;, &lt;code&gt;event_status&lt;/code&gt; and &lt;code&gt;outcome&lt;/code&gt; do not change. On most such matches &lt;code&gt;outcome&lt;/code&gt; still reads &lt;code&gt;unresolved&lt;/code&gt;. The change is a correction. &lt;code&gt;result_version&lt;/code&gt; goes up, and &lt;code&gt;GET /matches/{matchId}/status-history&lt;/code&gt; gets a &lt;code&gt;restatement&lt;/code&gt; row. A void settlement names no one. When an authority later proves the final, the &lt;code&gt;winner&lt;/code&gt; is taken from that final and &lt;code&gt;winner_basis&lt;/code&gt; goes away. &lt;code&gt;result_version&lt;/code&gt; goes up again. On the Match object the key is absent unless it applies. On the &lt;code&gt;status&lt;/code&gt; frame of the native &lt;code&gt;/ws&lt;/code&gt; and of the push feed it reads &lt;code&gt;&amp;quot;settlement&amp;quot;&lt;/code&gt; or &lt;code&gt;null&lt;/code&gt;. If you settle on &lt;code&gt;winner&lt;/code&gt;, read &lt;code&gt;winner_basis&lt;/code&gt; with it. The &lt;code&gt;outcome&lt;/code&gt; and &lt;code&gt;winner&lt;/code&gt; descriptions of the Match object say this too.&lt;/li&gt;
+&lt;/ul&gt;</content>
+</entry>
 <entry>
 <id>https://docs.livetennisapi.com/changelog.html#v1.13.100</id>
 <title type="text">1.13.100: Name searches ignore accents, and 1 more change</title>
