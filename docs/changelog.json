@@ -15,6 +15,32 @@
  ],
  "items": [
   {
+   "id": "https://docs.livetennisapi.com/changelog.html#v1.13.101",
+   "url": "https://docs.livetennisapi.com/changelog.html#v1.13.101",
+   "title": "1.13.101: A winner that rests on a market settlement carries winner_basis",
+   "summary": "Added: A winner that rests on a market settlement carries winner_basis.",
+   "content_html": "<h3>Added</h3>\n<ul>\n<li><strong>A winner that rests on a market settlement carries <code>winner_basis</code>.</strong> Since 2026-12-24 a match we did not see end can carry a <code>winner</code>. Before that date such a match closed with <code>outcome: unresolved</code> and no <code>winner</code>. It stayed that way until a scoring authority confirmed the final. Now there is one more case. When no scoring authority holds the final and the match-winner market of the match settled on one player, the match takes that <code>winner</code>. The match then also has the new key <code>winner_basis: &quot;settlement&quot;</code>. The settlement names who won. It says nothing about the score or about how the match ended. So <code>score</code> stays the last state we observed, and <code>status</code>, <code>event_status</code> and <code>outcome</code> do not change. On most such matches <code>outcome</code> still reads <code>unresolved</code>. The change is a correction. <code>result_version</code> goes up, and <code>GET /matches/{matchId}/status-history</code> gets a <code>restatement</code> row. A void settlement names no one. When an authority later proves the final, the <code>winner</code> is taken from that final and <code>winner_basis</code> goes away. <code>result_version</code> goes up again. On the Match object the key is absent unless it applies. On the <code>status</code> frame of the native <code>/ws</code> and of the push feed it reads <code>&quot;settlement&quot;</code> or <code>null</code>. If you settle on <code>winner</code>, read <code>winner_basis</code> with it. The <code>outcome</code> and <code>winner</code> descriptions of the Match object say this too.</li>\n</ul>",
+   "date_published": "2026-12-24T00:00:00Z",
+   "tags": [
+    "Added"
+   ],
+   "_livetennisapi": {
+    "about": "https://docs.livetennisapi.com/llms.txt",
+    "version": "1.13.101",
+    "date": "2026-12-24",
+    "sections": [
+     {
+      "name": "Added",
+      "items": [
+       "A winner that rests on a market settlement carries winner_basis. Since 2026-12-24 a match we did not see end can carry a winner. Before that date such a match closed with outcome: unresolved and no winner. It stayed that way until a scoring authority confirmed the final. Now there is one more case. When no scoring authority holds the final and the match-winner market of the match settled on one player, the match takes that winner. The match then also has the new key winner_basis: \"settlement\". The settlement names who won. It says nothing about the score or about how the match ended. So score stays the last state we observed, and status, event_status and outcome do not change. On most such matches outcome still reads unresolved. The change is a correction. result_version goes up, and GET /matches/{matchId}/status-history gets a restatement row. A void settlement names no one. When an authority later proves the final, the winner is taken from that final and winner_basis goes away. result_version goes up again. On the Match object the key is absent unless it applies. On the status frame of the native /ws and of the push feed it reads \"settlement\" or null. If you settle on winner, read winner_basis with it. The outcome and winner descriptions of the Match object say this too."
+      ],
+      "notes": []
+     }
+    ],
+    "client_libraries": []
+   }
+  },
+  {
    "id": "https://docs.livetennisapi.com/changelog.html#v1.13.100",
    "url": "https://docs.livetennisapi.com/changelog.html#v1.13.100",
    "title": "1.13.100: Name searches ignore accents, and 1 more change",

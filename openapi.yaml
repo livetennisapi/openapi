@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Live Tennis API
-  version: "1.13.100"
+  version: "1.13.101"
   contact:
     name: Live Tennis API
     url: https://livetennisapi.com
@@ -149,8 +149,10 @@ info:
     suspension clearing. Unlike `score`, it fires whether or not the match is
     live. Its fields are `type` (`status`), `match_id`, `status`,
     `event_status`, `event_status_updated_at` (when we recorded the change),
-    `outcome`, `winner`, `withdrew` (1 or 2, the side that withdrew, where it
-    can be told), `result_version`, `result_restated_at` and `ts`. A
+    `outcome`, `winner`, `winner_basis`, `withdrew` (1 or 2, the side that
+    withdrew, where it can be told), `result_version`, `result_restated_at`
+    and `ts`. `winner_basis` (added 2026-12-24) is `"settlement"` or `null`,
+    with the meaning it has on the Match object. A
     correction to a published result sends one too, with `status` and
     `event_status` unchanged. There is no replay: after a reconnect, re-read
     `GET /matches/{matchId}` or its `/status-history`.
@@ -8644,6 +8646,24 @@ components:
             full archive age: a match older than the live-table window reads
             its final state from the same store the tape serves, so old
             completed matches carry a winner too.
+            Since 2026-12-24, on an `unresolved` outcome the key is present
+            only together with `winner_basis: settlement`.
+        winner_basis:
+          type: string
+          enum: [settlement]
+          description: >-
+            Added 2026-12-24. Present only when it applies. The key is ABSENT
+            otherwise (never null). `settlement` means the `winner` beside it
+            rests on a decisive settlement of the match's market, and `score`
+            is not a final. It appears when the end of the match was lost, no
+            scoring authority holds its final, and the match-winner market
+            settled on one player. The settlement names who won. It says
+            nothing about the score or about how the match ended. `score`
+            stays the last state observed, and `event_status` and `outcome`
+            stay as they were (`unresolved` on most such matches). A void
+            settlement names no one. When an authority later proves the
+            final, the winner is taken from that final, this key goes away,
+            and `result_version` goes up.
         outcome:
           type: [string, "null"]
           enum: [completed, retired, walkover, default, abandoned, unresolved, null]
@@ -8657,7 +8677,10 @@ components:
             = every source lost the match before a result and it was closed
             unfinished — `score` is the last state we observed, `winner` is
             null and no result is asserted; it flips to `completed` with the
-            proven final when an authority confirms the result. NULL while the
+            proven final when an authority confirms the result. Since 2026-12-24
+            an `unresolved` match can carry a `winner` marked
+            `winner_basis: settlement`. Its `score` is still the last state
+            observed, and how the match ended is still not stated. NULL while the
             match is upcoming/live and on a cancelled fixture that never
             produced a result — null is not `completed`. Branch settlement on
             this field, never on `event_status` spellings. New values may be
