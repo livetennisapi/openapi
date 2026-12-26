@@ -4601,6 +4601,7 @@ VOCABULARIES: list[dict[str, Any]] = [
             "set_won": "A set won",
             "game_won": "A game won",
             "momentum_run": "A momentum run",
+            "match_won": "A match won",
             "stoppage_start": "Play stopped",
             "stoppage_end": "Play resumed after a stoppage",
             "pause_start": "A pause began",

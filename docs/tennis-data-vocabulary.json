@@ -3,7 +3,7 @@
  "description": "The closed codes the Live Tennis API returns for tournaments, rounds, surfaces, results, rankings and charted shots, with their meanings.",
  "url": "https://docs.livetennisapi.com/tennis-data-vocabulary.json",
  "page": "https://docs.livetennisapi.com/tennis-data-vocabulary.html",
- "spec_version": "1.13.103",
+ "spec_version": "1.13.104",
  "license": "MIT, https://github.com/livetennisapi/openapi/blob/main/LICENSE",
  "attribution": "Live Tennis API, https://livetennisapi.com",
  "vocabularies": [
@@ -730,6 +730,11 @@
      "code": "momentum_run",
      "meaning": "A momentum run",
      "url": "https://docs.livetennisapi.com/tennis-data-vocabulary.html#match-event-momentum_run"
+    },
+    {
+     "code": "match_won",
+     "meaning": "A match won",
+     "url": "https://docs.livetennisapi.com/tennis-data-vocabulary.html#match-event-match_won"
     },
     {
      "code": "stoppage_start",

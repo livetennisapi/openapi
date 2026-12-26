@@ -15,6 +15,51 @@
  ],
  "items": [
   {
+   "id": "https://docs.livetennisapi.com/changelog.html#v1.13.104",
+   "url": "https://docs.livetennisapi.com/changelog.html#v1.13.104",
+   "title": "1.13.104: Monthly packages rebuilt with a correction file, label rebuild-2026-12-24, and 5 more changes",
+   "summary": "Changed: Monthly packages rebuilt with a correction file, label rebuild-2026-12-24. Added: The Event object lists match_won. Plus 4 more changes.",
+   "content_html": "<h3>Changed</h3>\n<ul>\n<li><strong>Monthly packages rebuilt with a correction file, label <code>rebuild-2026-12-24</code>.</strong> Each monthly point-by-point package from 2023-01 to 2026-12 whose lines changed was rebuilt once. Each rebuilt month lists a correction file under that label, with one row per changed field of a match line. It covers corrected winners and final scores, doubles winners, doubles teams that named the wrong person, ITF start times and tournament links. <code>GET /history/packages/{period}?format=corrections&amp;label=rebuild-2026-12-24</code> streams the file of one month. <code>corrected_at</code> is the same on every row of a month. If you hold a month, apply its file or download the month again, and check the new <code>sha256</code>. The <code>format</code> parameter of that endpoint describes the file, and the <code>label</code> of a package file entry names it.</li>\n</ul>\n<h3>Added</h3>\n<ul>\n<li><strong>The Event object lists <code>match_won</code>.</strong> The events feed carries a <code>match_won</code> row for a match we watched end, and its <code>player</code> is the winner. Since 2026-12-24 the row is written once per match, when we read a score that ends the match under its own format. Every set must be a finished set. Where a ten-point tiebreak decides the match, it must be finished. The row carries <code>basis</code> <code>observed</code>. A score that only looks like the end writes no row. The row is then written when we read the real final. A retirement, a walkover and a default write no <code>match_won</code> row. For those, read the match&#x27;s <code>outcome</code> and <code>winner</code>. Rows written before that date carry no <code>basis</code>. Some of them were written while the deciding tiebreak or the last set was still in play. The tennis data vocabulary lists the new code.</li>\n<li><strong>A corrected result gets a new <code>match_won</code> row, with <code>basis</code> <code>restatement</code>.</strong> A result correction can change the <code>winner</code> of a completed match. Since 2026-12-24 the old <code>match_won</code> row is then no longer served, and one new row is written. The new row names the published winner. Its <code>at</code> is the instant the match ended, and null where we hold no close time. Its <code>detected_at</code> is the instant of the correction. Its <code>timestamp</code>, and its <code>id</code> on <code>GET /events</code>, are those of the correction. Read <code>basis</code> before you treat a <code>match_won</code> row as a match that has just ended. Nothing is pushed for the new row. The <code>status</code> frame and <code>result_version</code> announce the correction. On a finished match a <code>match_won</code> row is served only where it names the match&#x27;s <code>winner</code>. A match that had no such row gets none.</li>\n<li><strong>A head-to-head meeting can carry <code>winner_basis</code>.</strong> Since 2026-12-24 a current meeting on <code>GET /h2h</code> counts for the winner its match object publishes. The rule is that of <code>GET /matches/{matchId}</code>, and the meeting carries that match&#x27;s <code>outcome</code>. A retirement, a walkover or a default counts for the player who did not withdraw, whatever the sets say. A winner marked <code>winner_basis: &quot;settlement&quot;</code> counts, and the meeting carries that key so you can leave it out. The key is present only when it applies, as on the Match object. A match whose record stops short with no stated winner is <code>undecided</code>. Before that date the sets leader of the last recorded state decided each meeting.</li>\n</ul>\n<h3>Fixed</h3>\n<ul>\n<li><strong>The correction file names its sixth column <code>catalogue</code>.</strong> The <code>format</code> parameter of <code>GET /history/packages/{period}</code> listed that column as <code>source</code>. The column was called <code>source</code> before 2026-09-24, and its value is unchanged. A file written before that date keeps the old header until its package is next rebuilt, so read either name.</li>\n<li><strong>The <code>format</code> parameter describes how a rebuilt package makes its correction file.</strong> The file labelled <code>rebuild-2026-12-24</code> is made like the one labelled <code>rebuild-2026-11-25</code>. The spec named that label and did not describe its file. It now states which parts of a match line a rebuild compares, and what each <code>catalogue</code> value of such a file means.</li>\n</ul>",
+   "date_published": "2026-12-26T00:00:00Z",
+   "tags": [
+    "Changed",
+    "Added",
+    "Fixed"
+   ],
+   "_livetennisapi": {
+    "about": "https://docs.livetennisapi.com/llms.txt",
+    "version": "1.13.104",
+    "date": "2026-12-26",
+    "sections": [
+     {
+      "name": "Changed",
+      "items": [
+       "Monthly packages rebuilt with a correction file, label rebuild-2026-12-24. Each monthly point-by-point package from 2023-01 to 2026-12 whose lines changed was rebuilt once. Each rebuilt month lists a correction file under that label, with one row per changed field of a match line. It covers corrected winners and final scores, doubles winners, doubles teams that named the wrong person, ITF start times and tournament links. GET /history/packages/{period}?format=corrections&label=rebuild-2026-12-24 streams the file of one month. corrected_at is the same on every row of a month. If you hold a month, apply its file or download the month again, and check the new sha256. The format parameter of that endpoint describes the file, and the label of a package file entry names it."
+      ],
+      "notes": []
+     },
+     {
+      "name": "Added",
+      "items": [
+       "The Event object lists match_won. The events feed carries a match_won row for a match we watched end, and its player is the winner. Since 2026-12-24 the row is written once per match, when we read a score that ends the match under its own format. Every set must be a finished set. Where a ten-point tiebreak decides the match, it must be finished. The row carries basis observed. A score that only looks like the end writes no row. The row is then written when we read the real final. A retirement, a walkover and a default write no match_won row. For those, read the match's outcome and winner. Rows written before that date carry no basis. Some of them were written while the deciding tiebreak or the last set was still in play. The tennis data vocabulary lists the new code.",
+       "A corrected result gets a new match_won row, with basis restatement. A result correction can change the winner of a completed match. Since 2026-12-24 the old match_won row is then no longer served, and one new row is written. The new row names the published winner. Its at is the instant the match ended, and null where we hold no close time. Its detected_at is the instant of the correction. Its timestamp, and its id on GET /events, are those of the correction. Read basis before you treat a match_won row as a match that has just ended. Nothing is pushed for the new row. The status frame and result_version announce the correction. On a finished match a match_won row is served only where it names the match's winner. A match that had no such row gets none.",
+       "A head-to-head meeting can carry winner_basis. Since 2026-12-24 a current meeting on GET /h2h counts for the winner its match object publishes. The rule is that of GET /matches/{matchId}, and the meeting carries that match's outcome. A retirement, a walkover or a default counts for the player who did not withdraw, whatever the sets say. A winner marked winner_basis: \"settlement\" counts, and the meeting carries that key so you can leave it out. The key is present only when it applies, as on the Match object. A match whose record stops short with no stated winner is undecided. Before that date the sets leader of the last recorded state decided each meeting."
+      ],
+      "notes": []
+     },
+     {
+      "name": "Fixed",
+      "items": [
+       "The correction file names its sixth column catalogue. The format parameter of GET /history/packages/{period} listed that column as source. The column was called source before 2026-09-24, and its value is unchanged. A file written before that date keeps the old header until its package is next rebuilt, so read either name.",
+       "The format parameter describes how a rebuilt package makes its correction file. The file labelled rebuild-2026-12-24 is made like the one labelled rebuild-2026-11-25. The spec named that label and did not describe its file. It now states which parts of a match line a rebuild compares, and what each catalogue value of such a file means."
+      ],
+      "notes": []
+     }
+    ],
+    "client_libraries": []
+   }
+  },
+  {
    "id": "https://docs.livetennisapi.com/changelog.html#v1.13.103",
    "url": "https://docs.livetennisapi.com/changelog.html#v1.13.103",
    "title": "1.13.103: verdict.reason lists its values, and foreign_final is one of them",
