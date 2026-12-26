@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "Live Tennis API",
-  "version": "1.13.103",
+  "version": "1.13.104",
   "contact": {
    "name": "Live Tennis API",
    "url": "https://livetennisapi.com"
@@ -3567,7 +3567,7 @@
       "name": "format",
       "in": "query",
       "required": false,
-      "description": "Omit for the JSON manifest; set to download the file. `corrections` (added 2026-09-10) streams the package's correction CSV — `match_id, field, before, after, tournament_key, source, corrected_at` — when stored data was repaired after the package was published; the manifest's `files` lists it with `format: corrections`, and a package without one answers 404 `no corrections file for that package`. First use: the 2023-02 → 2024-12 tape packages carry `surface` corrections for 19,439 Challenger matches (repaired 2026-09-10; the packages themselves were rebuilt the same day).",
+      "description": "Omit for the JSON manifest; set to download the file. `corrections` (added 2026-09-10) streams the package's correction CSV — `match_id, field, before, after, tournament_key, catalogue, corrected_at` — when stored data was repaired after the package was published; the manifest's `files` lists it with `format: corrections`, and a package without one answers 404 `no corrections file for that package`. `catalogue` names our reference the corrected value was taken from; it was called `source` before 2026-09-24 (value unchanged), and a file written before then keeps the old header until its package is next rebuilt - read either name. A package carries one correction file PER REPAIR; pass `label` to pick one (without it the first listed file is served, as before 2026-09-24). First use: the 2023-02 → 2024-12 tape packages carry `surface` corrections for 19,439 Challenger matches (repaired 2026-09-10; the packages themselves were rebuilt the same day). Fourteenth use: the rebuild labelled `rebuild-2026-11-25`. A monthly package keeps its values until it is rebuilt. Stored data can be corrected after a package is built. A package rebuilt under this label carries this file. It compares each match line with the earlier package file, one row per changed field. It compares the `tiebreaks` block and four `meta` fields: `coverage`, `point_source`, `tiebreaks_source` and `from_archive`. It compares the match header with some keys left out. Those are `result_version`, `result_restated_at`, the rankings, the clocks and each player's `data_completeness`. `round_label` is left out too. It is derived from the round, the qualifying flag, the tier and the event type, and is never listed as a correction on its own. A change of event type alone can change it with no row. The embedded `score` is compared by its `sets` and `games` only. Its other keys repeat the last tape row or hold model values. `field` is the path of the value in the match object, as in `players.p1.country`, `score.sets` and `tier`. `tape.rows` is the number of rows of the tape. `tiebreaks` is the whole block as JSON. `row` reads `present` or `absent` for a match that entered or left the package. `merged_into` and `merged_from` name the other match of a merged duplicate. `before` is the value in the earlier file and `after` the value in the rebuilt one. An empty `before` or `after` means null. The `catalogue` says why a row is there. It is `result_restated` for a result change that has a status-history row with basis `restatement`. It is `identity_repair` for a slot that an audit record moved to another player. It is `player_merged` where two player records were merged. It is `added`, `removed` or `merged_duplicate` for a match that entered or left the package. It is `stored_record` for every other row, where `after` is what our stored record held at the rebuild. A change that another correction file on the package lists since the earlier build is not repeated. Where another correction file listed a value that has since gone back, a row restates it. Its `before` is the `after` value of that file. Ranking fields and clock fields are not listed, because they hold the value at build time. The `stats` block and the `profiles` block are not compared. They hold what was stored, or derived from the tape, when the file was built. Rows inside a tape are not compared one by one. `corrected_at` is the instant the rebuilt package replaced the earlier one. The rebuilt package lists this file after the correction files it already carried. Pass the label, because a package can carry other correction files. The incident record names the rebuilt packages and states how many rows and matches the files hold. See GET /history/incidents. Twenty-fifth use: the rebuild labelled `rebuild-2026-12-24`. It follows the corrections made to stored matches up to 24 December 2026. Each monthly package from 2023-01 to 2026-12 whose lines changed was rebuilt once and carries this file. The file is made as in the fourteenth use, with one row per changed field of a match line. Completed matches that were published with the wrong winner now name the right one, in `winner` and `withdrew`. Where their final score had the two players the wrong way round, `score.sets` and `score.games` are listed too. Matches whose tape ended before the final was played now end on that final, in `score.sets`, `score.games` and `tape.rows`. Doubles matches that were completed with no winner now state one in `winner`. These result rows read `result_restated` in `catalogue`, and `?restated_since=` lists their matches. A doubles team that named the wrong person of a family name now names the right one. Its rows are `players.p1.id` or `players.p2.id`, with `name` and the other fields of that player. A match that entered a month has one row, `row`, from `absent` to `present`. ITF matches of October to December 2026 whose start time was stored some hours off now state their real start, in `scheduled_time`. Matches that were linked to another week of their tournament now carry the right `tournament_id`, and `tier` where it follows. Some Challenger doubles matches were filed under the main tour, and their `tour` is corrected. Every other row reads `stored_record`. It is a player's country, birthday or name, or another stored value that changed since the month was last built. A change that another correction file on the package already lists is not repeated. `corrected_at` is the instant the rebuilt package replaced the earlier one. It is the same on every row of a month. Pass the label, because a package can carry other correction files. `GET /history/packages/{period}?format=corrections&label=rebuild-2026-12-24` streams the file of one month. The package's `built_at` and the checksum of its JSONL file moved with the rebuild. A month that is corrected again later is rebuilt under a new label, and this file stays as it is.",
       "schema": {
        "type": "string",
        "enum": [
@@ -8005,6 +8005,7 @@
    },
    "Event": {
     "type": "object",
+    "description": "A corrected result and its events (since 2026-12-24). The feed also carries a `match_won` row for a match we watched end, and its `player` is the winner. A result correction can change the `winner` of a completed match. The old `match_won` row is then no longer served, and one new row is written. The new row names the published winner and carries `basis` `restatement`. Its `at` is the instant the match ended, `null` where we hold no close time. Its `detected_at` is the instant of the correction. Its `timestamp`, and its `id` on GET /events, are those of the correction. Read `basis` before you treat a `match_won` row as a match that has just ended. Nothing is pushed for it. The correction is announced by the `status` frame and `result_version`. On a finished match a `match_won` row is served only where it names the match's `winner`. A match that had no such row gets none.\nWhen a `match_won` row is written (since 2026-12-24). A `match_won` row is written once per match, when we read a score that ends the match under its own format. Every set must be a finished set, and the set count must equal the games. Where a ten-point tiebreak decides the match, it must be finished. The row's `player` is the side that score decides, and the row carries `basis` `observed`. A score that only looks like the end writes no row. The row is then written when we read the real final. A retirement, a walkover and a default write no `match_won` row. For those, read the match's `outcome` and `winner`. Rows written before this date carry no `basis`. Some of them were written while the deciding tiebreak or the last set was still in play.",
     "properties": {
      "type": {
       "type": "string",
@@ -8013,6 +8014,7 @@
        "set_won",
        "game_won",
        "momentum_run",
+       "match_won",
        "stoppage_start",
        "stoppage_end",
        "pause_start",
@@ -8075,9 +8077,10 @@
       "enum": [
        "observed",
        "inferred",
+       "restatement",
        null
       ],
-      "description": "Stoppage family — observed (a source stated it) or inferred (measured from our clocks)."
+      "description": "Stoppage family — observed (a source stated it) or inferred (measured from our clocks). A corrected `match_won` row carries restatement. A `match_won` row written from a score we read carries observed."
      },
      "reason": {
       "type": [
@@ -9592,7 +9595,7 @@
         },
         "label": {
          "type": "string",
-         "description": "On `corrections` entries only (added 2026-09-24): the repair this file belongs to, one file per repair (`surface-2026-09-10`, `format-2026-09-24`, `foreign-final-2026-09-30`, `sequence-2026-09-30`, `illegal-set-2026-10-01`, `duplicate-merge-2026-10-01`, `result-restore-2026-10-01`, `match-tiebreak-2026-10-01`, `final-orientation-2026-10-02`, `late-results-2026-10-02`, `unresolved-badge-2026-10-02`, `event-type-2026-11-25`, `identity-repair-2026-11-24`, `identity-repair-2026-11-25`, `rebuild-2026-11-25`, `mirrored-finals-2026-11-25`, `appended-finals-2026-11-25`, `contradicting-rows-2026-11-25`, `archive-order-2026-11-25`, `mirrored-archive-2026-11-26`, `itf-reused-ids-2026-12-15`, `tape-server-2026-12-15`, `tape-repeats-2026-12-15`, `tape-points-2026-12-15`, `tape-points-unstated-2026-12-16`). Pass it as `?label=` to stream that file."
+         "description": "On `corrections` entries only (added 2026-09-24): the repair this file belongs to, one file per repair (`surface-2026-09-10`, `format-2026-09-24`, `foreign-final-2026-09-30`, `sequence-2026-09-30`, `illegal-set-2026-10-01`, `duplicate-merge-2026-10-01`, `result-restore-2026-10-01`, `match-tiebreak-2026-10-01`, `final-orientation-2026-10-02`, `late-results-2026-10-02`, `unresolved-badge-2026-10-02`, `event-type-2026-11-25`, `identity-repair-2026-11-24`, `identity-repair-2026-11-25`, `rebuild-2026-11-25`, `mirrored-finals-2026-11-25`, `appended-finals-2026-11-25`, `contradicting-rows-2026-11-25`, `archive-order-2026-11-25`, `mirrored-archive-2026-11-26`, `itf-reused-ids-2026-12-15`, `tape-server-2026-12-15`, `tape-repeats-2026-12-15`, `tape-points-2026-12-15`, `tape-points-unstated-2026-12-16`, `rebuild-2026-12-24`). Pass it as `?label=` to stream that file."
         },
         "rows": {
          "type": "integer",
@@ -11890,7 +11893,7 @@
    },
    "HeadToHead": {
     "type": "object",
-    "description": "The record between two players across both halves of the product — the results archive (1967–2022) and our own completed matches (2023→now). Totals count meetings with a KNOWN winner; `undecided` counts the rest.",
+    "description": "The record between two players across both halves of the product — the results archive (1967–2022) and our own completed matches (2023→now). Totals count meetings with a KNOWN winner; `undecided` counts the rest. Since 2026-12-24 a current meeting counts for the winner its match object publishes, by the rule of GET /matches/{matchId}, and carries that match's `outcome`. A retirement, a walkover or a default counts for the player who did not withdraw, whatever the sets say. A winner marked `winner_basis: \"settlement\"` counts, and the meeting carries that key so you can leave it out. A match whose record stops short with no stated winner is `undecided`. Before that date the sets leader of the last recorded state decided each meeting.",
     "properties": {
      "players": {
       "type": [
@@ -12006,6 +12009,13 @@
           "integer",
           "null"
          ]
+        },
+        "winner_basis": {
+         "type": "string",
+         "enum": [
+          "settlement"
+         ],
+         "description": "Current rows only (since 2026-12-24). Present only when it applies, as on the Match object. The winner rests on a settlement of the match's market."
         }
        }
       }

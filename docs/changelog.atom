@@ -3,13 +3,39 @@
 <id>https://docs.livetennisapi.com/changelog.html</id>
 <title type="text">Live Tennis API changelog</title>
 <subtitle type="text">Every change to the Live Tennis API specification, dated and versioned, newest first.</subtitle>
-<updated>2026-12-24T00:00:00Z</updated>
+<updated>2026-12-26T00:00:00Z</updated>
 <link rel="self" type="application/atom+xml" href="https://docs.livetennisapi.com/changelog.atom"/>
 <link rel="alternate" type="text/html" href="https://docs.livetennisapi.com/changelog.html"/>
 <link rel="alternate" type="application/feed+json" href="https://docs.livetennisapi.com/changelog.json"/>
 <author><name>Live Tennis API</name><uri>https://livetennisapi.com</uri></author>
 <icon>https://docs.livetennisapi.com/icon-256.png</icon>
 <rights type="text">MIT licence, https://github.com/livetennisapi/openapi/blob/main/LICENSE</rights>
+<entry>
+<id>https://docs.livetennisapi.com/changelog.html#v1.13.104</id>
+<title type="text">1.13.104: Monthly packages rebuilt with a correction file, label rebuild-2026-12-24, and 5 more changes</title>
+<published>2026-12-26T00:00:00Z</published>
+<updated>2026-12-26T00:00:00Z</updated>
+<link rel="alternate" type="text/html" href="https://docs.livetennisapi.com/changelog.html#v1.13.104"/>
+<category term="Changed"/>
+<category term="Added"/>
+<category term="Fixed"/>
+<summary type="text">Changed: Monthly packages rebuilt with a correction file, label rebuild-2026-12-24. Added: The Event object lists match_won. Plus 4 more changes.</summary>
+<content type="html">&lt;h3&gt;Changed&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Monthly packages rebuilt with a correction file, label &lt;code&gt;rebuild-2026-12-24&lt;/code&gt;.&lt;/strong&gt; Each monthly point-by-point package from 2023-01 to 2026-12 whose lines changed was rebuilt once. Each rebuilt month lists a correction file under that label, with one row per changed field of a match line. It covers corrected winners and final scores, doubles winners, doubles teams that named the wrong person, ITF start times and tournament links. &lt;code&gt;GET /history/packages/{period}?format=corrections&amp;amp;label=rebuild-2026-12-24&lt;/code&gt; streams the file of one month. &lt;code&gt;corrected_at&lt;/code&gt; is the same on every row of a month. If you hold a month, apply its file or download the month again, and check the new &lt;code&gt;sha256&lt;/code&gt;. The &lt;code&gt;format&lt;/code&gt; parameter of that endpoint describes the file, and the &lt;code&gt;label&lt;/code&gt; of a package file entry names it.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Added&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;The Event object lists &lt;code&gt;match_won&lt;/code&gt;.&lt;/strong&gt; The events feed carries a &lt;code&gt;match_won&lt;/code&gt; row for a match we watched end, and its &lt;code&gt;player&lt;/code&gt; is the winner. Since 2026-12-24 the row is written once per match, when we read a score that ends the match under its own format. Every set must be a finished set. Where a ten-point tiebreak decides the match, it must be finished. The row carries &lt;code&gt;basis&lt;/code&gt; &lt;code&gt;observed&lt;/code&gt;. A score that only looks like the end writes no row. The row is then written when we read the real final. A retirement, a walkover and a default write no &lt;code&gt;match_won&lt;/code&gt; row. For those, read the match&amp;#x27;s &lt;code&gt;outcome&lt;/code&gt; and &lt;code&gt;winner&lt;/code&gt;. Rows written before that date carry no &lt;code&gt;basis&lt;/code&gt;. Some of them were written while the deciding tiebreak or the last set was still in play. The tennis data vocabulary lists the new code.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;A corrected result gets a new &lt;code&gt;match_won&lt;/code&gt; row, with &lt;code&gt;basis&lt;/code&gt; &lt;code&gt;restatement&lt;/code&gt;.&lt;/strong&gt; A result correction can change the &lt;code&gt;winner&lt;/code&gt; of a completed match. Since 2026-12-24 the old &lt;code&gt;match_won&lt;/code&gt; row is then no longer served, and one new row is written. The new row names the published winner. Its &lt;code&gt;at&lt;/code&gt; is the instant the match ended, and null where we hold no close time. Its &lt;code&gt;detected_at&lt;/code&gt; is the instant of the correction. Its &lt;code&gt;timestamp&lt;/code&gt;, and its &lt;code&gt;id&lt;/code&gt; on &lt;code&gt;GET /events&lt;/code&gt;, are those of the correction. Read &lt;code&gt;basis&lt;/code&gt; before you treat a &lt;code&gt;match_won&lt;/code&gt; row as a match that has just ended. Nothing is pushed for the new row. The &lt;code&gt;status&lt;/code&gt; frame and &lt;code&gt;result_version&lt;/code&gt; announce the correction. On a finished match a &lt;code&gt;match_won&lt;/code&gt; row is served only where it names the match&amp;#x27;s &lt;code&gt;winner&lt;/code&gt;. A match that had no such row gets none.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;A head-to-head meeting can carry &lt;code&gt;winner_basis&lt;/code&gt;.&lt;/strong&gt; Since 2026-12-24 a current meeting on &lt;code&gt;GET /h2h&lt;/code&gt; counts for the winner its match object publishes. The rule is that of &lt;code&gt;GET /matches/{matchId}&lt;/code&gt;, and the meeting carries that match&amp;#x27;s &lt;code&gt;outcome&lt;/code&gt;. A retirement, a walkover or a default counts for the player who did not withdraw, whatever the sets say. A winner marked &lt;code&gt;winner_basis: &amp;quot;settlement&amp;quot;&lt;/code&gt; counts, and the meeting carries that key so you can leave it out. The key is present only when it applies, as on the Match object. A match whose record stops short with no stated winner is &lt;code&gt;undecided&lt;/code&gt;. Before that date the sets leader of the last recorded state decided each meeting.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Fixed&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;The correction file names its sixth column &lt;code&gt;catalogue&lt;/code&gt;.&lt;/strong&gt; The &lt;code&gt;format&lt;/code&gt; parameter of &lt;code&gt;GET /history/packages/{period}&lt;/code&gt; listed that column as &lt;code&gt;source&lt;/code&gt;. The column was called &lt;code&gt;source&lt;/code&gt; before 2026-09-24, and its value is unchanged. A file written before that date keeps the old header until its package is next rebuilt, so read either name.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;The &lt;code&gt;format&lt;/code&gt; parameter describes how a rebuilt package makes its correction file.&lt;/strong&gt; The file labelled &lt;code&gt;rebuild-2026-12-24&lt;/code&gt; is made like the one labelled &lt;code&gt;rebuild-2026-11-25&lt;/code&gt;. The spec named that label and did not describe its file. It now states which parts of a match line a rebuild compares, and what each &lt;code&gt;catalogue&lt;/code&gt; value of such a file means.&lt;/li&gt;
+&lt;/ul&gt;</content>
+</entry>
 <entry>
 <id>https://docs.livetennisapi.com/changelog.html#v1.13.103</id>
 <title type="text">1.13.103: verdict.reason lists its values, and foreign_final is one of them</title>
