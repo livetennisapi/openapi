@@ -10,7 +10,7 @@ public class Smoke {
         ApiClient client = new ApiClient();
         client.setBasePath(args[0]);
         ((HttpBearerAuth) client.getAuthentication("bearerAuth")).setBearerToken("test-key");
-        ListFixtures200Response page = new DefaultApi(client).listFixtures(null, null, null, null, 3, null);
+        ListFixtures200Response page = new DefaultApi(client).listFixtures(null, null, null, null, 3, null, null, null, null);
         Fixture row = page.getData().get(0);
         if (page.getData().size() != 3 || !"Rome".equals(row.getTournament())) {
             throw new IllegalStateException(page.toString());

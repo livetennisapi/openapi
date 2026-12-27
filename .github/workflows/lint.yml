@@ -45,8 +45,29 @@ jobs:
         run: python scripts/build_reference.py --check
 
       - name: Truth pins hold
-        # Product facts this repo must not contradict (quota grid, URLs).
+        # Product facts this repo must not contradict (quota grid, URLs, the phrases of 1.13.105).
         run: sh scripts/truthcheck.sh
+
+      - name: Release guards test themselves
+        # The version guard, the vocabulary marks, the arrival versions and the drift report each
+        # break a copy of their input and check the failure is caught (1.13.105).
+        run: python -m unittest scripts/test_build_reference.py scripts/test_spec_drift.py
+
+      - name: What this change adds to existing fields
+        # Read, not enforced: an open vocabulary may gain a value, and the reviewer decides.
+        # A value on a closed vocabulary, a removed field or a newly required parameter is
+        # what to look for. The base is the target branch's spec.
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git fetch --depth=1 origin "$BASE_REF"
+          git show FETCH_HEAD:openapi.yaml > "$RUNNER_TEMP/base.yaml"
+          {
+            echo '```'
+            python scripts/spec_drift.py --base-spec "$RUNNER_TEMP/base.yaml" || true
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Assert the spec holds its contract
         run: |
