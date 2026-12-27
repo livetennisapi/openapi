@@ -11,6 +11,26 @@
 <icon>https://docs.livetennisapi.com/icon-256.png</icon>
 <rights type="text">MIT licence, https://github.com/livetennisapi/openapi/blob/main/LICENSE</rights>
 <entry>
+<id>https://docs.livetennisapi.com/changelog.html#v1.13.106</id>
+<title type="text">1.13.106: The package kind vocabulary lists ranking_tables, and 3 more changes</title>
+<published>2026-12-27T00:00:00Z</published>
+<updated>2026-12-27T00:00:00Z</updated>
+<link rel="alternate" type="text/html" href="https://docs.livetennisapi.com/changelog.html#v1.13.106"/>
+<category term="Added"/>
+<category term="Fixed"/>
+<summary type="text">Added: The package kind vocabulary lists ranking_tables. verdict.reason and Incident.kind are enums marked open. Plus 2 more changes.</summary>
+<content type="html">&lt;h3&gt;Added&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;The package &lt;code&gt;kind&lt;/code&gt; vocabulary lists &lt;code&gt;ranking_tables&lt;/code&gt;.&lt;/strong&gt; Both package routes already took this kind, and the spec did not list it. &lt;code&gt;GET /history/packages?kind=ranking_tables&lt;/code&gt; lists the built years of the full weekly ranking tables, one file set per year. &lt;code&gt;GET /history/packages/{period}?kind=ranking_tables&lt;/code&gt; returns one year, with &lt;code&gt;period&lt;/code&gt; as &lt;code&gt;YYYY&lt;/code&gt;. The files hold every position of every published week of &lt;code&gt;atp&lt;/code&gt;, &lt;code&gt;wta&lt;/code&gt;, &lt;code&gt;atp_doubles&lt;/code&gt; and &lt;code&gt;wta_doubles&lt;/code&gt;, whether or not we track the player. Each JSONL line has the field set of the &lt;code&gt;GET /rankings&lt;/code&gt; listing for its week. The CSV columns are named in &lt;code&gt;HistoryPackage&lt;/code&gt;. It needs ULTRA, a History Pro/Business subscription or an active one-off package window, the same as &lt;code&gt;rankings&lt;/code&gt;. The value is new in the &lt;code&gt;kind&lt;/code&gt; parameter of both routes and in &lt;code&gt;HistoryPackage.kind&lt;/code&gt;. The &lt;code&gt;bad_period&lt;/code&gt; row on the errors page names it among the yearly kinds.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;verdict.reason&lt;/code&gt; and &lt;code&gt;Incident.kind&lt;/code&gt; are enums marked open.&lt;/strong&gt; Both listed their values in the description only. The values are unchanged: eight reasons and four incident kinds. Each field now carries &lt;code&gt;x-vocabulary: open&lt;/code&gt;, so a new value can still arrive within v1. In 1.13.103 we kept &lt;code&gt;reason&lt;/code&gt; a plain string so that a client which checks enum values would accept a new one. Since 1.13.105 each enum carries an open or closed mark, so a listed value no longer reads as a closed list. If your generated client checks enum values, generate it as the README says under &amp;quot;Unknown values&amp;quot;.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;BroadcastSlate&lt;/code&gt; and &lt;code&gt;ScoreWithdrawals&lt;/code&gt; are named schemas.&lt;/strong&gt; They are the bodies of &lt;code&gt;GET /broadcast/live&lt;/code&gt; and &lt;code&gt;GET /matches/{matchId}/withdrawals&lt;/code&gt;. Their fields are the ones the spec wrote inline before. A client generated from this spec gets a type with each name, and the reference links each body to its table. No response changed.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Fixed&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;The &lt;code&gt;compression&lt;/code&gt; key of a package file says which files are gzipped.&lt;/strong&gt; It said every yearly kind ships gzipped. Only the &lt;code&gt;rally&lt;/code&gt; and &lt;code&gt;archive&lt;/code&gt; yearly files and the points_complete addendum do. The &lt;code&gt;elo&lt;/code&gt;, &lt;code&gt;archive_tape&lt;/code&gt; and &lt;code&gt;ranking_tables&lt;/code&gt; files are not compressed. Read &lt;code&gt;compression&lt;/code&gt; on each file entry. Behaviour did not change.&lt;/li&gt;
+&lt;/ul&gt;</content>
+</entry>
+<entry>
 <id>https://docs.livetennisapi.com/changelog.html#v1.13.105</id>
 <title type="text">1.13.105: Compatibility within v1, and 13 more changes</title>
 <published>2026-12-27T00:00:00Z</published>

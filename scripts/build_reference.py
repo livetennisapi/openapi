@@ -2586,7 +2586,7 @@ ERROR_CODES: list[tuple[int, tuple[str, ...], str, str]] = [
      "Read the label from the package manifest and send <code>format=corrections</code> with it."),
     (400, ("bad_period",), "The period is not <code>YYYY-MM</code>, or not <code>YYYY</code> for the "
      "yearly kinds (<code>rally</code>, <code>archive</code>, <code>elo</code>, "
-     "<code>archive_tape</code>).", "Fix the period format."),
+     "<code>archive_tape</code>, <code>ranking_tables</code>).", "Fix the period format."),
     (400, ("ambiguous_name",), "A name fragment matched more than one player. The body lists the "
      "candidates.", "Send a player id, or a longer name."),
     (403, ("upgrade_required",), "The key is valid and the plan does not include this data. "
