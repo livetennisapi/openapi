@@ -190,5 +190,120 @@ class DriftTest(unittest.TestCase):
         self.assertEqual(r_row[2], "Not stated")
 
 
+class ReleaseGuardTest(unittest.TestCase):
+    """The guards of 1.13.105: version, vocabulary marks, arrival versions. Copies only."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.spec = br.load_spec()
+        cls.entries = br.changelog_entries(br.CHANGELOG.read_text(encoding="utf-8"))
+
+    def test_the_committed_spec_passes_every_guard(self) -> None:
+        self.assertEqual(br.version_problems(self.spec, self.entries), [])
+        self.assertEqual(br._vocabulary_problems(self.spec), [])
+        self.assertEqual(br.since_problems(self.spec, self.entries), [])
+
+    def test_a_version_with_no_changelog_heading_fails(self) -> None:
+        spec = copy.deepcopy(self.spec)
+        spec["info"]["version"] = "9.9.9"
+        problems = br.version_problems(spec, self.entries)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("'9.9.9'", problems[0])
+
+    def test_a_heading_out_of_order_fails(self) -> None:
+        entries = [dict(e) for e in self.entries]
+        entries[0], entries[1] = entries[1], entries[0]
+        spec = copy.deepcopy(self.spec)
+        spec["info"]["version"] = entries[0]["version"]
+        problems = br.version_problems(spec, entries)
+        self.assertTrue(any("not the highest" in p for p in problems), problems)
+
+    def test_an_enum_with_no_mark_fails(self) -> None:
+        spec = copy.deepcopy(self.spec)
+        del spec["components"]["schemas"]["Match"]["properties"]["surface"]["x-vocabulary"]
+        problems = br._vocabulary_problems(spec)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("Match/properties/surface", problems[0])
+
+    def test_closing_an_open_vocabulary_fails(self) -> None:
+        spec = copy.deepcopy(self.spec)
+        spec["components"]["schemas"]["Match"]["properties"]["outcome"]["x-vocabulary"] = "closed"
+        problems = br._vocabulary_problems(spec)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("compatibility statement makes it open", problems[0])
+
+    def test_opening_a_closed_vocabulary_fails(self) -> None:
+        spec = copy.deepcopy(self.spec)
+        spec["components"]["schemas"]["Fixture"]["properties"]["status"]["x-vocabulary"] = "open"
+        self.assertEqual(len(br._vocabulary_problems(spec)), 1)
+
+    def test_exactly_the_four_vocabularies_are_closed(self) -> None:
+        closed = []
+
+        def walk(node, path):
+            if isinstance(node, dict):
+                if node.get("x-vocabulary") == "closed":
+                    closed.append(path)
+                for k, v in node.items():
+                    walk(v, path + (k,))
+            elif isinstance(node, list):
+                for i, v in enumerate(node):
+                    walk(v, path + (str(i),))
+
+        walk(self.spec, ())
+        names = {p[-1] if p[-1] != "schema" else "fixture status parameter" for p in closed}
+        self.assertEqual(names, {"status", "fixture status parameter", "tier", "format", "server",
+                                 "returner", "winner", "point_winner", "pick_side", "side", "player"})
+
+    def test_the_mark_is_rendered_beside_the_values(self) -> None:
+        outcome = self.spec["components"]["schemas"]["Match"]["properties"]["outcome"]
+        self.assertTrue(br.type_of(outcome).endswith(", open vocabulary"), br.type_of(outcome))
+        status = self.spec["components"]["schemas"]["Fixture"]["properties"]["status"]
+        self.assertTrue(br.type_of(status).endswith(", closed vocabulary"), br.type_of(status))
+        html = (br.DOCS / "reference.html").read_text(encoding="utf-8")
+        self.assertIn("postponed, null), closed vocabulary", html)
+
+    def test_an_operation_with_no_since_fails(self) -> None:
+        spec = copy.deepcopy(self.spec)
+        del spec["paths"]["/matches"]["get"]["x-since"]
+        problems = br.since_problems(spec, self.entries)
+        self.assertEqual(problems, ["GET /matches: no x-since version"])
+
+    def test_a_since_with_no_changelog_entry_or_later_than_the_spec_fails(self) -> None:
+        spec = copy.deepcopy(self.spec)
+        spec["paths"]["/matches"]["get"]["x-since"] = "1.13.500"
+        self.assertIn("has no CHANGELOG.md entry", br.since_problems(spec, self.entries)[0])
+        entries = [{"version": "99.0.0"}] + self.entries
+        self.assertIn("later than info.version",
+                      br.since_problems(spec | {"paths": {"/x": {"get": {"x-since": "99.0.0"}}}},
+                                        entries)[0])
+
+    def test_frames_are_checked_and_rendered(self) -> None:
+        spec = copy.deepcopy(self.spec)
+        frames = spec["x-frames"]["frames"]
+        frames.append(dict(frames[0]))
+        frames.append({"type": "ghost", "since": "1.0", "schema": "NoSuchSchema"})
+        problems = br.since_problems(spec, self.entries)
+        self.assertTrue(any("listed twice" in p for p in problems), problems)
+        self.assertTrue(any("NoSuchSchema" in p for p in problems), problems)
+        table = br.frames_table_html(self.spec, "#")
+        for frame in self.spec["x-frames"]["frames"]:
+            self.assertIn(f"<code>{frame['type']}</code>", table)
+        push = (br.DOCS / "push-feed-and-webhooks.html").read_text(encoding="utf-8")
+        self.assertIn(f'id="{br.FRAMES_ID}"', push)
+
+    def test_the_operation_meta_line_names_its_version(self) -> None:
+        op = self.spec["paths"]["/history/matches/{matchId}/prices"]["get"]
+        html = br.render_operation("/history/matches/{matchId}/prices", "get", op, self.spec)
+        self.assertIn("In the spec since <strong>1.13.6</strong>", html)
+
+    def test_the_vocabulary_page_carries_the_mark(self) -> None:
+        table = {v["id"]: v["vocabulary"] for v in br.vocabulary_table(self.spec)}
+        self.assertEqual(table["tier"], "closed")
+        self.assertEqual(table["outcome"], "open")
+        self.assertEqual(sorted(k for k, v in table.items() if v == "closed"),
+                         sorted(k for k in table if k in ("tier", "format", "fixture-status")))
+
+
 if __name__ == "__main__":
     unittest.main()

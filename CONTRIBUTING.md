@@ -67,9 +67,40 @@ signed deliveries, Node only when it is installed.
 
 ## Versioning
 
-Changes within `v1` are **additive only**: new endpoints, new optional fields.
-Removing a field or changing its type requires `v2`, because every official SDK
-promises callers that unknown fields are safe to ignore.
+Changes within `v1` follow "Compatibility within v1" in `openapi.yaml` `info.description`, word for word. A new
+value goes only into a vocabulary marked open. A new message type goes only on a channel a client asks for. A
+removal is marked deprecated in `CHANGELOG.md` with its stop date, at least 90 days ahead. Removing a field or
+changing its type requires `v2`.
+
+Every release bumps `info.version` and adds a heading `## [x.y.z] - YYYY-MM-DD` to `CHANGELOG.md` with the same
+version. `scripts/build_reference.py --check` fails when the two differ. Raise `x` when the release adds an
+endpoint, a message type or a webhook behaviour, and `y` when only the wording changes.
+
+### Open and closed vocabularies
+
+Every `enum` in the spec carries `x-vocabulary: open` or `x-vocabulary: closed`, on the same schema. The build
+fails on an enum with no mark. Closed is kept for the four vocabularies the compatibility statement names: the
+fixture `status`, `tier`, the sides `1` and `2`, and `format`. A side is a field such as `server` or `winner`
+whose values are `1` and `2`. The build also fails on a closed mark anywhere else, or an open mark on one of the
+four. A value added to an open vocabulary goes under "Added" in the changelog and names the field.
+
+### The version each operation and message type arrived in
+
+Every operation carries `x-since`, placed just above its `operationId`. A new operation takes the version of the
+release that adds it. A new stream message type gets a row in the root list `x-frames` with its `since` version.
+The row also names the `signals` value that turns it on, or null for a frame every subscription receives, and
+its schema where it has one. The values for the items before 1.13.105 were read from the changelog: the first release whose entry
+announced the item. Where no entry announced it, the value is the version of the first published spec text that
+described it. The first spec text, of 2026-07-19, carried the version `1.0`.
+
+### Drift against the repository contract
+
+`scripts/spec_drift.py --repo-spec PATH` compares `openapi.yaml` with the other copy of the contract that the API
+is built from. It lists every path, operation, parameter and property found in only one of the two. It also lists
+every vocabulary value that one copy adds to a field both define. `--base-spec PATH` compares with an earlier
+published spec instead, to list the values a release adds to existing fields. It never edits either file. Run it
+before each release and read every line it prints. `python -m unittest scripts/test_spec_drift.py` breaks copies
+of a small spec and checks that each kind of difference is reported.
 
 ## Reporting a mismatch
 

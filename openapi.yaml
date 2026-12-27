@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Live Tennis API
-  version: "1.13.104"
+  version: "1.13.105"
   contact:
     name: Live Tennis API
     url: https://livetennisapi.com
@@ -127,7 +127,47 @@ info:
 
     All timestamps are UTC ISO 8601 with a `Z` suffix. List endpoints return
     `{data, meta}`; single resources return the object directly. Ignore
-    unknown fields — additive changes land within v1.
+    unknown fields.
+
+    COMPATIBILITY WITHIN v1 (stated 2026-12-27). The API is versioned in its
+    path. Everything under `/api/public/v1` follows these rules.
+
+    What we may add at any time. We may add endpoints, optional parameters,
+    fields, values in a vocabulary marked open, and channels or message types
+    you must ask for. New error codes may appear inside an HTTP status class we
+    already use.
+
+    What we do not change inside v1. We do not remove or rename a field, change
+    its type or meaning, or make an optional parameter required. We do not send
+    a new message type on a channel you already subscribe to unless you asked
+    for it. We do not add a value to a vocabulary marked closed. A webhook gets
+    a new event kind only after you add that kind to the hook's `events`.
+
+    Open and closed vocabularies. Four vocabularies are closed: the fixture
+    `status`, `tier`, the sides `1` and `2`, and `format`. Every other
+    vocabulary in this reference is open, the match `outcome` included. Each
+    enumerated field and parameter carries the mark `x-vocabulary: open` or
+    `x-vocabulary: closed`.
+
+    What your client should do. Your client should ignore unknown fields and
+    unknown message types, and treat an unknown open value as "other". Branch on
+    the HTTP status first and on the `error` code second.
+
+    Deprecation. When we plan to retire something we mark it deprecated in the
+    changelog, with the date it stops. The old behaviour stays for at least 90
+    days after that entry.
+
+    Corrections. A fix to a value we served wrongly is a correction, not a
+    breaking change. A corrected result raises the match's `result_version`. A
+    change to how a field is derived is listed in the changelog.
+
+    Version numbers. The path version changes only for a breaking change. The
+    specification version `1.x.y` counts documentation releases. From 1.13.105
+    on, `x` rises when an endpoint, a message type or a webhook behaviour is
+    added, and `y` when only the wording changes. Each operation names the
+    specification version it arrived in as `x-since`, and `x-frames` lists every
+    stream message type with its own. One frame predates these rules:
+    `score_withdrawn`, sent on the score channels since 2026-09-23.
 
     A native WebSocket live feed (ULTRA) exists at `/ws` under the same base
     URL. Subscribe with one JSON frame whose keys are `topics` and
@@ -163,10 +203,11 @@ info:
     order: use it to page, dedup and resume, and sort by
     `(set, game, number)` to replay in playing order — a tuple that may
     repeat or carry a null `number`, so it orders points without identifying
-    them (see `GET /matches/{matchId}/points`). The signal is
-    config-gated and ships OFF by default; the `subscribed` ack echoes the
-    signals actually active, so `points` present in the ack means point
-    frames will flow and missing means they will not. Frames arrive only for
+    them (see `GET /matches/{matchId}/points`). The signal is included with
+    ULTRA and on for every ULTRA key. `points` in the `subscribed` ack means
+    point frames will flow. If the stream is ever unavailable, the ack leaves
+    `points` out. The ack also leaves out a signal name we do not know, with no
+    error, so check the spelling: the signal is `points`. Frames arrive only for
     matches with `pbp_coverage: "point"` — a `game`-coverage match sends
     none, honestly. Best-effort with NO replay: on reconnect (or to join
     mid-match) catch up via `GET /matches/{matchId}/points?after_seq=` and
@@ -200,6 +241,33 @@ info:
     `GET /matches`, `GET /fixtures` or `GET /history/matches`, and the same value
     works on every route that takes `matchId`.
 
+x-frames:
+  description: >-
+    Every message type the native WebSocket (`/ws`) and the push feed (`GET /ws-token`) send,
+    with the specification version that first documented it. `signal` is the name to put in
+    `signals` on the native feed, or null for a frame every subscription receives. A type you
+    do not handle can be ignored, as "Compatibility within v1" says.
+  frames:
+    - { type: subscribed, since: "1.0", signal: null, schema: null }
+    - { type: score, since: "1.0", signal: null, schema: Score }
+    - { type: ping, since: "1.0", signal: null, schema: null }
+    - { type: break_point, since: "1.1.0", signal: break_point, schema: BreakPoint }
+    - { type: break_point_result, since: "1.1.0", signal: break_point, schema: BreakPointResult }
+    - { type: point, since: "1.4.0", signal: points, schema: PointFrame }
+    - { type: medical_timeout_start, since: "1.11.0", signal: stoppages, schema: Event }
+    - { type: medical_timeout_end, since: "1.11.0", signal: stoppages, schema: Event }
+    - { type: trainer_called, since: "1.11.0", signal: stoppages, schema: Event }
+    - { type: trainer_called_end, since: "1.11.0", signal: stoppages, schema: Event }
+    - { type: toilet_break_start, since: "1.11.0", signal: stoppages, schema: Event }
+    - { type: toilet_break_end, since: "1.11.0", signal: stoppages, schema: Event }
+    - { type: stoppage_start, since: "1.11.0", signal: stoppages, schema: Event }
+    - { type: stoppage_end, since: "1.11.0", signal: stoppages, schema: Event }
+    - { type: pause_start, since: "1.11.0", signal: stoppages, schema: Event }
+    - { type: pause_end, since: "1.11.0", signal: stoppages, schema: Event }
+    - { type: point_update, since: "1.12.0", signal: points, schema: PointUpdate }
+    - { type: error, since: "1.13.17", signal: null, schema: null }
+    - { type: score_withdrawn, since: "1.13.45", signal: null, schema: null }
+    - { type: status, since: "1.13.99", signal: status, schema: null }
 servers:
   - url: https://api.livetennisapi.com/api/public/v1
 security:
@@ -209,6 +277,7 @@ paths:
   /health:
     get:
       summary: Liveness probe (no auth)
+      x-since: "1.0"
       operationId: healthCheck
       x-codeSamples:
         - lang: shell
@@ -342,6 +411,7 @@ paths:
         already carries: filter the slate with them and call
         `/matches/{matchId}/analysis` and `/matches/{matchId}/prices` only for
         the ids that have something, rather than probing per match for a 404.
+      x-since: "1.0"
       operationId: listMatches
       x-codeSamples:
         - lang: shell
@@ -462,7 +532,7 @@ paths:
             (optionally `from`/`to`) and does NOT accept `updated_since`
             (400 `bad_request`). Any other value is a 400 `bad_status`
             carrying the accepted list in `allowed`.
-          schema: { type: string, enum: [live, upcoming, completed, cancelled], default: live }
+          schema: { type: string, enum: [live, upcoming, completed, cancelled], x-vocabulary: open, default: live }
         - $ref: "#/components/parameters/tour"
         - $ref: "#/components/parameters/draw"
         - $ref: "#/components/parameters/player"
@@ -499,6 +569,7 @@ paths:
   /matches/{matchId}:
     get:
       summary: Full match detail (FREE; +market PRO, +analysis ULTRA)
+      x-since: "1.0"
       operationId: getMatch
       x-codeSamples:
         - lang: shell
@@ -672,6 +743,7 @@ paths:
         (13,437 completed matches from the previous 180 days, 157,170 all
         time, measured at the change) while the completed listing served its
         score.
+      x-since: "1.0"
       operationId: getMatchScore
       x-codeSamples:
         - lang: shell
@@ -809,6 +881,7 @@ paths:
   /matches/{matchId}/events:
     get:
       summary: Match events, newest first (PRO)
+      x-since: "1.0"
       operationId: listMatchEvents
       x-codeSamples:
         - lang: shell
@@ -930,6 +1003,7 @@ paths:
   /events:
     get:
       summary: Slate-wide events feed — every match's events in one call, oldest first, cursor by id (PRO)
+      x-since: "1.13.0"
       operationId: listSlateEvents
       x-codeSamples:
         - lang: shell
@@ -1003,6 +1077,7 @@ paths:
         oldest match with a stated winner. In-match stoppages and match outcomes only —
         no off-court injury record exists here. Same PRO capability as /events.
         `GET /players/{playerId}/injuries` serves the identical response.
+      x-since: "1.13.11"
       operationId: listPlayerStoppages
       x-codeSamples:
         - lang: shell
@@ -1083,6 +1158,7 @@ paths:
         /players/{playerId}/stoppages, under the word the request used. The honest name
         is `stoppages`: nothing here is a diagnosis, only what the scorer, umpire or
         result stated.
+      x-since: "1.13.11"
       operationId: listPlayerInjuries
       x-codeSamples:
         - lang: shell
@@ -1169,6 +1245,7 @@ paths:
         the match summarise them and `GET /history/matches?restated_since=` finds them.
         History capability (BASIC and the Historical
         Data plans), like the tape.
+      x-since: "1.9.8"
       operationId: getMatchStatusHistory
       x-codeSamples:
         - lang: shell
@@ -1219,6 +1296,7 @@ paths:
         ULTRA, the tier that receives the frame on the push feed and the native
         WebSocket. An empty `data` is the ordinary answer and means nothing was
         withdrawn on that match. Records are kept 90 days from the withdrawal.
+      x-since: "1.13.50"
       operationId: getMatchWithdrawals
       x-codeSamples:
         - lang: shell
@@ -1278,6 +1356,7 @@ paths:
         instead — so a per-match poll built on the detail route replaces the
         score, analysis and prices calls with one request and never spends a
         call on a 404.
+      x-since: "1.0"
       operationId: getMatchAnalysis
       x-codeSamples:
         - lang: shell
@@ -1449,6 +1528,7 @@ paths:
         separately in `tiebreak_games_excluded`, which counts excluded
         tiebreak entries, not tiebreaks (one per tiebreak point the record
         holds, plus the closing 7-6 entry of the set).
+      x-since: "1.1.0"
       operationId: getMatchStatistics
       x-codeSamples:
         - lang: shell
@@ -1709,6 +1789,7 @@ paths:
         `reconstruction` basis no row carries a clock or a tag, so a
         `changed_since` read of it is an empty page: that sequence is final
         at first read.
+      x-since: "1.4.0"
       operationId: getMatchPoints
       x-codeSamples:
         - lang: shell
@@ -1763,7 +1844,7 @@ paths:
         - name: basis
           in: query
           required: false
-          schema: { type: string, enum: [auto, live], default: auto }
+          schema: { type: string, enum: [auto, live], x-vocabulary: open, default: auto }
           description: >-
             Which base to serve on a COMPLETED match. `auto` (default) is the
             published rule — the stored live stream when it is complete or
@@ -1788,6 +1869,7 @@ paths:
   /players:
     get:
       summary: Search players by name (FREE)
+      x-since: "1.0"
       operationId: searchPlayers
       x-codeSamples:
         - lang: shell
@@ -1957,6 +2039,7 @@ paths:
         a 404 for one says so and points at
         `/history/archive/players?id={playerId}`, which is where that id is
         read. A 404 with no `see` field is simply an id we do not hold.
+      x-since: "1.0"
       operationId: getPlayer
       x-codeSamples:
         - lang: shell
@@ -2124,6 +2207,7 @@ paths:
         each member's player id instead. A merged or retired id answers 410
         like `GET /players/{playerId}`. Cached up to 60 seconds
         (`meta.generated_at`).
+      x-since: "1.13.61"
       operationId: getPlayerStats
       x-codeSamples:
         - lang: shell
@@ -2174,6 +2258,7 @@ paths:
         schema:
           type: string
           enum: [hard, clay, grass, indoor]
+          x-vocabulary: open
         description: hard, clay or grass read the match surface; indoor keeps matches whose venue is stated indoor, on any surface.
       - name: level
         in: query
@@ -2181,6 +2266,7 @@ paths:
         schema:
           type: string
           enum: [atp, wta, challenger, itf, juniors]
+          x-vocabulary: open
         description: The match `tour` vocabulary. A match with no stated tour matches no level.
       - name: last
         in: query
@@ -2234,6 +2320,7 @@ paths:
         `tier_source` (added 2026-09-22) — the level in a closed vocabulary
         (`atp_500`, `challenger_125`, `wta_125`, `itf_w35` … | null); the
         tier is per season, so a match carries its own.
+      x-since: "1.2.0"
       operationId: listTournaments
       x-codeSamples:
         - lang: shell
@@ -2382,6 +2469,7 @@ paths:
             enum:
               [grand_slam, masters_1000, tour_finals, atp_500, atp_250,
               wta_1000, wta_500, wta_250, wta_125, challenger, itf, juniors]
+            x-vocabulary: open
           description: >-
             Filter the catalogue to one level. An unknown value is a 400
             `bad_category` listing the accepted values in `allowed`. Tournaments
@@ -2406,6 +2494,7 @@ paths:
   /tournaments/{tournamentId}:
     get:
       summary: One tournament by its stable id (FREE)
+      x-since: "1.2.0"
       operationId: getTournament
       x-codeSamples:
         - lang: shell
@@ -2543,6 +2632,12 @@ paths:
         publishes none of them: a derivative is refused at the mapping step so
         it can never be served as, or beside, a match-winner price
         (2026-09-22).
+
+
+        Each market carries its `opening` tick. Retention: in-play ticks and the
+        opening tick are kept, and every other tick is deleted after 30 days. The
+        rule for each kind of tick is under `GET /matches/{matchId}/prices`.
+      x-since: "1.0"
       operationId: listMarkets
       x-codeSamples:
         - lang: shell
@@ -2687,10 +2782,12 @@ paths:
         404.
 
 
-        Ticks are kept for 30 days and then deleted: a market older than that
-        answers with an empty `prices` array while staying mapped — retention,
-        not a fault. For paging past 500 ticks use `/matches/{matchId}/prices`
-        with its cursor.
+        Retention: in-play ticks and the opening tick are kept, and every other
+        tick is deleted after 30 days. The rule for each kind of tick is under
+        `GET /matches/{matchId}/prices`. An empty `prices` array is retention, not
+        an error. For paging past 500 ticks use `/matches/{matchId}/prices` with
+        its cursor.
+      x-since: "1.0"
       operationId: getMarketPrices
       x-codeSamples:
         - lang: shell
@@ -2817,19 +2914,28 @@ paths:
       description: >-
         Recent ticks only (no market wrapper). `limit` caps at 500; `minutes` bounds the lookback
         window; `cursor` pages an older match. 404 `no_market` when the match exists but has no
-        mapped market (404 `not_found` for an unknown id). Retention (since 2026-09-15): in-play
-        ticks of a match with a mapped market — from live to completion, plus a five-minute pad —
-        are kept at full resolution and not deleted; pre-match / idle ticks and unmapped markets
-        keep the tiers (every tick for an hour, ~1/minute to 24h, ~1/5 minutes after, deleted after
-        30 days). Ticks stamped before 2026-09-15 were already thinned under those tiers.
+        mapped market (404 `not_found` for an unknown id).
 
 
-        Ticks are kept for 30 days and then deleted, so a match older than
-        that answers an empty `data` while its market stays mapped — that is
-        retention, not a fault. Past 500 ticks, page with the cursor: read a
-        page, and while `meta.has_more` is true pass `meta.next_cursor` back as
-        `?cursor=` for the next (older) page. Pages never overlap or skip a
-        tick (added 2026-09-09).
+        RETENTION, one rule per kind of tick, as the service runs at present. (1) In-play ticks.
+        We keep a mapped market's ticks at full resolution from five minutes before its match went
+        live to five minutes after it completed. They are not thinned and not deleted. This holds
+        for matches live on or after 2026-09-15. (2) In-play ticks before 2026-09-15 are kept, but
+        they had already been thinned to about one tick per five minutes per side. Nothing observed
+        before 2026-08-25 is held. (3) Every other tick: this covers pre-match ticks, ticks after
+        completion and every tick of a match that never went live. We keep every tick for one hour.
+        Up to 24 hours we keep about one per minute per side, and after that about one per five
+        minutes per side. These ticks are deleted after 30 days. (4) The opening tick, the first
+        tick we stored for a mapped market, is never deleted by age. This holds for markets first
+        seen after 02:00 UTC on 2026-08-25. So a match older than 30 days still returns its in-play
+        ticks and its opening tick. A match played before 2026-08-25 returns an empty `data` list.
+        An empty list is retention, not an error.
+
+
+        Past 500 ticks, page with the cursor: read a page, and while `meta.has_more` is true pass
+        `meta.next_cursor` back as `?cursor=` for the next (older) page. Pages never overlap or
+        skip a tick (added 2026-09-09).
+      x-since: "1.1.0"
       operationId: listMatchPrices
       x-codeSamples:
         - lang: shell
@@ -2963,6 +3069,7 @@ paths:
   /history/matches/{matchId}/prices:
     get:
       summary: Per-point price history — the match-winner quote in force at every played point (PRO)
+      x-since: "1.13.6"
       operationId: listHistoryMatchPrices
       x-codeSamples:
         - lang: shell
@@ -2974,8 +3081,12 @@ paths:
         One row per played point of a match with a mapped market, ascending by `seq` (added
         2026-09-15). Each row carries the score state the BASIC tape publishes and, per neutral side
         ("1" = players.p1's outcome, "2" = p2's), the newest quote observed at or before the point's
-        capture time — or, when none precedes it, the first quote after it within five minutes
-        (negative lag). A side with no usable quote is null, never invented. `resolution` is an
+        capture time. When none precedes it, the side takes the first quote after it within five
+        minutes.
+        `lag_seconds` carries no sign, so a row does not say which sides used a later quote.
+        Measured on 27 Dec 2026 over the 7,142,958 sides stored since 2026-09-15, 0.71% did. On
+        UTR matches 6.9% did. Do not treat a row's price as known before the point. A side with
+        no usable quote is null, never invented. `resolution` is an
         honest label of the join: tick (|lag| <= 15 s), minute (<= 90 s), coarse (older); matches
         played from 2026-09-15 align against the full-resolution in-play tape, earlier ones against
         the thinned tape and read minute/coarse. The ULTRA-only per-point fields (server, winner,
@@ -3029,6 +3140,7 @@ paths:
                         enum:
                         - points
                         - none
+                        x-vocabulary: open
                         description: points = the match has a per-point stream to align to; none = it has
                           none (a reconstruction-only tape carries no point clock and no quote is
                           fabricated — data is empty, not an error).
@@ -3078,6 +3190,7 @@ paths:
         2026-09-22) keeps only the matches whose published result was
         corrected after an instant — the poll to run after each settlement
         pass.
+      x-since: "1.0"
       operationId: listCompletedMatches
       x-codeSamples:
         - lang: shell
@@ -3200,7 +3313,7 @@ paths:
         - name: points_complete
           in: query
           required: false
-          schema: { type: string, enum: ["true", "false"] }
+          schema: { type: string, enum: ["true", "false"], x-vocabulary: open }
           description: >-
             Keep only matches whose measured point-completeness ledger verdict
             is this value — best-basis (the served tape OR an on-disk
@@ -3269,6 +3382,7 @@ paths:
         2026-08-18 the headline spread it exposes: 51.1% of ITF singles
         matches are point-complete on the best basis against 3.5% of ITF
         doubles — do not extrapolate a completeness rate across a tour group.
+      x-since: "1.6.0"
       operationId: getHistoryCoverage
       x-codeSamples:
         - lang: shell
@@ -3339,6 +3453,7 @@ paths:
         LIST endpoint is completed-only; get live ids from
         `/matches?status=live`. `/matches/{matchId}/score` is one state; this
         is the sequence of states.
+      x-since: "1.0"
       operationId: getMatchTape
       x-codeSamples:
         - lang: shell
@@ -3442,7 +3557,7 @@ paths:
         - name: sequence
           in: query
           required: false
-          schema: { type: string, enum: [raw, clean], default: raw }
+          schema: { type: string, enum: [raw, clean], x-vocabulary: open, default: raw }
           description: >-
             `raw` (default) is every row we committed, in commit order —
             deliberately non-monotonic, since independent sources race and a
@@ -3464,7 +3579,7 @@ paths:
         - name: points
           in: query
           required: false
-          schema: { type: string, enum: [default, complete], default: default }
+          schema: { type: string, enum: [default, complete], x-vocabulary: open, default: default }
           description: >-
             `default` serves observed rows first — what our own pipeline
             committed, a SAMPLED record of the match. `complete` is the
@@ -3509,6 +3624,7 @@ paths:
         Nothing here is inferred at read time. The register is part of a
         release, so a record appears only when we have decided what it says,
         and it does not change between releases.
+      x-since: "1.13.45"
       operationId: listHistoryIncidents
       x-codeSamples:
         - lang: shell
@@ -3553,6 +3669,7 @@ paths:
         that field uses. A match whose derivation would be a guess is left
         out, and the incident's `matches.note` says which those are, so this
         export is exact rather than complete.
+      x-since: "1.13.45"
       operationId: listIncidentMatches
       x-codeSamples:
         - lang: shell
@@ -3571,6 +3688,7 @@ paths:
           schema:
             type: string
             enum: [jsonl, csv]
+            x-vocabulary: open
             default: jsonl
       responses:
         "200":
@@ -3615,6 +3733,7 @@ paths:
         archive ends where our own point-by-point coverage begins (2023-01),
         so no match is ever served from two datasets. `event_date` is the
         TOURNAMENT START date, the only date records of this era carry.
+      x-since: "1.2.0"
       operationId: listArchiveMatches
       x-codeSamples:
         - lang: shell
@@ -3724,7 +3843,7 @@ paths:
       parameters:
         - name: tour
           in: query
-          schema: { type: string, enum: [atp, wta] }
+          schema: { type: string, enum: [atp, wta], x-vocabulary: open }
           description: The archive covers the ATP and WTA corpora only.
         - name: name
           in: query
@@ -3749,6 +3868,7 @@ paths:
           schema:
             type: string
             enum: [F, SF, QF, R16, R32, R64, R128, RR, BR, Q1, Q2, Q3, Q4, ER]
+            x-vocabulary: open
           description: The archive's controlled round vocabulary.
         - name: level
           in: query
@@ -3785,6 +3905,7 @@ paths:
         reconstructed point-by-point tape at
         `/history/archive/matches/{archiveId}/tape`; the RESULT stays on BASIC
         either way.
+      x-since: "1.2.0"
       operationId: getArchiveMatch
       x-codeSamples:
         - lang: shell
@@ -3987,6 +4108,7 @@ paths:
         The per-year BULK files (`?kind=archive_tape`) are a separate gate:
         core ULTRA, or a History Pro/Business subscription, or an active
         one-off package window.
+      x-since: "1.8.0"
       operationId: getArchiveTape
       x-codeSamples:
         - lang: shell
@@ -4034,6 +4156,7 @@ paths:
         computed offline from the corpus's own weekly ranking tables. Null
         fields are the era's silence, never guessed. Requires BASIC, or any
         Historical Data API plan.
+      x-since: "1.2.0"
       operationId: listArchivePlayers
       x-codeSamples:
         - lang: shell
@@ -4173,7 +4296,7 @@ paths:
             wildcards.
         - name: tour
           in: query
-          schema: { type: string, enum: [atp, wta] }
+          schema: { type: string, enum: [atp, wta], x-vocabulary: open }
         - $ref: "#/components/parameters/limit"
         - $ref: "#/components/parameters/offset"
       responses:
@@ -4208,6 +4331,7 @@ paths:
         person even where a longer name contains it (same rule as `/h2h`); an
         unknown name is a 404. Requires BASIC, or any Historical Data API
         plan.
+      x-since: "1.2.0"
       operationId: getArchiveCareer
       x-codeSamples:
         - lang: shell
@@ -4356,6 +4480,7 @@ paths:
         aggregates over the pairing: `archive_serve` (serve-side, from 1991)
         and `current` (2023+, adding return and break-point conversion, aces
         and winners), each with `meetings_with_stats`.
+      x-since: "1.2.0"
       operationId: getHeadToHead
       x-codeSamples:
         - lang: shell
@@ -4493,6 +4618,7 @@ paths:
         Requires PRO on the live API, or the Historical Data API Pro plan and
         up, or a one-off package access pass. A key that can read the tape but
         is not package-entitled receives `403 upgrade_required`.
+      x-since: "1.0"
       operationId: listHistoryPackages
       x-codeSamples:
         - lang: shell
@@ -4595,7 +4721,7 @@ paths:
         - name: kind
           in: query
           required: false
-          schema: { type: string, enum: [tape, rankings, rally, archive, elo, archive_tape], default: tape }
+          schema: { type: string, enum: [tape, rankings, rally, archive, elo, archive_tape], x-vocabulary: open, default: tape }
           description: >-
             Package family. `tape` (default) = monthly point-by-point match
             tapes; `rankings` = as-of ranking records (ULTRA); `rally` = the
@@ -4652,6 +4778,7 @@ paths:
         sha256). With `format=jsonl` or `format=csv` streams that file as an
         attachment. Same entitlement as `/history/packages`. 404 when the
         month has not been built yet — list available months first.
+      x-since: "1.0"
       operationId: getHistoryPackage
       x-codeSamples:
         - lang: shell
@@ -4762,7 +4889,7 @@ paths:
         - name: kind
           in: query
           required: false
-          schema: { type: string, enum: [tape, rankings, rally, archive, elo, archive_tape], default: tape }
+          schema: { type: string, enum: [tape, rankings, rally, archive, elo, archive_tape], x-vocabulary: open, default: tape }
           description: >-
             Package family; `rankings`, `rally`, `elo` and `archive_tape` require ULTRA, a History
             Pro/Business subscription, or an active one-off package window (changed 2026-08-19).
@@ -4870,7 +4997,7 @@ paths:
             checksum of its JSONL file moved with the rebuild. A month that is
             corrected again later is rebuilt under a new label, and this file
             stays as it is.
-          schema: { type: string, enum: [jsonl, csv, corrections] }
+          schema: { type: string, enum: [jsonl, csv, corrections], x-vocabulary: open }
         - name: label
           in: query
           schema: { type: string, pattern: "^[a-z0-9-]{1,80}$" }
@@ -4920,6 +5047,7 @@ paths:
         match states one; null is never turned into false without a source. A
         fixture with no `match_id` is served as stored. Before this, `/fixtures`
         and `/matches` could disagree on the same match for up to six hours.
+      x-since: "1.0"
       operationId: listFixtures
       x-codeSamples:
         - lang: shell
@@ -5038,6 +5166,7 @@ paths:
           schema:
             type: string
             enum: [scheduled, live, finished, cancelled, postponed]
+            x-vocabulary: closed
           description: >-
             Filter on the published fixture status (the closed enum on each
             row). An unknown value is a 400 carrying the allowed list. To
@@ -5082,6 +5211,7 @@ paths:
         (current to the second) and a 30-day history. The per-minute window is
         on the X-RateLimit-* headers of every response, not here. Calls to this
         endpoint are quota-exempt — checking your usage never consumes it.
+      x-since: "1.1.0"
       operationId: getUsage
       x-codeSamples:
         - lang: shell
@@ -5278,6 +5408,7 @@ paths:
         can obtain right now and `meta.coverage.live_ladder` says what the
         rows are; both appear only when `elo_live` was requested. Never
         implicit, like `elo`.
+      x-since: "1.1.0"
       operationId: listRankings
       x-codeSamples:
         - lang: shell
@@ -5408,7 +5539,7 @@ paths:
         - name: tour
           in: query
           required: false
-          schema: { type: string, enum: [atp, wta] }
+          schema: { type: string, enum: [atp, wta], x-vocabulary: open }
           description: >-
             REQUIRED for an `elo` listing and for `archive_player`. The ATP
             and WTA Elo walks are disjoint universes whose players never
@@ -5424,7 +5555,7 @@ paths:
           required: false
           schema:
             type: array
-            items: { type: string, enum: [overall, hard, clay, grass] }
+            items: { type: string, enum: [overall, hard, clay, grass], x-vocabulary: open }
           explode: true
           description: >-
             `system=elo` only. Listing mode takes exactly one (default
@@ -5472,6 +5603,7 @@ paths:
             items:
               type: string
               enum: [atp, wta, itf_jt, itf_mt, itf_wt, utr, elo, elo_live, atp_doubles, wta_doubles]
+              x-vocabulary: open
           explode: true
           description: >-
             Restrict to one or more systems. Omit for all of the official
@@ -5516,6 +5648,7 @@ paths:
         it. Ask this endpoint for the authoritative coverage list rather than
         assuming a match is charted: charting is human work, so coverage is
         deep, not universal.
+      x-since: "1.2.0"
       operationId: listRallyMatches
       x-codeSamples:
         - lang: shell
@@ -5641,7 +5774,7 @@ paths:
         - name: gender
           in: query
           required: false
-          schema: { type: string, enum: [M, W] }
+          schema: { type: string, enum: [M, W], x-vocabulary: open }
         - $ref: "#/components/parameters/limit"
         - $ref: "#/components/parameters/offset"
       responses:
@@ -5666,6 +5799,7 @@ paths:
       description: >-
         One charted match with its points, in play order. Paged with
         `limit`/`offset`; `meta.total` is the match's full point count.
+      x-since: "1.2.0"
       operationId: getRallyMatch
       x-codeSamples:
         - lang: shell
@@ -5798,6 +5932,7 @@ paths:
         match but nobody charted it — deliberately distinct from "no such
         match", because most of our matches are not charted and a consumer
         walking the archive must tell them apart.
+      x-since: "1.2.0"
       operationId: getMatchRally
       x-codeSamples:
         - lang: shell
@@ -5937,6 +6072,7 @@ paths:
         the sample. COVERAGE IS CURATED — 11,803 charted matches across both
         tours back to the 1960s, concentrated on the majors, NOT full-slate
         coverage.
+      x-since: "1.3.0"
       operationId: getChartingPlayer
       x-codeSamples:
         - lang: shell
@@ -6044,7 +6180,7 @@ paths:
         - name: gender
           in: query
           required: false
-          schema: { type: string, enum: [men, women] }
+          schema: { type: string, enum: [men, women], x-vocabulary: open }
           description: Disambiguates a fragment that matches one charted person per tour side.
       responses:
         "200":
@@ -6073,6 +6209,7 @@ paths:
         players, with the per-set split (row/set 1, 2, Total) exactly as
         charted. `chartingMatchId` is this product's own id space (1960–2026,
         mostly matches with no counterpart in the live table).
+      x-since: "1.3.0"
       operationId: getChartingMatch
       x-codeSamples:
         - lang: shell
@@ -6240,6 +6377,7 @@ paths:
         25 consecutive failures the webhook is disabled
         automatically (`enabled:false`, `last_error` set — visible in
         `GET /webhooks`); delete and re-register to resume.
+      x-since: "1.1.0"
       operationId: createWebhook
       x-codeSamples:
         - lang: shell
@@ -6334,7 +6472,7 @@ paths:
                   description: HTTPS only, publicly routable
                 events:
                   type: array
-                  items: { type: string, enum: [score, break_point, point, status] }
+                  items: { type: string, enum: [score, break_point, point, status], x-vocabulary: open }
                   default: [score]
                   description: >-
                     `score` = every accepted live-score commit; `break_point`
@@ -6361,6 +6499,7 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
     get:
       summary: List your webhooks (ULTRA, direct keys only; never includes the secret)
+      x-since: "1.1.0"
       operationId: listWebhooks
       x-codeSamples:
         - lang: shell
@@ -6461,6 +6600,7 @@ paths:
   /webhooks/{webhookId}:
     delete:
       summary: Remove one of your webhooks (ULTRA, direct keys only)
+      x-since: "1.1.0"
       operationId: deleteWebhook
       x-codeSamples:
         - lang: shell
@@ -6593,6 +6733,7 @@ paths:
 
         The key may be sent as `Authorization: Bearer <key>`, as `X-API-Key`,
         or as `?token=<key>` for tools that cannot set a header.
+      x-since: "1.13.54"
       operationId: getBroadcastMatch
       x-codeSamples:
         - lang: shell
@@ -6627,6 +6768,7 @@ paths:
         Same 1 Hz contract, same `ETag` and `Cache-Control`, same display-form
         fields, same every-key-present rule. An empty `data` means nothing is
         live right now and is the ordinary overnight answer, not a fault.
+      x-since: "1.13.54"
       operationId: getBroadcastLive
       x-codeSamples:
         - lang: shell
@@ -6638,7 +6780,7 @@ paths:
         - name: tour
           in: query
           description: Restrict to one tour, same vocabulary as `?tour=` elsewhere.
-          schema: { type: string, enum: [atp, wta, challenger, itf, juniors] }
+          schema: { type: string, enum: [atp, wta, challenger, itf, juniors], x-vocabulary: open }
       responses:
         "200":
           description: Every live match as a broadcast object
@@ -6693,20 +6835,18 @@ paths:
         REST. Each reconnect is served straight away.
 
 
-        The `channels` object lists only channels that will actually deliver
-        for your key right now (a channel name in this response is a
-        promise). Where enabled server-side, additional channel families
-        appear: `point:match:{match_id}` / `point:slate` (per-point events),
-        listed — as `point_match` / `point_slate` in the vocabulary — only
-        for keys whose plan carries the point surface, and
-        `signal:match:{match_id}` / `signal:slate` (derived `break_point`,
-        `break_point_result` and `divergence` events, and since 2026-09-12 the
-        stoppage family: `medical_timeout_start/end`, `trainer_called/_end`,
-        `toilet_break_start/end`, `stoppage_start/end`, `pause_start/end`), and
-        `status:match:{match_id}` / `status:slate`, listed as `status_match` /
-        `status_slate`: the same `status` frame the native `/ws` sends for
-        `signals:["status"]`. A family absent from
-        the response will not deliver for your key right now.
+        The `channels` object lists only channels that will actually deliver for your key now. A
+        channel name in this response is a promise. ULTRA keys get the point channels,
+        `point:match:{match_id}` and `point:slate` (per-point events), listed as `point_match` and
+        `point_slate`. Two more families appear while they are on server-side. The first is
+        `signal:match:{match_id}` and `signal:slate`, for the derived `break_point` and
+        `break_point_result` events. Since 2026-09-12 it also carries the stoppage family:
+        `medical_timeout_start/end`, `trainer_called/_end`, `toilet_break_start/end`,
+        `stoppage_start/end`, `pause_start/end`. `divergence` is not available at present, so no
+        `divergence` frame flows on these channels. The second is `status:match:{match_id}` and
+        `status:slate`, listed as `status_match` and `status_slate`, the same `status` frame the
+        native `/ws` sends for `signals:["status"]`. A family absent from the response will not
+        deliver for your key now.
         Deliberately separate channels: a `slate:all` subscriber asked
         for score states and never starts receiving events unasked. Point
         and signal frames are events, not states — a missed point does NOT
@@ -6752,6 +6892,7 @@ paths:
         score read is the same judgement on demand, but it is recomputed over
         the newest state, so it stops answering for N as soon as the next
         state is accepted. The record does not.
+      x-since: "1.3.0"
       operationId: createWsToken
       x-codeSamples:
         - lang: shell
@@ -6853,7 +6994,7 @@ paths:
       parameters:
         - name: model_fields
           in: query
-          schema: { type: string, enum: ["on", "off"], default: "on" }
+          schema: { type: string, enum: ["on", "off"], x-vocabulary: open, default: "on" }
           description: >-
             `off` turns the model fields off for this key on the push feed: the
             response names the score-only channels (one `model: "off"` frame per
@@ -6887,15 +7028,14 @@ paths:
                         type: string
                         description: >-
                           Per-match point events (`point:match:{match_id}`).
-                          Present only when the point feed is enabled
-                          server-side and the key's plan carries the point
-                          surface.
+                          Present for every ULTRA key. Absent only while the
+                          point feed is unavailable.
                       point_slate:
                         type: string
                         description: >-
-                          Every point frame (`point:slate`). Present only
-                          when the point feed is enabled server-side and the
-                          key's plan carries the point surface.
+                          Every point frame (`point:slate`). Present for
+                          every ULTRA key. Absent only while the point feed is
+                          unavailable.
                       signal_match:
                         type: string
                         description: >-
@@ -6919,6 +7059,7 @@ paths:
                   model_fields:
                     type: string
                     enum: ["on", "off"]
+                    x-vocabulary: open
                     description: >-
                       Echo of the `model_fields` switch this token was minted
                       with (since 2026-10-23). `off` means `channels` names the
@@ -6994,12 +7135,14 @@ components:
       schema:
         type: string
         enum: [atp, wta, challenger, itf, juniors]
+        x-vocabulary: open
     draw:
       name: draw
       in: query
       schema:
         type: string
         enum: [singles, doubles]
+        x-vocabulary: open
       description: >-
         Draw filter (added 2026-08-18) — the axis the tour filter deliberately
         collapses; the two compose (`?tour=itf&draw=doubles` is the ITF doubles
@@ -7150,9 +7293,13 @@ components:
         `has_analysis` flag each row carries (filter added 2026-09-14, documented here 2026-09-20).
         Omit for both. Anything other than true/false is a 400 `bad_has_analysis`, never a silently
         ignored filter. These are the matches `/matches/{matchId}/analysis` can serve; every other
-        id answers 404 `no_analysis`. The misses are structural rather than transient — analysis is
-        produced only for a match carrying a mapped market — so a caller polling the unanalysed half
-        is asking a question whose answer can never become yes. Filter the slate with this instead.
+        id answers 404 `no_analysis`. The misses are structural. In-play
+        analysis, the thesis and the in-play profile, is produced only for a match carrying a
+        mapped market. Since 2026-09-24 the pregame legs also write profiles for upcoming ATP, WTA
+        and men's Challenger singles, mapped or not. Outside that scope a caller polling an
+        unanalysed match is asking a question whose answer can never become yes. Filter the slate
+        with this instead. The in-play model number `win_probability_p1_model` on the score object
+        needs no market and is not counted here.
 
     hasMarket:
       name: has_market
@@ -7196,7 +7343,7 @@ components:
       name: gender
       in: query
       required: false
-      schema: { type: string, enum: [men, women] }
+      schema: { type: string, enum: [men, women], x-vocabulary: open }
       description: >-
         Return only men's or only women's matches, matching the `gender` field each row carries
         (added 2026-09-09, documented here 2026-10-02). Omit for both. Anything other than
@@ -7284,7 +7431,7 @@ components:
         spaces. They are absent for an id we simply do not hold. The person is
         never named here: the archive is History-gated and this route is not.
       properties:
-        error: { type: string, enum: [not_found] }
+        error: { type: string, enum: [not_found], x-vocabulary: open }
         detail:
           type: string
           description: Present only when the id is a corpus person id.
@@ -7387,6 +7534,7 @@ components:
         free_history_taste:
           type: string
           enum: [used]
+          x-vocabulary: open
           description: >-
             On upgrade_required from a history endpoint only - present when a
             direct FREE key has spent its 20 free history calls this calendar
@@ -7466,6 +7614,7 @@ components:
           - 1
           - 2
           - null
+          x-vocabulary: closed
         is_tiebreak:
           type: boolean
           description: >-
@@ -7763,6 +7912,7 @@ components:
               - withdrawn
               - deferred
               - withheld
+              x-vocabulary: open
             superseded_sequence:
               type:
               - integer
@@ -7790,6 +7940,7 @@ components:
         origin:
           type: string
           enum: [observed, reconstructed]
+          x-vocabulary: open
           description: >-
             Since 2026-09-23 on live score reads (on history-tape rows since
             2026-09-20). `observed` — a state our own pipeline committed while
@@ -7819,8 +7970,8 @@ components:
         deciding_set:
           type: [object, "null"]
           properties:
-            rule: { type: string, enum: [match_tiebreak, full_set] }
-            basis: { type: [string, "null"], enum: [confirmed, inferred, default, null] }
+            rule: { type: string, enum: [match_tiebreak, full_set], x-vocabulary: open }
+            basis: { type: [string, "null"], enum: [confirmed, inferred, default, null], x-vocabulary: open }
           description: >-
             Since 2026-09-24. The deciding-set format the probability model
             priced THIS state under, recorded from the solve itself and read
@@ -8190,6 +8341,7 @@ components:
         outcome:
           type: string
           enum: [completed, retired, walkover, default]
+          x-vocabulary: open
         score:
           type: [object, 'null']
           description: >-
@@ -8305,6 +8457,7 @@ components:
           - stoppage
           - retirement
           - walkover
+          x-vocabulary: open
         at:
           type: string
           format: date-time
@@ -8368,6 +8521,7 @@ components:
           enum:
           - player
           - match
+          x-vocabulary: open
           description: >-
             `player` — the source named this player's side (or the result names them as the
             non-winner); `match` — the source stated the stoppage for the match without a side,
@@ -8452,6 +8606,7 @@ components:
         tour:
           type: [string, "null"]
           enum: [atp, wta, null]
+          x-vocabulary: open
           description: >-
             The circuit the player is filed under: atp | wta | null (normalised
             2026-09-24 — the capitalised and level values no longer appear). Not
@@ -8481,6 +8636,7 @@ components:
         ranking_status:
           type: [string, "null"]
           enum: [ranked, unranked, unverified, null]
+          x-vocabulary: open
           description: >-
             What the last reconcile against the published ATP/WTA singles tables
             found (added 2026-09-23). `ranked` = on the table (`ranking` is that
@@ -8492,7 +8648,7 @@ components:
           type: [string, "null"]
           format: date-time
           description: When that reconcile ran, UTC (added 2026-09-23).
-        ranking_movement: { type: [string, "null"], enum: [up, down, same, null] }
+        ranking_movement: { type: [string, "null"], enum: [up, down, same, null], x-vocabulary: open }
         itf_ranking:
           type: [object, "null"]
           description: >-
@@ -8510,13 +8666,13 @@ components:
             published row exists, and on doubles teams. The weekly history of
             these ranks stays at `/rankings?system=itf_*` (ULTRA).
           properties:
-            system: { type: string, enum: [itf_mt, itf_wt, itf_jt] }
+            system: { type: string, enum: [itf_mt, itf_wt, itf_jt], x-vocabulary: open }
             rank: { type: integer }
             points: { type: [number, "null"] }
             rank_date: { type: string, format: date }
           required: [system, rank, points, rank_date]
-        hand: { type: [string, "null"], enum: [R, L, null] }
-        backhand: { type: [integer, "null"], enum: [1, 2, null] }
+        hand: { type: [string, "null"], enum: [R, L, null], x-vocabulary: open }
+        backhand: { type: [integer, "null"], enum: [1, 2, null], x-vocabulary: open }
         birthday: { type: [string, "null"], format: date }
         height_cm:
           type: [integer, "null"]
@@ -8631,6 +8787,7 @@ components:
         tour:
           type: [string, "null"]
           enum: [atp, wta, challenger, itf, juniors, null]
+          x-vocabulary: open
           description: >-
             The tour, in the SAME vocabulary the `tour` query filter accepts —
             both are derived from one registry, so a match selected by
@@ -8695,6 +8852,7 @@ components:
             - utr
             - exhibition
             - null
+          x-vocabulary: closed
           description: >-
             The level the tournament was played at IN THIS MATCH'S SEASON
             (added 2026-09-22) — the official category as the tour publishes
@@ -8730,6 +8888,7 @@ components:
         tier_source:
           type: [string, "null"]
           enum: [calendar, name, wikipedia, resolver, null]
+          x-vocabulary: open
           description: >-
             How `tier` was established (added 2026-09-22): `calendar` = the
             official per-season tour calendar named the level (ATP tour and
@@ -8745,6 +8904,7 @@ components:
         surface:
           type: [string, "null"]
           enum: [hard, clay, grass, null]
+          x-vocabulary: open
           description: >-
             Court surface. Null where no source states one, never inferred from
             a tournament's usual surface in other seasons. TEAM COMPETITIONS
@@ -8769,7 +8929,7 @@ components:
             ITF World Tennis Tour matches only, and it follows the match when it
             moves court. Null for every other match, because no source we use
             publishes it. Never inferred.
-        format: { type: [string, "null"], enum: [BO3, BO5, null] }
+        format: { type: [string, "null"], enum: [BO3, BO5, null], x-vocabulary: closed }
         round:
           type: [string, "null"]
           description: >-
@@ -8787,6 +8947,7 @@ components:
         round_code:
           type: [string, "null"]
           enum: [F, SF, QF, R16, R32, R64, R128, RR, BR, Q, Q1, Q2, Q3, Q4, ER, null]
+          x-vocabulary: open
           description: >-
             The round in the archive's controlled vocabulary, normalized from
             the free-text label above (`Q` = qualifying round the label does
@@ -8866,6 +9027,7 @@ components:
         status:
           type: string
           enum: [upcoming, live, completed, cancelled]
+          x-vocabulary: open
           description: >-
             The settled lifecycle. `completed` is asserted only for a match
             we observed being played or whose match-winner market settled
@@ -8882,6 +9044,7 @@ components:
         event_status:
           type: [string, "null"]
           enum: [Finished, Retired, Cancelled, Walk Over, Postponed, Interrupted, Unresolved, Defaulted, Awarded, null]
+          x-vocabulary: open
           description: >-
             The stated designator for the match state, published
             verbatim. Every value served, with its count over all matches on
@@ -8938,6 +9101,7 @@ components:
         draw:
           type: [string, "null"]
           enum: [singles, doubles, null]
+          x-vocabulary: open
           description: >-
             The honest THREE-VALUED draw (added 2026-08-18) — same vocabulary
             as the `?draw=` filter, decided by the same shared definition, so
@@ -8953,6 +9117,7 @@ components:
         gender:
           type: [string, "null"]
           enum: [men, women, null]
+          x-vocabulary: open
           description: >-
             men | women | null (added 2026-09-09) - the sex of the event, from
             the same registry as tour and the same vocabulary as the ?gender=
@@ -9022,6 +9187,7 @@ components:
         winner:
           type: integer
           enum: [1, 2]
+          x-vocabulary: closed
           description: >-
             Who won. Present on completed matches and on a cancelled walkover
             that named its winner; the key is ABSENT (never null) when nothing
@@ -9035,6 +9201,7 @@ components:
         winner_basis:
           type: string
           enum: [settlement]
+          x-vocabulary: open
           description: >-
             Added 2026-12-24. Present only when it applies. The key is ABSENT
             otherwise (never null). `settlement` means the `winner` beside it
@@ -9051,8 +9218,9 @@ components:
         outcome:
           type: [string, "null"]
           enum: [completed, retired, walkover, default, abandoned, unresolved, null]
+          x-vocabulary: open
           description: >-
-            The settlement outcome (added 2026-08-18), one closed vocabulary
+            The settlement outcome (added 2026-08-18), one vocabulary
             derived from `status` + `event_status` so the two can never
             disagree: `completed` = ran its full course; `retired` = a player
             retired in play; `walkover` = conceded before a ball was struck;
@@ -9067,8 +9235,9 @@ components:
             observed, and how the match ended is still not stated. NULL while the
             match is upcoming/live and on a cancelled fixture that never
             produced a result — null is not `completed`. Branch settlement on
-            this field, never on `event_status` spellings. New values may be
-            added within v1; handle unknowns gracefully.
+            this field, never on `event_status` spellings. It is an open
+            vocabulary, so new values may be added within v1. Treat an unknown
+            value as "other".
         withdrew:
           type: [integer, "null"]
           description: >-
@@ -9118,10 +9287,10 @@ components:
         thesis:
           type: [object, "null"]
           properties:
-            pick_side: { type: integer, enum: [1, 2] }
+            pick_side: { type: integer, enum: [1, 2], x-vocabulary: closed }
             confidence: { type: [number, "null"] }
             win_probability_pick: { type: [number, "null"] }
-            state: { type: [string, "null"], enum: [valid, confirmed, weakened, broken, null] }
+            state: { type: [string, "null"], enum: [valid, confirmed, weakened, broken, null], x-vocabulary: open }
             reasoning: { type: [string, "null"] }
             notes:
               type: object
@@ -9136,10 +9305,11 @@ components:
           properties:
             win_probability_p1: { type: [number, "null"] }
             expected_closeness: { type: [number, "null"] }
-            volatility_rating: { type: [string, "null"], enum: [low, med, high, null] }
+            volatility_rating: { type: [string, "null"], enum: [low, med, high, null], x-vocabulary: open }
             stage:
               type: [string, "null"]
               enum: [pregame, live, null]
+              x-vocabulary: open
               description: >-
                 Did this forecast already see the match? null = UNKNOWN, never
                 pregame.
@@ -9165,6 +9335,7 @@ components:
                 capture:
                   type: string
                   enum: [writer, recovered]
+                  x-vocabulary: open
                   description: >-
                     writer = stamped as the forecast was produced, from the
                     score row itself (carries live_score_id and stats).
@@ -9207,12 +9378,13 @@ components:
                 elo_source:
                   type: [string, "null"]
                   enum: [internal_ladder, public_rating, results_archive, null]
+                  x-vocabulary: open
                   description: >-
                     Which rating system supplied the pair — our own live rating
                     ladder (the one the in-play model is fitted on), a public
                     rating source, or a rating computed from the results
                     archive. Never mixed across systems.
-                elo_scope: { type: [string, "null"], enum: [overall, surface, null] }
+                elo_scope: { type: [string, "null"], enum: [overall, surface, null], x-vocabulary: open }
                 h2h_win_probability_p1:
                   type: [number, "null"]
                   description: >-
@@ -9245,7 +9417,7 @@ components:
       properties:
         id: { type: integer }
         question: { type: [string, "null"] }
-        status: { type: [string, "null"], enum: [active, resolved, closed, null] }
+        status: { type: [string, "null"], enum: [active, resolved, closed, null], x-vocabulary: open }
         volume: { type: [number, "null"] }
         liquidity: { type: [number, "null"] }
         end_date: { type: [string, "null"], format: date-time }
@@ -9275,6 +9447,7 @@ components:
             side:
               type: [integer, "null"]
               enum: [1, 2, null]
+              x-vocabulary: closed
               description: >-
                 1 = players.p1's outcome, 2 = players.p2's (same rule as
                 Price.side).
@@ -9414,9 +9587,9 @@ components:
           type:
           - integer
           - 'null'
-          description: Seconds between the quote and the point, the larger of the two sides (a
-            negative side lag means the first quote after the point was used); null when no side
-            aligned.
+          description: Seconds between the quote and the point, the larger of the two sides. It
+            carries no sign, so a quote observed up to five minutes after the point reads like one
+            observed before it. Null when neither side has a usable quote.
         resolution:
           type:
           - string
@@ -9426,6 +9599,7 @@ components:
           - minute
           - coarse
           - null
+          x-vocabulary: open
           description: tick |lag| <= 15 s, minute <= 90 s, coarse beyond — the coarser of the two
             sides; null when no side aligned. An honest label, never upgraded.
     SlateEvent:
@@ -9472,6 +9646,7 @@ components:
                  stoppage_start, stoppage_end,
                  pause_start, pause_end, medical_timeout_start, medical_timeout_end,
                  trainer_called, trainer_called_end, toilet_break_start, toilet_break_end]
+          x-vocabulary: open
           description: >-
             The stoppage family (added 2026-09-12). `medical_timeout_start/end`,
             `trainer_called/_end` and `toilet_break_start/end` are stated by the
@@ -9495,7 +9670,7 @@ components:
             only a bare suspension flag reached us). `pause_start/end` is an
             interruption of play measured from our own point clocks
             (`basis: inferred`), never labelled medical.
-        player: { type: [integer, "null"], enum: [1, 2, null] }
+        player: { type: [integer, "null"], enum: [1, 2, null], x-vocabulary: closed }
         player_id:
           type: [integer, "null"]
           description: >-
@@ -9529,6 +9704,7 @@ components:
         basis:
           type: [string, "null"]
           enum: [observed, inferred, restatement, null]
+          x-vocabulary: open
           description: >-
             Stoppage family — observed (a source stated it) or inferred
             (measured from our clocks). A corrected `match_won` row carries
@@ -9543,6 +9719,7 @@ components:
         position:
           type: [string, "null"]
           enum: [point, changeover, setbreak, null]
+          x-vocabulary: open
           description: >-
             pause rows only — where the last point left the match, which sets the
             silence threshold.
@@ -9651,6 +9828,7 @@ components:
           - withdrawn
           - deferred
           - withheld
+          x-vocabulary: open
           description: The frame's `kind`. Only `withdrawn` means discard and resume.
         reason:
           type: string
@@ -9710,6 +9888,7 @@ components:
         basis:
           type: string
           enum: [observed, backfill, restatement]
+          x-vocabulary: open
           description: >-
             How the row was made. observed = written at the instant of the change (from
             2026-09-11T22:45:48Z);
@@ -9770,6 +9949,7 @@ components:
         round_code:
           type: [string, "null"]
           enum: [F, SF, QF, R16, R32, R64, R128, RR, BR, Q, Q1, Q2, Q3, Q4, ER, null]
+          x-vocabulary: open
           description: >-
             Normalized round — same vocabulary as `Match.round_code`. Null
             when the label is unrecognised, never guessed.
@@ -9779,6 +9959,7 @@ components:
         status:
           type: [string, "null"]
           enum: [scheduled, live, finished, cancelled, postponed, null]
+          x-vocabulary: closed
           description: >-
             A closed set. On a fixture bound to a match it is the match's
             status in this vocabulary (2026-10-29); a vendor-stated
@@ -9789,6 +9970,7 @@ components:
         reason:
           type: [string, "null"]
           enum: [walkover, retired, cancelled, default, postponed, null]
+          x-vocabulary: open
           description: >-
             Why a fixture ended without being played out (2026-08-18). `status`
             folds a walkover, a retirement, a default and a plain cancellation
@@ -9805,6 +9987,7 @@ components:
         gender:
           type: [string, "null"]
           enum: [men, women, null]
+          x-vocabulary: open
           description: >-
             The sex of the event (2026-09-09), in the vocabulary of the
             `gender` filter. Null for mixed doubles and mixed team events.
@@ -9856,10 +10039,11 @@ components:
       properties:
         win_probability_p1: { type: [number, "null"] }
         expected_closeness: { type: [number, "null"] }
-        volatility_rating: { type: [string, "null"], enum: [low, med, high, null] }
+        volatility_rating: { type: [string, "null"], enum: [low, med, high, null], x-vocabulary: open }
         stage:
           type: [string, "null"]
           enum: [pregame, live, null]
+          x-vocabulary: open
           description: >-
             Did this forecast already see the match? null = UNKNOWN, never
             pregame.
@@ -9900,6 +10084,7 @@ components:
           enum:
           - observed
           - reconstructed
+          x-vocabulary: open
           description: >-
             `observed` — a row our own pipeline committed while the point was
             being played; `reconstructed` — a row expanded after the fact from
@@ -9914,6 +10099,7 @@ components:
           - 1
           - 2
           - null
+          x-vocabulary: open
           description: >-
             The serve the point was played on (1 first, 2 second), joined from
             this match's per-point stream: paired by EXACT score state — set
@@ -9937,6 +10123,7 @@ components:
           - forced_error
           - unforced_error
           - null
+          x-vocabulary: open
           description: >-
             How the point ended, as stated for the point — same join
             rule and same nulls as `serve`. `meta.enrichment` says what landed
@@ -9962,6 +10149,7 @@ components:
         server:
           type: [integer, "null"]
           enum: [1, 2, null]
+          x-vocabulary: closed
           description: >-
             Who is serving — null where it was never stated. On
             `?sequence=clean` the server is SETTLED per non-tiebreak game
@@ -10106,6 +10294,7 @@ components:
         winner:
           type: [integer, "null"]
           enum: [1, 2, null]
+          x-vocabulary: closed
           description: >-
             Who won the point that produced this row — `1` | `2`, judged from
             the score step between this row and the previous served row (the
@@ -10128,6 +10317,7 @@ components:
         point_winner:
           type: [integer, "null"]
           enum: [1, 2, null]
+          x-vocabulary: closed
           description: >-
             The same verdict as `winner` under the older key, kept unchanged
             for existing readers. Who won the point this row records —
@@ -10231,8 +10421,8 @@ components:
               type: object
               description: "Per family, `final` when held, else `none`."
               properties:
-                derived: { type: string, enum: [final, none] }
-                measured: { type: string, enum: [final, none] }
+                derived: { type: string, enum: [final, none], x-vocabulary: open }
+                measured: { type: string, enum: [final, none], x-vocabulary: open }
             as_of:
               type: object
               description: >-
@@ -10297,6 +10487,7 @@ components:
                 points_basis:
                   type: [string, "null"]
                   enum: [tape, record, mixed, null]
+                  x-vocabulary: open
                   description: >-
                     Where the counted games' points came from (since
                     2026-09-25): `tape` — every counted game was read from the
@@ -10351,6 +10542,7 @@ components:
               - reconstructed
               - mixed
               - null
+              x-vocabulary: open
               description: Where the rows came from — `observed` (every row watched live), `reconstructed`
                 (every row expanded after the fact), `mixed` (a reconstructed opening followed by what
                 we watched), or null on an empty tape. Reported once here and never per row, so the row
@@ -10404,6 +10596,7 @@ components:
               enum:
               - raw
               - clean
+              x-vocabulary: open
               description: Echoes the requested `?sequence=`.
             from_archive:
               type: boolean
@@ -10433,6 +10626,7 @@ components:
                 - summary
                 - reconstruction
                 - null
+                x-vocabulary: open
             reconstructed_at:
               type:
               - string
@@ -10487,12 +10681,14 @@ components:
                   enum:
                   - stated
                   - none
+                  x-vocabulary: open
                 outcome:
                   type: string
                   enum:
                   - full
                   - ace_double_fault
                   - none
+                  x-vocabulary: open
             score_watermark:
               type: object
               description: >-
@@ -10594,6 +10790,7 @@ components:
         basis:
           type: string
           enum: [raw, clean, recon]
+          x-vocabulary: open
           description: >-
             Which serve was measured: `raw` | `clean` (the default read, as
             returned) or `recon` (the whole reconstruction,
@@ -10707,6 +10904,7 @@ components:
         status:
           type: string
           enum: [ready]
+          x-vocabulary: open
           description: Only built months are listed or served.
         match_count: { type: [integer, "null"] }
         row_count: { type: [integer, "null"] }
@@ -10716,13 +10914,14 @@ components:
           items:
             type: object
             properties:
-              format: { type: string, enum: [jsonl, csv, corrections] }
+              format: { type: string, enum: [jsonl, csv, corrections], x-vocabulary: open }
               filename: { type: string }
               bytes: { type: integer }
               sha256: { type: string }
               compression:
                 type: string
                 enum: [gzip]
+                x-vocabulary: open
                 description: >-
                   Present only on compressed files (the yearly kinds and the
                   points_complete addendum ship gzipped). `bytes` and `sha256`
@@ -10755,6 +10954,7 @@ components:
         schema_version:
           type: [integer, "null"]
           enum: [1, 2, null]
+          x-vocabulary: open
           description: >-
             Which shape this month's files carry (added 2026-09-22), so you
             can tell without opening them. `2` = a package row is the API
@@ -10776,6 +10976,7 @@ components:
         kind:
           type: string
           enum: [tape, rankings, rally, archive, elo, archive_tape]
+          x-vocabulary: open
           description: >-
             Present only on non-tape packages, so the shape a tape client
             already parses is unchanged. On a rankings package `match_count` is
@@ -10789,6 +10990,7 @@ components:
     Coverage:
       type: string
       enum: [from_start, partial, reconstructed, reconstructed_partial, none]
+      x-vocabulary: open
       description: >-
         How a tape came to exist, and specifically whether we WATCHED it.
         `from_start` — we watched this match live from 0-0; every row was
@@ -10952,6 +11154,7 @@ components:
                 points_basis:
                   type: [string, "null"]
                   enum: [clean, raw, null]
+                  x-vocabulary: open
                   description: >-
                     Which sequence `points_complete_default` judged — `raw`,
                     the same sequence the per-match read serves (provable
@@ -10994,7 +11197,7 @@ components:
       type: object
       properties:
         principal: { type: string, description: "Opaque ref to your own key" }
-        tier: { type: string, enum: [free, basic, pro, ultra] }
+        tier: { type: string, enum: [free, basic, pro, ultra], x-vocabulary: open }
         base_tier:
           type: string
           description: >-
@@ -11255,6 +11458,7 @@ components:
         coverage:
           type: string
           enum: [live, final, stale, none, diverged]
+          x-vocabulary: open
           description: >-
             `final` = the closing figures of a completed match. A finished
             match cannot be "stale", so on `final` the family's `age_seconds`
@@ -11297,7 +11501,7 @@ components:
       type: object
       properties:
         match_id: { type: integer }
-        coverage: { type: string, enum: [live, final, stale, none, diverged] }
+        coverage: { type: string, enum: [live, final, stale, none, diverged], x-vocabulary: open }
         as_of:
           type: [string, "null"]
           description: When the underlying record was last updated (UTC)
@@ -11331,6 +11535,7 @@ components:
         points_basis:
           type: [string, "null"]
           enum: [tape, record, mixed, null]
+          x-vocabulary: open
           description: >-
             Where the counted games' points came from (since 2026-09-25): `tape`
             — every counted game was read from the match's own point tape (the
@@ -11398,6 +11603,7 @@ components:
         system:
           type: string
           enum: [atp, wta, itf_jt, itf_mt, itf_wt, utr, elo, elo_live, atp_doubles, wta_doubles]
+          x-vocabulary: open
         tour: { type: [string, "null"] }
         rank:
           type: [integer, "null"]
@@ -11415,6 +11621,7 @@ components:
         surface:
           type: string
           enum: [overall, hard, clay, grass]
+          x-vocabulary: open
           description: >-
             `elo` only, and absent on every other system. Which of the four
             independent ladders this rating is. A ladder the player has never
@@ -11607,7 +11814,7 @@ components:
         url: { type: string }
         events:
           type: array
-          items: { type: string, enum: [score, break_point, point, status] }
+          items: { type: string, enum: [score, break_point, point, status], x-vocabulary: open }
         enabled:
           type: boolean
           description: >-
@@ -11635,8 +11842,8 @@ components:
       properties:
         type: { type: string, const: break_point }
         match_id: { type: integer }
-        server: { type: [integer, "null"], enum: [1, 2, null] }
-        returner: { type: [integer, "null"], enum: [1, 2, null] }
+        server: { type: [integer, "null"], enum: [1, 2, null], x-vocabulary: closed }
+        returner: { type: [integer, "null"], enum: [1, 2, null], x-vocabulary: closed }
         break_points:
           type: [integer, "null"]
           description: How many break points are live at once (1-3).
@@ -11657,8 +11864,8 @@ components:
       properties:
         type: { type: string, const: break_point_result }
         match_id: { type: integer }
-        server: { type: [integer, "null"], enum: [1, 2, null] }
-        outcome: { type: string, enum: [held, broken] }
+        server: { type: [integer, "null"], enum: [1, 2, null], x-vocabulary: closed }
+        outcome: { type: string, enum: [held, broken], x-vocabulary: open }
         win_probability_p1_after: { type: [number, "null"] }
         ts: { type: [string, "null"], format: date-time }
     LivePoint:
@@ -11694,12 +11901,14 @@ components:
         server:
           type: [integer, "null"]
           enum: [1, 2, null]
+          x-vocabulary: closed
           description: >-
             Server of the point played FROM this state; null when it is
             not stated.
         winner:
           type: [integer, "null"]
           enum: [1, 2, null]
+          x-vocabulary: closed
           description: >-
             Who won the point that produced this state — null when not
             attributable to a single point, never guessed.
@@ -11735,6 +11944,7 @@ components:
         serve:
           type: [integer, "null"]
           enum: [1, 2, null]
+          x-vocabulary: open
           description: >-
             Added 2026-09-12. The serve the point was played on (1 first, 2
             second) as stated for the point, joined onto the row by
@@ -11743,10 +11953,13 @@ components:
             (a double fault stated on a first serve) is served untagged —
             `serve` and `outcome` both null — rather than tagged wrongly;
             nothing is corrected to a second serve (since 2026-09-21).
-            Lands a few seconds after the point's own frame (see the
-            `point_update` frame). Stated on the ATP main tour, ATP Challenger,
-            WTA 1000/500/250/125, UTR and the top Davis Cup tiers; not stated
-            on the ITF World Tennis Tour, nor in any doubles draw.
+            Usually lands within a minute of the point's own frame, as a
+            `point_update` frame. The window measured ran from 7 Oct to 27 Dec
+            2026. Where it was the only tag, it landed within 60 s on 94% to 96%
+            of ATP, ATP Challenger, WTA and UTR rows. Stated on the ATP main tour,
+            ATP Challenger, WTA 1000/500/250/125, UTR and the top Davis Cup tiers.
+            Not stated in any doubles draw. Almost never stated on the ITF World
+            Tennis Tour: 4 ITF singles matches carried it on 27 Dec 2026.
             EVERY COUNT BELOW IS WHAT THIS ENDPOINT PUBLISHES, not what we
             store, and on completed matches the two differ (corrected
             2026-09-23; the figures published before that date were counted in
@@ -11780,6 +11993,7 @@ components:
         outcome:
           type: [string, "null"]
           enum: [ace, double_fault, winner, forced_error, unforced_error, null]
+          x-vocabulary: open
           description: >-
             Added 2026-09-12. How the point ended, as stated for the point.
             ATP 250 / 500 / 1000: serve stated, outcome full (ace, double
@@ -11797,13 +12011,10 @@ components:
             WTA 1000/500/250/125: ace and double fault where the match
             has a per-point record — read the page's `enrichment` per
             match. Grand Slams and UTR: none. ITF World Tennis Tour
-            DOUBLES draws state ace and double fault on a growing minority of
-            matches — the tags first reached a doubles row on 2026-09-23 and
-            the endpoint published them on 104 of 596 completed doubles matches
-            (17%) measured 2026-09-29, so read `enrichment` per match here and
-            do not plan a corpus on the draw. Every other doubles draw
-            (ATP, WTA and Challenger): none, measured 0 of 371 in the same
-            window. Qualifying
+            DOUBLES draws state ace and double fault on most matches since late
+            2026. The tags first reached a doubles row on 2026-09-23, so read
+            `enrichment` per match. Every other doubles draw (ATP, WTA and
+            Challenger) states none. Qualifying
             draws mostly follow their own tour, and the one real gap is on the
             WTA main tour, not on Challenger. EVERY COUNT BELOW IS WHAT THIS
             ENDPOINT PUBLISHES rather than what we store (corrected
@@ -11832,12 +12043,17 @@ components:
           type: [string, "null"]
           format: date-time
           description: >-
-            Added 2026-09-20. When `serve`/`outcome` landed on this row
+            Added 2026-09-20. When `serve`/`outcome` last changed on this row
             (UTC); null while no tag has — on every `reconstruction`-basis
             frame, on the match-closing row, and on any row no source
-            tagged. Tags land a few seconds after the row itself, so a row's
-            `tagged_at` is later than its `ts`; `changed_since` selects on
-            either.
+            tagged. It is never earlier than the row's `ts`, and `changed_since`
+            selects on either. The serve number usually lands within a minute of
+            the row. Outcome tags can land minutes or hours later, and on some
+            tours only after the match. The window measured ran from 7 Oct to 27
+            Dec 2026. The median outcome lag was 96 s on ITF, 4.3 minutes on ATP,
+            46 minutes on WTA and 5.2 hours on ATP Challenger. UTR rows carry no
+            outcome tag at all today. A later `point_update` replaces the row's
+            tags, nulls included, and moves `tagged_at`.
         tiebreak_final:
           type: [array, "null"]
           items:
@@ -11877,11 +12093,11 @@ components:
         `outcome` land after its `point` frame went out. Apply to the row with
         that `seq`; nothing else on the point changes.
       properties:
-        type: { type: string, enum: [point_update] }
+        type: { type: string, enum: [point_update], x-vocabulary: open }
         match_id: { type: integer }
         seq: { type: integer }
-        serve: { type: [integer, "null"], enum: [1, 2, null] }
-        outcome: { type: [string, "null"], enum: [ace, double_fault, winner, forced_error, unforced_error, null] }
+        serve: { type: [integer, "null"], enum: [1, 2, null], x-vocabulary: open }
+        outcome: { type: [string, "null"], enum: [ace, double_fault, winner, forced_error, unforced_error, null], x-vocabulary: open }
     MatchPoints:
       type: object
       description: >-
@@ -11894,6 +12110,7 @@ components:
         pbp_coverage:
           type: string
           enum: [point, game]
+          x-vocabulary: open
           description: >-
             `point` = a per-point stream has DELIVERED for this match (a played
             point past the seq-1 opener); `game` = no played point has arrived —
@@ -11903,6 +12120,7 @@ components:
         quality:
           type: string
           enum: [clean, revised]
+          x-vocabulary: open
           description: >-
             `revised` = the point record was rewritten over an already-served prefix at
             least once during this match; served rows are never edited.
@@ -11914,8 +12132,8 @@ components:
             ace_double_fault | none. Read it before building on the fields;
             it is never a promise about the rest of the match.
           properties:
-            serve: { type: string, enum: [stated, none] }
-            outcome: { type: string, enum: [full, ace_double_fault, none] }
+            serve: { type: string, enum: [stated, none], x-vocabulary: open }
+            outcome: { type: string, enum: [full, ace_double_fault, none], x-vocabulary: open }
         covers_from_start:
           type: [boolean, "null"]
           description: >-
@@ -11927,6 +12145,7 @@ components:
         point_cadence:
           type: [string, "null"]
           enum: [realtime, batched, null]
+          x-vocabulary: open
           description: >-
             (2026-09-24) How this match's points reached us — the CLASS of the
             newest point row, nothing more. realtime = the points arrive and are
@@ -11940,10 +12159,12 @@ components:
             basis), and a match with no per-point row yet. `quality` (clean /
             revised) is independent of the cadence. Can change during a match,
             and cannot be known in advance: no plan guarantees points one at a
-            time. Measured by row (2026-11-23): 47.5% of point rows
-            batched on 22 Nov, 53.4% on 23 Nov to 20:00 Israel time. Of the
-            1,911 batched rows that opened a game on 22 Nov, 1,772 matched the
-            score frame of the same state, with a median 55.6 s after it.
+            time. Measured by row over 20 to 26 Dec 2026, days in Israel time:
+            47.8% of point rows were batched. By day the share ran from 34.9% to
+            68.7%. Of the
+            5,477 batched rows that opened a game, 4,590 matched a score frame of
+            the same state. Their median was 12.3 s after that frame, and 90% came
+            within 10.4 minutes. In November the same median was 55.6 s.
         points:
           type: array
           items: { $ref: "#/components/schemas/LivePoint" }
@@ -11954,6 +12175,7 @@ components:
         basis:
           type: string
           enum: [live, reconstruction]
+          x-vocabulary: open
           description: >-
             Which base served this page. `live` = the persisted live stream
             rows, served whenever the stream is complete, or tagged and legal
@@ -11967,6 +12189,7 @@ components:
         basis_reason:
           type: string
           enum: [stream_absent, stream_incomplete, stream_illegal]
+          x-vocabulary: open
           description: >-
             Added 2026-09-21. Present on the `reconstruction` basis only — why
             the stored live stream was not served. `stream_absent` = no
@@ -12052,8 +12275,8 @@ components:
             `timestamp` (arbiter commit) and a point's `ts` (capture).
         match_id: { type: integer }
         point: { $ref: "#/components/schemas/LivePoint" }
-        pbp_coverage: { type: string, enum: [point, game] }
-        quality: { type: string, enum: [clean, revised] }
+        pbp_coverage: { type: string, enum: [point, game], x-vocabulary: open }
+        quality: { type: string, enum: [clean, revised], x-vocabulary: open }
     Tournament:
       type: object
       description: >-
@@ -12068,9 +12291,11 @@ components:
         tour:
           type: [string, "null"]
           enum: [atp, wta, challenger, itf, juniors, null]
+          x-vocabulary: open
         gender:
           type: [string, "null"]
           enum: [men, women, null]
+          x-vocabulary: open
           description: >-
             men | women | null (added 2026-09-09) - the sex of the event, from
             the same registry as tour and the same vocabulary as the ?gender=
@@ -12080,6 +12305,7 @@ components:
         surface:
           type: [string, "null"]
           enum: [hard, clay, grass, null]
+          x-vocabulary: open
           description: >-
             Court surface, null where the catalogue holds none — 61 of 10,287
             tournaments on 2026-09-20. 35 of those are team competitions (Davis
@@ -12104,6 +12330,7 @@ components:
           enum: [grand_slam, masters_1000, tour_finals, atp_500, atp_250,
                  wta_1000, wta_500, wta_250, wta_125, challenger, itf,
                  juniors, null]
+          x-vocabulary: open
           description: >-
             Tournament category where our catalogues agree unambiguously on an
             exact-name join — null otherwise, never derived from the name.
@@ -12149,6 +12376,7 @@ components:
             - utr
             - exhibition
             - null
+          x-vocabulary: closed
           description: >-
             The level this tournament is played at in the CURRENT season
             (added 2026-09-22) — the same closed vocabulary as `tier` on a
@@ -12166,6 +12394,7 @@ components:
         tier_source:
           type: [string, "null"]
           enum: [calendar, name, wikipedia, resolver, null]
+          x-vocabulary: open
           description: >-
             How `tier` was established (added 2026-09-22): `calendar` = the
             official per-season tour calendar named the level (ATP tour and
@@ -12200,7 +12429,7 @@ components:
       properties:
         id: { type: integer }
         source_id: { type: string }
-        tour: { type: string, enum: [atp, wta] }
+        tour: { type: string, enum: [atp, wta], x-vocabulary: open }
         level:
           type: [string, "null"]
           description: >-
@@ -12228,6 +12457,7 @@ components:
         outcome:
           type: [string, "null"]
           enum: [completed, retired, walkover, default, abandoned, null]
+          x-vocabulary: open
           description: >-
             Parsed from the score's own vocabulary; null when unparseable —
             never guessed.
@@ -12275,7 +12505,7 @@ components:
         Null fields are the era's silence.
       properties:
         id: { type: integer }
-        tour: { type: string, enum: [atp, wta] }
+        tour: { type: string, enum: [atp, wta], x-vocabulary: open }
         name: { type: [string, "null"] }
         hand: { type: [string, "null"] }
         dob: { type: [string, "null"], format: date }
@@ -12428,6 +12658,7 @@ components:
               enum:
               - reconstructed
               - reconstructed_partial
+              x-vocabulary: open
               description: >-
                 `reconstructed` (96.3% of the corpus) = the tape reproduces the
                 published final score exactly, and that score is a match that
@@ -12446,6 +12677,7 @@ components:
               enum:
               - point
               - game
+              x-vocabulary: open
               description: >-
                 What one row resolves to. `point` = the record advances within a
                 game — 99.4% of the corpus (97,293 matches). `game` = one row per
@@ -12460,6 +12692,7 @@ components:
               type: string
               enum:
               - reconstructed
+              x-vocabulary: open
               description: Always `reconstructed`. It is a property of the dataset, not a
                 measurement of these rows, and there is no other value it can take.
             model_rows:
@@ -12479,6 +12712,7 @@ components:
               type: string
               enum:
               - raw
+              x-vocabulary: open
               description: Always `raw`. There is nothing to collapse — a reconstructed
                 tape has one source and no corrections, so `?sequence=clean` has no
                 meaning here; the parameter is ignored, not refused.
@@ -12538,7 +12772,7 @@ components:
           items:
             type: object
             properties:
-              era: { type: string, enum: [archive, current] }
+              era: { type: string, enum: [archive, current], x-vocabulary: open }
               date: { type: [string, "null"] }
               tournament: { type: [string, "null"] }
               level: { type: [string, "null"] }
@@ -12558,6 +12792,7 @@ components:
               winner_basis:
                 type: string
                 enum: [settlement]
+                x-vocabulary: open
                 description: >-
                   Current rows only (since 2026-12-24). Present only when it
                   applies, as on the Match object. The winner rests on a
@@ -12589,7 +12824,7 @@ components:
         tournament: { type: [string, "null"] }
         round: { type: [string, "null"] }
         surface: { type: [string, "null"] }
-        gender: { type: [string, "null"], enum: [M, W, null] }
+        gender: { type: [string, "null"], enum: [M, W, null], x-vocabulary: open }
         best_of: { type: [integer, "null"] }
         players:
           type: array
@@ -12598,7 +12833,7 @@ components:
             type: object
             properties:
               name: { type: [string, "null"] }
-              hand: { type: [string, "null"], enum: [R, L, U, A, null] }
+              hand: { type: [string, "null"], enum: [R, L, U, A, null], x-vocabulary: open }
         points:
           type: integer
           description: Charted points in this match.
@@ -12630,18 +12865,19 @@ components:
           description: e.g. '30-40'.
         game: { type: [integer, "null"] }
         is_tiebreak: { type: boolean }
-        server: { type: [integer, "null"], enum: [1, 2, null] }
-        point_winner: { type: [integer, "null"], enum: [1, 2, null] }
+        server: { type: [integer, "null"], enum: [1, 2, null], x-vocabulary: closed }
+        point_winner: { type: [integer, "null"], enum: [1, 2, null], x-vocabulary: closed }
         raw:
           type: [string, "null"]
           description: >-
             The charter's shot string; both serves joined by ';' when the
             first was a fault.
         parsed: { type: boolean }
-        serve_number: { type: [integer, "null"], enum: [1, 2, null] }
+        serve_number: { type: [integer, "null"], enum: [1, 2, null], x-vocabulary: open }
         serve_direction:
           type: [string, "null"]
           enum: [wide, body, down_the_t, null]
+          x-vocabulary: open
         rally_length:
           type: [integer, "null"]
           description: >-
@@ -12649,12 +12885,14 @@ components:
         outcome:
           type: [string, "null"]
           enum: [winner, forced_error, unforced_error, error, other, null]
+          x-vocabulary: open
           description: >-
             `error` = the charter recorded a miss without saying whether it
             was forced. Never guessed.
         error_location:
           type: [string, "null"]
           enum: [net, wide, deep, wide_and_deep, null]
+          x-vocabulary: open
         ending_stroke: { type: [string, "null"] }
         ending_wing: { type: [string, "null"] }
         is_ace: { type: boolean }
@@ -12670,6 +12908,7 @@ components:
           type: [string, "null"]
           enum: [ace, serve_winner, serve_forced_error, return_forced_error,
                  return_unforced_error, return_error, null]
+          x-vocabulary: open
           description: >-
             How the serve went unreturned. `serve_winner` is a serve winner
             charted without a direction code (so `is_ace` is unset) — count it
@@ -12694,20 +12933,25 @@ components:
           enum: [serve, groundstroke, slice, volley, half_volley,
                  swinging_volley, overhead, drop_shot, lob, trick, unknown,
                  null]
+          x-vocabulary: open
         wing:
           type: [string, "null"]
           enum: [forehand, backhand, null]
+          x-vocabulary: open
           description: The side it was struck FROM.
         direction:
           type: [string, "null"]
           enum: [forehand_side, middle, backhand_side, null]
+          x-vocabulary: open
           description: Where the ball was sent.
         depth:
           type: [string, "null"]
           enum: [shallow, mid, deep, null]
+          x-vocabulary: open
         position:
           type: [string, "null"]
           enum: [approaching, at_net, baseline, null]
+          x-vocabulary: open
     CoverageInventory:
       type: object
       description: >-

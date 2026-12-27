@@ -3,9 +3,11 @@
 It answers GET /api/public/v1/fixtures with a recorded response
 (fixtures.json, the Go client's recorded test data, committed 2026-07-22) and
 refuses a request that carries no key, so a client that drops the auth
-header fails its smoke call. Every other path is a 404.
+header fails its smoke call. Every other path is a 404. A second argument
+serves another file instead, such as a page whose rows carry a value the
+spec does not list (unknown_values.sh).
 
-    python3 mock_server.py PORT
+    python3 mock_server.py PORT [FILE]
 """
 from __future__ import annotations
 
@@ -13,7 +15,8 @@ import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-FIXTURE = (Path(__file__).resolve().parent / "fixtures.json").read_bytes()
+FIXTURE = (Path(sys.argv[2]) if len(sys.argv) > 2
+           else Path(__file__).resolve().parent / "fixtures.json").read_bytes()
 PATH = "/api/public/v1/fixtures"
 
 

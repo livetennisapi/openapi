@@ -2,8 +2,30 @@
 
 All notable changes to the specification are recorded here.
 
-The API surface is versioned as `v1`. Changes within `v1` are **additive only**;
-removing a field or changing its type would require `v2`.
+The API surface is versioned as `v1`. What may change inside `v1`, and what never does,
+is stated under "Compatibility within v1" in the description of `openapi.yaml`.
+
+## [1.13.105] - 2026-12-27
+
+### Added
+- **Compatibility within v1.** A new section of the spec description states what we may add and what never changes inside v1. It also names the closed vocabularies and says what your client should do. A removal is announced in the changelog at least 90 days ahead. The README states the same rules.
+- **Every enum says whether it is open or closed.** Each enumerated field and parameter carries `x-vocabulary: open` or `x-vocabulary: closed`, and the reference prints the word beside its values. Four vocabularies are closed: the fixture `status`, `tier`, the sides `1` and `2`, and `format`. Every other vocabulary is open, the match `outcome` included. The vocabulary page and its JSON file carry the same mark.
+- **Each operation and stream message type names the spec version it arrived in.** Every operation carries `x-since`. The new root list `x-frames` names every message type of the native WebSocket and the push feed. Each carries its own version and the `signals` value that turns it on. The reference and the push feed page show both as tables.
+- **Generated clients and unknown values.** Some generated clients refuse a value their enum does not list. The README and `results/codegen-compat.md` name the generators that did so on 27 Dec 2026. They also give the one command that makes such a client accept the value.
+
+### Fixed
+- **Odds documentation: one retention rule per kind of tick.** A sentence said all ticks are deleted after 30 days. That was wrong for in-play ticks, and the sentence is gone. `GET /matches/{matchId}/prices` states the four rules, and the other two price routes point to them. Behaviour did not change.
+- **Live points are on for every ULTRA key**, on both streaming feeds and on webhooks. The reference said they were off by default. The `/ws-token` description now says when each channel family appears, and that `divergence` is not available at present. Behaviour did not change.
+- **Per-point price history: `lag_seconds` carries no sign.** The reference promised a negative lag for a quote observed after the point. No field carries that sign. The text now gives the measured share of such quotes and says not to treat a row's price as known before the point.
+- **The match `outcome` is an open vocabulary.** Its description called it closed in the first sentence and open in the last.
+- **Analysis: the `has_analysis` filter says which analysis needs a mapped market.** The pregame profiles and the market-free model number need none.
+- **Live points: how late the serve and outcome tags land is stated per tag and tour**, measured on 27 Dec 2026. UTR rows carry no outcome tag. A few ITF singles matches carry a serve number, and the reference now says so.
+- **Live points: a later `point_update` replaces a row's tags, nulls included.** The reference said a stated tag only ever fills a null.
+- **Live points: ITF doubles draws now state ace and double fault on most matches.** The reference called them a growing minority.
+- **Live points: the cadence figures were measured again**, for 20 to 26 Dec 2026.
+
+### Changed
+- **The client libraries page names the current releases.** Nine rows were behind their registries. Python now reads 1.8.1, JavaScript 1.10.4 and Go 1.3.1. PHP reads 1.2.1, .NET 1.2.2 and Swift 1.2.2. The MCP server reads 1.7.2, the AI SDK tools 1.3.3 and the LangChain integration 0.2.1. The code samples name the same client versions. None of these releases changed a method name.
 
 ## [1.13.104] - 2026-12-26
 

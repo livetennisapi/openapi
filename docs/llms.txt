@@ -251,7 +251,7 @@ backtest.
 - PHP client: `composer require livetennisapi/livetennisapi`, package https://packagist.org/packages/livetennisapi/livetennisapi, source https://github.com/livetennisapi/livetennisapi-php
 - .NET client: `dotnet add package LiveTennisApi`, package https://www.nuget.org/packages/LiveTennisApi, source https://github.com/livetennisapi/livetennisapi-dotnet
 - Dart and Flutter client: `dart pub add livetennisapi`, package https://pub.dev/packages/livetennisapi, source https://github.com/livetennisapi/livetennisapi-dart
-- Swift client: `.package(url: "https://github.com/livetennisapi/livetennisapi-swift.git", from: "1.2.1")`, package https://github.com/livetennisapi/livetennisapi-swift/tags, source https://github.com/livetennisapi/livetennisapi-swift
+- Swift client: `.package(url: "https://github.com/livetennisapi/livetennisapi-swift.git", from: "1.2.2")`, package https://github.com/livetennisapi/livetennisapi-swift/tags, source https://github.com/livetennisapi/livetennisapi-swift
 - R client: `install.packages("livetennisapi", repos = c("https://livetennisapi.r-universe.dev", "https://cloud.r-project.org"))`, package https://livetennisapi.r-universe.dev/livetennisapi, source https://github.com/livetennisapi/livetennisapi-r
 - Laravel package: `composer require livetennisapi/livetennisapi-laravel`, package https://packagist.org/packages/livetennisapi/livetennisapi-laravel, source https://github.com/livetennisapi/livetennisapi-laravel
 - Haystack integration: `pip install livetennisapi-haystack`, package https://pypi.org/project/livetennisapi-haystack/, source https://github.com/livetennisapi/livetennisapi-haystack
@@ -268,7 +268,8 @@ backtest.
 - Timestamps are UTC ISO 8601 with a Z suffix.
 - List endpoints return {data, meta}; single resources return the object directly.
 - limit defaults to 50, maximum 200; paginate with offset.
-- Additive changes ship within v1: clients must ignore unknown fields.
+- Compatibility within v1: we add endpoints, optional parameters, fields, open vocabulary values and opt-in channels. We never remove or rename a field. A removal is announced at least 90 days ahead. Clients must ignore unknown fields and message types.
+- Each enum in the spec is marked x-vocabulary open or closed. Closed: the fixture status, tier, the sides 1 and 2, and format.
 - Score `games` is player-major: [[6,3,2],[4,6,1]] reads 6-4, 3-6, 2-1.
 - The Score object mapped to IPTC SportsML 3.1, with six synthetic CC BY test fixtures:
   https://docs.livetennisapi.com/sportsml.html and https://github.com/livetennisapi/openapi/tree/main/examples/sportsml

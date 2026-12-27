@@ -1,0 +1,74 @@
+name: clients
+
+# Once a week, compare the client libraries table with every package registry (1.13.105).
+# On 2026-12-27 the table was behind on nine of fifteen rows and nothing had said so. The page is
+# built from CLIENTS in scripts/build_reference.py, so a release of a client left the page stale
+# until someone remembered. This job opens one issue, or comments on the open one, when a row is
+# behind. It needs the network, so it is not part of the lint job.
+
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: clients
+  cancel-in-progress: true
+
+jobs:
+  table:
+    name: Client table against the registries
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - run: pip install pyyaml
+
+      - name: Read every registry
+        id: check
+        # Exit 1: a row is behind. Exit 2: a registry could not be read and no row is known to be
+        # behind, which is a network fault and not a stale page, so it opens no issue.
+        run: |
+          set +e
+          python scripts/check_client_versions.py > "$RUNNER_TEMP/clients.txt"
+          rc=$?
+          set -e
+          cat "$RUNNER_TEMP/clients.txt"
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          [ "$rc" -le 2 ]
+
+      - name: Open or update the issue
+        if: steps.check.outputs.rc == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title='The client libraries table is behind its registries'
+          {
+            echo "Found by the weekly clients workflow: $RUN_URL"
+            echo
+            echo 'Update CLIENTS in scripts/build_reference.py and the versions in code-samples/sdk-methods.yaml, then rebuild the docs.'
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/clients.txt"
+            echo '```'
+          } > "$RUNNER_TEMP/body.md"
+          number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" \
+            --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body-file "$RUNNER_TEMP/body.md"
+          fi
+          exit 1

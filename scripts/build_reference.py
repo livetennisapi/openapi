@@ -347,7 +347,10 @@ def type_of(schema: dict[str, Any]) -> str:
         return f"array of {type_of(schema.get('items', {}))}"
     if schema.get("enum"):
         allowed = ", ".join("null" if e is None else str(e) for e in schema["enum"])
-        return f"{t or 'string'} ({allowed})"
+        # Since 1.13.105 every enum says whether it may gain values within v1. _vocabulary_problems
+        # fails the build on an enum with no mark, so the word is always there.
+        mark = schema.get(VOCAB_MARK)
+        return f"{t or 'string'} ({allowed}), {mark} vocabulary" if mark else f"{t or 'string'} ({allowed})"
     if t == "object" and schema.get("properties"):
         return "object"
     extra = schema.get("additionalProperties")
@@ -573,6 +576,7 @@ def render_operation(path: str, method: str, op: dict[str, Any], spec: dict[str,
         f'<p class="summary">{md_inline(summary)}</p>',
         f'<p class="meta">Plan required: <strong>{E(tier)}</strong>'
         + (f' &middot; operationId: <code>{E(op_id)}</code>' if op_id else "")
+        + (f' &middot; In the spec since <strong>{E(str(op[SINCE_KEY]))}</strong>' if op.get(SINCE_KEY) else "")
         + "</p>",
     ]
 
@@ -696,6 +700,12 @@ def build_html(spec: dict[str, Any]) -> str:
     )
 
     description = md_inline(info.get("description", "")).replace("\n\n", "</p><p>")
+    # The Conventions list and the vocabulary page link the compatibility statement, so it needs
+    # an anchor. A description without the statement fails here rather than ship a dead link.
+    if "</p><p>COMPATIBILITY WITHIN v1" not in description:
+        raise SystemExit("info.description lost its COMPATIBILITY WITHIN v1 paragraph")
+    description = description.replace(
+        "</p><p>COMPATIBILITY WITHIN v1", f'</p><p id="{COMPAT_ID}">COMPATIBILITY WITHIN v1', 1)
 
     # Every topic page links back here; this is the link the other way, so neither is an
     # orphan and a crawler reaching either one reaches all of them.
@@ -1023,8 +1033,9 @@ plan's own rate limit applies underneath that.</p>
 <li>Timestamps are UTC ISO 8601 with a <code>Z</code> suffix.</li>
 <li>List endpoints return <code>{{data, meta}}</code>; single resources return the object directly.</li>
 <li><code>limit</code> defaults to 50; the API rejects anything above 200. Paginate with <code>offset</code>.</li>
-<li><strong>Ignore unknown fields.</strong> Additive changes ship within <code>v1</code>, so a client that
-rejects unrecognised fields will break. Every official SDK parses permissively.</li>
+<li><strong>Ignore unknown fields.</strong> A client that rejects unrecognised fields will break. Every
+official SDK parses permissively. The rules for change inside <code>v1</code> are under
+<a href="#{COMPAT_ID}">Compatibility within v1</a> in the specification's description.</li>
 <li><strong>Score shape:</strong> <code>sets</code> is <code>[sets_p1, sets_p2]</code>.
 <code>games</code> is <code>[games_p1, games_p2]</code> where each side is a <em>per-set</em> list —
 so <code>[[6,3,2],[4,6,1]]</code> reads 6-4, 3-6, 2-1. It is player-major, not set-major.</li>
@@ -1052,9 +1063,11 @@ so <code>[[6,3,2],[4,6,1]]</code> reads 6-4, 3-6, 2-1. It is player-major, not s
 <p><code>signals</code> may also name <code>points</code> — the live per-point event
 stream: one <code>point</code> frame per persisted point of your subscribed matches
 (shape <code>PointFrame</code> below), ordered per match by <code>seq</code>. The signal
-is config-gated and ships off by default; the <code>subscribed</code> ack echoes the
-signals actually active, so <code>points</code> missing from the ack means no point
-frames will flow. Frames arrive only for matches with
+is included with ULTRA and on for every ULTRA key. <code>points</code> in the
+<code>subscribed</code> ack means point frames will flow. If the stream is ever
+unavailable, the ack leaves <code>points</code> out. The ack also leaves out a signal
+name we do not know, with no error, so check the spelling: the signal is
+<code>points</code>. Frames arrive only for matches with
 <code>pbp_coverage: "point"</code> — a <code>game</code>-coverage match sends none,
 honestly. Point frames are events, not states, and there is no WS replay: a missed
 one does not self-correct on the next frame — on reconnect, or to join mid-match,
@@ -1065,6 +1078,8 @@ from the score channels.</p>
 <p>Webhooks POST these frames to your HTTPS endpoint, for the events you register. When
 deliveries fail, stop or do not verify, see <a href="./push-feed-and-webhooks.html#troubleshooting">troubleshooting webhook
 deliveries</a>.</p>
+<h3 id="{FRAMES_ID}">{E(FRAMES_TITLE)}</h3>
+{frames_table_html(spec, '#')}
 
 <h2 id="faq">FAQ — plans and data depth</h2>
 
@@ -1404,7 +1419,11 @@ def build_llms_txt(spec: dict[str, Any]) -> str:
         "- Timestamps are UTC ISO 8601 with a Z suffix.",
         "- List endpoints return {data, meta}; single resources return the object directly.",
         "- limit defaults to 50, maximum 200; paginate with offset.",
-        "- Additive changes ship within v1: clients must ignore unknown fields.",
+        "- Compatibility within v1: we add endpoints, optional parameters, fields, open vocabulary values and"
+        " opt-in channels. We never remove or rename a field. A removal is announced at least 90 days ahead."
+        " Clients must ignore unknown fields and message types.",
+        f"- Each enum in the spec is marked x-vocabulary open or closed. Closed: {', '.join(CLOSED_VOCABULARIES[:-1])},"
+        f" and {CLOSED_VOCABULARIES[-1]}.",
         "- Score `games` is player-major: [[6,3,2],[4,6,1]] reads 6-4, 3-6, 2-1.",
         f"- The Score object mapped to IPTC SportsML {SPORTSML_VERSION}, with six synthetic CC BY test fixtures:",
         f"  {DOCS_URL}/sportsml.html and {SPORTSML_REPO}",
@@ -1787,6 +1806,8 @@ TOPICS: list[dict[str, Any]] = [
         # Written sections after the endpoints: (id, heading, html). A topic with any gets a
         # contents list at the top of main.
         "sections": lambda spec: [
+            (FRAMES_ID, FRAMES_TITLE, f'<h2 id="{FRAMES_ID}">{E(FRAMES_TITLE)}</h2>\n'
+             + frames_table_html(spec, "./reference.html#")),
             (WEBHOOK_TS_ID, WEBHOOK_TS_TITLE, webhook_troubleshooting_html(spec)),
         ],
     },
@@ -2340,6 +2361,10 @@ AI_SDK_VERSION = "1.3.0"
 # The day the page's facts were last checked against the package. It is the page's content
 # date: the visible "Tested" line, JSON-LD dateModified and the sitemap lastmod all read it.
 AI_SDK_CHECKED = "2026-10-22"
+# The newest release on npm, for the client libraries table. 1.3.3 (2026-12-18) keeps the 25 tool
+# names, descriptions and parameters of 1.3.0 by its own changelog, and moves zod to 4 and the ai
+# peer range to ^7.1.4. This page was tested with 1.3.0 and ai 7.0.148, so it still says so.
+AI_SDK_LATEST = "1.3.3"
 AI_SDK_NPM = "https://www.npmjs.com/package/livetennisapi-ai"
 AI_SDK_REPO = "https://github.com/livetennisapi/livetennisapi-ai"
 
@@ -3320,7 +3345,7 @@ the day's matches and players into a spreadsheet with no file in between</li>
 # branch. Each quick-start snippet is copied from the README of that published version.
 # scripts/check_client_versions.py reads the registries again and fails when a row is behind.
 # After a release, update the row here, re-read its coverage and run that script.
-CLIENTS_CHECKED = "2026-11-19"
+CLIENTS_CHECKED = "2026-12-27"
 CLIENTS_ORG = "https://github.com/livetennisapi"
 
 # One row per library. `source` is (registry kind, identifier) for check_client_versions.py.
@@ -3329,32 +3354,32 @@ CLIENTS_ORG = "https://github.com/livetennisapi"
 CLIENTS: list[dict[str, Any]] = [
     {"key": "python", "name": "Python client", "language": "Python", "package": "livetennisapi",
      "registry": "PyPI", "registry_url": PYPI_URL, "source": ("pypi", "livetennisapi"),
-     "install": "pip install livetennisapi", "version": "1.8.0",
+     "install": "pip install livetennisapi", "version": "1.8.1",
      "runtime": "Python 3.9", "runtime_spec": ">=3.9",
      "stream": "Yes", "export": "No", "mcp": "No", "repo": f"{CLIENTS_ORG}/livetennisapi-python"},
     {"key": "js", "name": "JavaScript and TypeScript client", "language": "JavaScript, TypeScript",
      "package": "livetennisapi", "registry": "npm", "registry_url": NPM_JS_URL,
      "source": ("npm", "livetennisapi"),
-     "install": "npm install livetennisapi", "version": "1.10.3",
+     "install": "npm install livetennisapi", "version": "1.10.4",
      "runtime": "Node 18", "runtime_spec": ">=18",
      "stream": "Yes", "export": "No", "mcp": "No", "repo": f"{CLIENTS_ORG}/livetennisapi-js"},
     {"key": "go", "name": "Go client", "language": "Go",
      "package": "github.com/livetennisapi/livetennisapi-go", "registry": "Go modules",
      "registry_url": "https://pkg.go.dev/github.com/livetennisapi/livetennisapi-go",
      "source": ("go", "github.com/livetennisapi/livetennisapi-go"),
-     "install": "go get github.com/livetennisapi/livetennisapi-go", "version": "1.3.0",
+     "install": "go get github.com/livetennisapi/livetennisapi-go", "version": "1.3.1",
      "runtime": "Go 1.25", "runtime_spec": "1.25",
      "stream": "Token only", "export": "No", "mcp": "No", "repo": f"{CLIENTS_ORG}/livetennisapi-go"},
     {"key": "php", "name": "PHP client", "language": "PHP", "package": "livetennisapi/livetennisapi",
      "registry": "Packagist", "registry_url": "https://packagist.org/packages/livetennisapi/livetennisapi",
      "source": ("packagist", "livetennisapi/livetennisapi"),
-     "install": "composer require livetennisapi/livetennisapi", "version": "1.2.0",
+     "install": "composer require livetennisapi/livetennisapi", "version": "1.2.1",
      "runtime": "PHP 8.1", "runtime_spec": ">=8.1",
      "stream": "Token only", "export": "No", "mcp": "No", "repo": f"{CLIENTS_ORG}/livetennisapi-php"},
     {"key": "dotnet", "name": ".NET client", "language": "C#", "package": "LiveTennisApi",
      "registry": "NuGet", "registry_url": "https://www.nuget.org/packages/LiveTennisApi",
      "source": ("nuget", "livetennisapi"),
-     "install": "dotnet add package LiveTennisApi", "version": "1.2.1",
+     "install": "dotnet add package LiveTennisApi", "version": "1.2.2",
      "runtime": ".NET Standard 2.0 or .NET 8", "runtime_spec": ".NETStandard2.0, net8.0",
      "stream": "Token only", "export": "No", "mcp": "No", "repo": f"{CLIENTS_ORG}/livetennisapi-dotnet"},
     {"key": "dart", "name": "Dart and Flutter client", "language": "Dart", "package": "livetennisapi",
@@ -3366,8 +3391,8 @@ CLIENTS: list[dict[str, Any]] = [
     {"key": "swift", "name": "Swift client", "language": "Swift", "package": "livetennisapi-swift",
      "registry": "Git tag", "registry_url": f"{CLIENTS_ORG}/livetennisapi-swift/tags",
      "source": ("github-tag", "livetennisapi/livetennisapi-swift"),
-     "install": '.package(url: "https://github.com/livetennisapi/livetennisapi-swift.git", from: "1.2.1")',
-     "version": "1.2.1", "runtime": "Swift 5.9", "runtime_spec": "5.9",
+     "install": '.package(url: "https://github.com/livetennisapi/livetennisapi-swift.git", from: "1.2.2")',
+     "version": "1.2.2", "runtime": "Swift 5.9", "runtime_spec": "5.9",
      "stream": "Token only", "export": "No", "mcp": "No", "repo": f"{CLIENTS_ORG}/livetennisapi-swift"},
     {"key": "r", "name": "R client", "language": "R", "package": "livetennisapi",
      "registry": "R-universe", "registry_url": "https://livetennisapi.r-universe.dev/livetennisapi",
@@ -3378,12 +3403,12 @@ CLIENTS: list[dict[str, Any]] = [
      "stream": "No", "export": "No", "mcp": "No", "repo": f"{CLIENTS_ORG}/livetennisapi-r"},
     {"key": "mcp", "name": "MCP server", "language": "TypeScript", "package": "livetennisapi-mcp",
      "registry": "npm", "registry_url": NPM_MCP_URL, "source": ("npm", "livetennisapi-mcp"),
-     "install": "npx -y livetennisapi-mcp", "version": "1.6.5",
+     "install": "npx -y livetennisapi-mcp", "version": "1.7.2",
      "runtime": "Node 20", "runtime_spec": ">=20",
      "stream": "No", "export": "No", "mcp": "Yes", "repo": f"{CLIENTS_ORG}/livetennisapi-mcp"},
     {"key": "ai", "name": "Vercel AI SDK tools", "language": "TypeScript", "package": AI_SDK_PACKAGE,
      "registry": "npm", "registry_url": AI_SDK_NPM, "source": ("npm", AI_SDK_PACKAGE),
-     "install": "npm install livetennisapi-ai", "version": AI_SDK_VERSION,
+     "install": "npm install livetennisapi-ai", "version": AI_SDK_LATEST,
      "runtime": "Node 22", "runtime_spec": ">=22",
      "stream": "No", "export": "No", "mcp": "No", "repo": AI_SDK_REPO},
     {"key": "export", "name": "Export command", "language": "Python", "package": EXPORT_PACKAGE,
@@ -3409,7 +3434,7 @@ CLIENTS: list[dict[str, Any]] = [
      "package": "langchain-livetennis", "registry": "PyPI",
      "registry_url": "https://pypi.org/project/langchain-livetennis/",
      "source": ("pypi", "langchain-livetennis"),
-     "install": "pip install -U langchain-livetennis", "version": "0.2.0",
+     "install": "pip install -U langchain-livetennis", "version": "0.2.1",
      "runtime": "Python 3.10", "runtime_spec": "<4.0.0,>=3.10.0",
      "stream": "No", "export": "No", "mcp": "No", "repo": f"{CLIENTS_ORG}/langchain-livetennis"},
     {"key": "llamaindex", "name": "LlamaIndex tools", "language": "Python",
@@ -3636,7 +3661,7 @@ CLIENT_QUICKSTARTS = [
     ("dart", "Dart and Flutter", "dart pub add livetennisapi", CLIENT_SNIPPET_DART,
      "The package is pure Dart and depends only on <code>package:http</code>."),
     ("swift", "Swift",
-     '.package(url: "https://github.com/livetennisapi/livetennisapi-swift.git", from: "1.2.1")',
+     '.package(url: "https://github.com/livetennisapi/livetennisapi-swift.git", from: "1.2.2")',
      CLIENT_SNIPPET_SWIFT,
      "Add the first line to the dependencies in <code>Package.swift</code>. The package supports "
      "macOS 12, iOS 15, tvOS 15, watchOS 8 and Linux."),
@@ -4322,11 +4347,23 @@ VOCAB_JSON = "tennis-data-vocabulary.json"
 VOCAB_CHECKED = "2026-11-30"
 
 
+class _Codes(list):
+    """The codes of one vocabulary, carrying the enum's ``x-vocabulary`` mark."""
+
+    mark = "open"
+
+
+def _codes(node: dict[str, Any], values: list[str]) -> _Codes:
+    out = _Codes(values)
+    out.mark = node.get(VOCAB_MARK, "open")
+    return out
+
+
 def _schema_enum(spec: dict[str, Any], schema: str, *path: str) -> list[str]:
     node: Any = spec["components"]["schemas"][schema]
     for key in path:
         node = node["properties"][key] if key != "[]" else node["items"]
-    return [str(v) for v in node["enum"] if v is not None]
+    return _codes(node, [str(v) for v in node["enum"] if v is not None])
 
 
 def _archive_level_codes(spec: dict[str, Any]) -> list[str]:
@@ -4345,7 +4382,7 @@ def _archive_level_codes(spec: dict[str, Any]) -> list[str]:
 def _param_enum(spec: dict[str, Any], route: str, name: str) -> list[str]:
     for prm in spec["paths"][route]["get"].get("parameters", []):
         if isinstance(prm, dict) and prm.get("name") == name:
-            return [str(v) for v in prm["schema"]["enum"]]
+            return _codes(prm["schema"], [str(v) for v in prm["schema"]["enum"]])
     raise SystemExit(f"vocabulary: {route} has no parameter {name}")
 
 
@@ -4774,6 +4811,9 @@ def vocabulary_table(spec: dict[str, Any]) -> list[dict[str, Any]]:
             )
         out.append({
             "id": v["id"], "title": v["title"], "fields": v["fields"], "about": v["about"],
+            # A parameter described in prose (the archive level) has no enum and no mark. By the
+            # compatibility statement every vocabulary not marked closed is open.
+            "vocabulary": getattr(codes, "mark", "open"),
             "values": [{"code": c, "meaning": v["labels"][c],
                         "url": f"{DOCS_URL}/{VOCAB_SLUG}.html#{v['id']}-{_anchor(c)}"} for c in codes],
         })
@@ -4787,8 +4827,9 @@ def _anchor(code: str) -> str:
 def build_vocabulary_json(spec: dict[str, Any]) -> str:
     doc = {
         "name": "Live Tennis API tennis data vocabulary",
-        "description": ("The closed codes the Live Tennis API returns for tournaments, rounds, "
-                        "surfaces, results, rankings and charted shots, with their meanings."),
+        "description": ("The codes the Live Tennis API returns for tournaments, rounds, surfaces, "
+                        "results, rankings and charted shots, with their meanings. Each vocabulary "
+                        "is open or closed: an open one may gain codes within v1."),
         "url": f"{DOCS_URL}/{VOCAB_JSON}",
         "page": f"{DOCS_URL}/{VOCAB_SLUG}.html",
         "spec_version": spec["info"]["version"],
@@ -4816,16 +4857,20 @@ def _vocabulary_body(spec: dict[str, Any]) -> str:
             f"<tbody>{rows}</tbody></table>",
             v["title"] + " codes",
         )
+        mark = ("A closed vocabulary: it gains no code within v1." if v["vocabulary"] == "closed"
+                else "An open vocabulary: it may gain codes within v1.")
         sections.append(
             f'<h2 id="{v["id"]}">{E(v["title"])}</h2>\n<p>{E(v["about"])}</p>\n'
-            f'<p class="meta">Appears in {fields}.</p>\n{table}'
+            f'<p class="meta">Appears in {fields}. {mark}</p>\n{table}'
         )
     return (
         "<h2 id=\"use\">How to use these codes</h2>\n"
         "<p>Each code on this page is one the API can return. Where a field can be null, null "
         "is never one of these codes in disguise. It means the value is not known or does not "
-        "apply. The match outcome list can grow within v1, so treat a "
-        "value you do not recognise as unknown. Each code has its own link, so a schema or a "
+        "apply. Each vocabulary below says whether it is open or closed. An open one may gain codes "
+        "within v1, so treat a code you do not recognise as unknown. The rules are under "
+        f'<a href="./reference.html#{COMPAT_ID}">Compatibility within v1</a>. '
+        "Each code has its own link, so a schema or a "
         "column note can point at one meaning. The same table is published as "
         f'<a href="./{VOCAB_JSON}">{VOCAB_JSON}</a> for code that validates or labels the values.</p>\n'
         f'<nav aria-label="Vocabularies on this page"><ul>{"".join(toc)}</ul></nav>\n'
@@ -5184,6 +5229,157 @@ def build_sitemap(changelog_date: str = "") -> str:
     return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}\n</urlset>\n'
 
 
+# ------------------------------------------------------------------ release guards (1.13.105)
+# Spec extension keys. x-vocabulary marks an enum open or closed. x-since names the spec version
+# an operation arrived in. x-frames lists every stream message type with its own.
+VOCAB_MARK = "x-vocabulary"
+SINCE_KEY = "x-since"
+FRAMES_KEY = "x-frames"
+COMPAT_ID = "compatibility-within-v1"
+FRAMES_ID = "message-types"
+FRAMES_TITLE = "Stream message types and the version each arrived in"
+# The four closed vocabularies named in "Compatibility within v1". A side is a field whose values
+# are 1 (players.p1) and 2 (players.p2).
+CLOSED_VOCABULARIES = ("the fixture status", "tier", "the sides 1 and 2", "format")
+_SIDE_FIELDS = {"server", "returner", "winner", "point_winner", "pick_side", "side", "player"}
+_VERSION_RX = re.compile(r"^\d+\.\d+(?:\.\d+)?$")
+# The first spec text, 2026-07-19, carried the version 1.0 and has no changelog entry.
+FIRST_SPEC_VERSION = "1.0"
+
+
+def _version_key(version: str) -> tuple[int, ...]:
+    return tuple(int(p) for p in version.split("."))
+
+
+def version_problems(spec: dict[str, Any], entries: list[dict]) -> list[str]:
+    """info.version must equal the newest changelog heading, and that heading must be the highest.
+
+    Until 1.13.105 nothing tied the two together: both were edited by hand in one pull request,
+    and CI passed with a version bump and no heading."""
+    version = str(spec.get("info", {}).get("version", ""))
+    if not entries:
+        return ["CHANGELOG.md has no entry heading"]
+    newest = entries[0]["version"]
+    problems = []
+    if version != newest:
+        problems.append(f"info.version is {version!r}, the newest CHANGELOG.md heading is {newest!r}")
+    highest = max((e["version"] for e in entries), key=_version_key)
+    if highest != newest:
+        problems.append(f"the first CHANGELOG.md heading {newest} is not the highest version ({highest})")
+    return problems
+
+
+def _closed_by_rule(path: tuple[str, ...], values: list[Any], spec: dict[str, Any]) -> bool:
+    """Is this enum one of the four closed vocabularies? ``path`` is its location in the spec."""
+    if path == ("components", "schemas", "Fixture", "properties", "status"):
+        return True
+    if path[:4] == ("paths", "/fixtures", "get", "parameters") and path[-1] == "schema":
+        prm = spec["paths"]["/fixtures"]["get"]["parameters"][int(path[4])]
+        if isinstance(prm, dict) and prm.get("name") == "status":
+            return True
+    if path in (("components", "schemas", "Match", "properties", "tier"),
+                ("components", "schemas", "Tournament", "properties", "tier"),
+                ("components", "schemas", "Match", "properties", "format")):
+        return True
+    sides = [v for v in values if v is not None]
+    return bool(sides) and path[-1] in _SIDE_FIELDS and all(v in (1, 2) and v is not True for v in sides)
+
+
+def _vocabulary_problems(spec: dict[str, Any]) -> list[str]:
+    """Every enum carries x-vocabulary, open or closed, and closed means one of the four.
+
+    The reference renders the mark beside each enum. A new enum with no mark fails here, so a
+    reader is never left to guess whether a value can be added within v1. A closed mark outside
+    the four, or an open mark on one of them, contradicts the published statement and fails too."""
+    problems: list[str] = []
+
+    def walk(node: Any, path: tuple[str, ...]) -> None:
+        if isinstance(node, dict):
+            if isinstance(node.get("enum"), list):
+                mark = node.get(VOCAB_MARK)
+                where = "/".join(path)
+                if mark not in ("open", "closed"):
+                    problems.append(f"{where}: enum without {VOCAB_MARK}: open or closed")
+                elif (mark == "closed") != _closed_by_rule(path, node["enum"], spec):
+                    problems.append(f"{where}: marked {mark}, but the compatibility statement makes it "
+                                    f"{'closed' if mark == 'open' else 'open'}")
+            elif VOCAB_MARK in node:
+                problems.append(f"{'/'.join(path)}: {VOCAB_MARK} on a schema with no enum")
+            for key, value in node.items():
+                if key not in ("x-codeSamples", "example", "examples"):
+                    walk(value, path + (str(key),))
+        elif isinstance(node, list):
+            for i, value in enumerate(node):
+                walk(value, path + (str(i),))
+
+    walk(spec, ())
+    return problems
+
+
+def since_problems(spec: dict[str, Any], entries: list[dict]) -> list[str]:
+    """Each operation and each stream message type names the spec version it arrived in.
+
+    The version must be the first spec text or a version with a changelog entry, and not later
+    than info.version. So a new operation in a release carries that release's own number."""
+    released = {e["version"] for e in entries} | {FIRST_SPEC_VERSION}
+    current = str(spec["info"]["version"])
+    problems: list[str] = []
+
+    def check(label: str, since: Any) -> None:
+        since = str(since) if since is not None else ""
+        if not _VERSION_RX.match(since):
+            problems.append(f"{label}: no {SINCE_KEY} version")
+        elif since not in released:
+            problems.append(f"{label}: {SINCE_KEY} {since} has no CHANGELOG.md entry")
+        elif _version_key(since) > _version_key(current):
+            problems.append(f"{label}: {SINCE_KEY} {since} is later than info.version {current}")
+
+    for path, item in spec.get("paths", {}).items():
+        for method, op in item.items():
+            if method in ("get", "post", "put", "patch", "delete") and isinstance(op, dict):
+                check(f"{method.upper()} {path}", op.get(SINCE_KEY))
+    frames = (spec.get(FRAMES_KEY) or {}).get("frames")
+    if not isinstance(frames, list) or not frames:
+        return problems + [f"{FRAMES_KEY}.frames is missing"]
+    seen: set[str] = set()
+    schemas = spec.get("components", {}).get("schemas", {})
+    for frame in frames:
+        kind = frame.get("type") if isinstance(frame, dict) else None
+        if not kind:
+            problems.append(f"{FRAMES_KEY}: a frame with no type")
+            continue
+        if kind in seen:
+            problems.append(f"{FRAMES_KEY}: {kind} is listed twice")
+        seen.add(kind)
+        check(f"frame {kind}", frame.get("since"))
+        if frame.get("schema") is not None and frame["schema"] not in schemas:
+            problems.append(f"{FRAMES_KEY}: {kind} names the schema {frame['schema']}, which the spec lacks")
+    return problems
+
+
+def frames_table_html(spec: dict[str, Any], schema_href: str) -> str:
+    """The x-frames list as a table: type, how to receive it, its schema, the version it arrived in."""
+    block = spec.get(FRAMES_KEY) or {}
+    rows = []
+    for f in block.get("frames", []):
+        signal = (f'<code>signals:["{E(f["signal"])}"]</code>' if f.get("signal")
+                  else "every subscription")
+        schema = (f'<a href="{schema_href}schema-{E(f["schema"].lower())}">{E(f["schema"])}</a>'
+                  if f.get("schema") else "described in the text")
+        rows.append(f'<tr><td><code>{E(f["type"])}</code></td><td>{signal}</td>'
+                    f'<td>{schema}</td><td>{E(str(f["since"]))}</td></tr>')
+    return (
+        f"<p>{md_inline(block.get('description', ''))}</p>\n"
+        + scrollx(
+            f"<table>{vh_caption(FRAMES_TITLE)}"
+            '<thead><tr><th scope="col">Type</th><th scope="col">Received with</th>'
+            '<th scope="col">Shape</th><th scope="col">In the spec since</th></tr></thead>'
+            "<tbody>" + "".join(rows) + "</tbody></table>",
+            FRAMES_TITLE,
+        )
+    )
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true", help="fail if generated output is stale")
@@ -5196,8 +5392,12 @@ def main() -> int:
     sample_problems = build_code_samples.check() or _samples_match_clients_page()
     if sample_problems:
         raise SystemExit("code samples:\n  " + "\n  ".join(sample_problems))
-    reference = build_html(spec)
     entries = changelog_entries(CHANGELOG.read_text(encoding="utf-8"))
+    contract = (version_problems(spec, entries) + _vocabulary_problems(spec)
+                + since_problems(spec, entries))
+    if contract:
+        raise SystemExit("spec contract:\n  " + "\n  ".join(contract))
+    reference = build_html(spec)
     changelog_html, changelog_date = build_changelog(spec, reference, entries)
     changelog_atom, changelog_json = build_changelog_feeds(spec, entries)
     topics = build_topic_pages(spec, reference)

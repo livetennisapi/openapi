@@ -1,0 +1,60 @@
+run_date,spec,response,generator,target,generate,build,smoke,notes,spec_version
+2026-12-27,S,base,openapi-generator,python,pass,pass,pass,"",1.13.105
+2026-12-27,S,known,openapi-generator,python,pass,pass,pass,"",1.13.105
+2026-12-27,S,unknown,openapi-generator,python,pass,pass,fail,"pydantic_core._pydantic_core.ValidationError: 1 validation error for Fixture",1.13.105
+2026-12-27,S,base,openapi-generator,typescript-fetch,pass,pass,pass,"",1.13.105
+2026-12-27,S,known,openapi-generator,typescript-fetch,pass,pass,pass,"",1.13.105
+2026-12-27,S,unknown,openapi-generator,typescript-fetch,pass,pass,pass,"",1.13.105
+2026-12-27,S,base,openapi-generator,go,pass,pass,pass,"",1.13.105
+2026-12-27,S,known,openapi-generator,go,pass,pass,pass,"",1.13.105
+2026-12-27,S,unknown,openapi-generator,go,pass,pass,pass,"",1.13.105
+2026-12-27,S,base,openapi-generator,java,pass,pass,pass,"",1.13.105
+2026-12-27,S,known,openapi-generator,java,pass,pass,pass,"",1.13.105
+2026-12-27,S,unknown,openapi-generator,java,pass,pass,pass,"",1.13.105
+2026-12-27,S,base,openapi-generator,csharp,pass,pass,pass,"",1.13.105
+2026-12-27,S,known,openapi-generator,csharp,pass,pass,pass,"",1.13.105
+2026-12-27,S,unknown,openapi-generator,csharp,pass,pass,fail,"Unhandled exception. System.Text.Json.JsonException: The JSON value could not be converted to livetennisapi_gen.Model.Fixture. Path: $[0] | LineNumber: 0 | BytePositionInLine: 231.",1.13.105
+2026-12-27,S,base,openapi-typescript,typescript,pass,pass,pass,"",1.13.105
+2026-12-27,S,known,openapi-typescript,typescript,pass,pass,pass,"",1.13.105
+2026-12-27,S,unknown,openapi-typescript,typescript,pass,pass,pass,"",1.13.105
+2026-12-27,S,base,oapi-codegen,go,pass,pass,pass,"",1.13.105
+2026-12-27,S,known,oapi-codegen,go,pass,pass,pass,"",1.13.105
+2026-12-27,S,unknown,oapi-codegen,go,pass,pass,pass,"",1.13.105
+2026-12-27,Snn,known,openapi-generator,python,pass,pass,pass,"",1.13.105
+2026-12-27,Snn,unknown,openapi-generator,python,pass,pass,fail,"pydantic_core._pydantic_core.ValidationError: 1 validation error for Fixture",1.13.105
+2026-12-27,Snn,known,openapi-generator,typescript-fetch,pass,pass,pass,"",1.13.105
+2026-12-27,Snn,unknown,openapi-generator,typescript-fetch,pass,pass,pass,"",1.13.105
+2026-12-27,Snn,known,openapi-generator,go,pass,pass,pass,"",1.13.105
+2026-12-27,Snn,unknown,openapi-generator,go,pass,pass,pass,"",1.13.105
+2026-12-27,Snn,known,openapi-generator,java,pass,pass,pass,"",1.13.105
+2026-12-27,Snn,unknown,openapi-generator,java,pass,pass,fail,"Exception in thread main java.lang.IllegalArgumentException: Unexpected value 'R256'",1.13.105
+2026-12-27,Snn,known,openapi-generator,csharp,pass,pass,pass,"",1.13.105
+2026-12-27,Snn,unknown,openapi-generator,csharp,pass,pass,fail,"Unhandled exception. System.Text.Json.JsonException: The JSON value could not be converted to livetennisapi_gen.Model.Fixture. Path: $[0] | LineNumber: 0 | BytePositionInLine: 231.",1.13.105
+2026-12-27,Snn,known,openapi-typescript,typescript,pass,pass,pass,"",1.13.105
+2026-12-27,Snn,unknown,openapi-typescript,typescript,pass,pass,pass,"",1.13.105
+2026-12-27,Snn,known,oapi-codegen,go,pass,pass,pass,"",1.13.105
+2026-12-27,Snn,unknown,oapi-codegen,go,pass,pass,pass,"",1.13.105
+2026-12-27,Splus,unknown,openapi-generator,python,pass,pass,pass,"",1.13.105
+2026-12-27,Splus,unknown,openapi-generator,typescript-fetch,pass,pass,pass,"",1.13.105
+2026-12-27,Splus,unknown,openapi-generator,go,pass,pass,pass,"",1.13.105
+2026-12-27,Splus,unknown,openapi-generator,java,pass,pass,pass,"",1.13.105
+2026-12-27,Splus,unknown,openapi-generator,csharp,pass,pass,pass,"",1.13.105
+2026-12-27,Splus,unknown,openapi-typescript,typescript,pass,pass,pass,"",1.13.105
+2026-12-27,Splus,unknown,oapi-codegen,go,pass,pass,pass,"",1.13.105
+2026-12-27,Sopen,unknown,openapi-generator,python,pass,pass,pass,"",1.13.105
+2026-12-27,Sopen,unknown,openapi-generator,typescript-fetch,pass,pass,pass,"",1.13.105
+2026-12-27,Sopen,unknown,openapi-generator,go,pass,pass,pass,"",1.13.105
+2026-12-27,Sopen,unknown,openapi-generator,java,pass,pass,pass,"",1.13.105
+2026-12-27,Sopen,unknown,openapi-generator,csharp,pass,pass,pass,"",1.13.105
+2026-12-27,Sopen,unknown,openapi-typescript,typescript,pass,pass,pass,"",1.13.105
+2026-12-27,Sopen,unknown,oapi-codegen,go,pass,pass,pass,"",1.13.105
+2026-12-27,S-enumUnknownDefaultCase,base,openapi-generator,python,pass,pass,pass,"",1.13.105
+2026-12-27,S-enumUnknownDefaultCase,unknown,openapi-generator,python,pass,pass,fail,"pydantic_core._pydantic_core.ValidationError: 1 validation error for Fixture",1.13.105
+2026-12-27,S-enumUnknownDefaultCase,base,openapi-generator,typescript-fetch,pass,pass,pass,"",1.13.105
+2026-12-27,S-enumUnknownDefaultCase,unknown,openapi-generator,typescript-fetch,pass,pass,pass,"",1.13.105
+2026-12-27,S-enumUnknownDefaultCase,base,openapi-generator,go,pass,pass,pass,"",1.13.105
+2026-12-27,S-enumUnknownDefaultCase,unknown,openapi-generator,go,pass,pass,pass,"",1.13.105
+2026-12-27,S-enumUnknownDefaultCase,base,openapi-generator,java,pass,pass,pass,"",1.13.105
+2026-12-27,S-enumUnknownDefaultCase,unknown,openapi-generator,java,pass,pass,pass,"",1.13.105
+2026-12-27,S-enumUnknownDefaultCase,base,openapi-generator,csharp,pass,pass,pass,"",1.13.105
+2026-12-27,S-enumUnknownDefaultCase,unknown,openapi-generator,csharp,pass,pass,fail,"Unhandled exception. System.Text.Json.JsonException: The JSON value could not be converted to livetennisapi_gen.Model.Fixture. Path: $[0] | LineNumber: 0 | BytePositionInLine: 231.",1.13.105

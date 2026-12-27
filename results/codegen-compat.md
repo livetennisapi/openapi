@@ -74,8 +74,59 @@ Go constant. `scripts/codegen-compat/oapi_codegen_prep.py` writes a copy of the 
 `x-go-name: PlayerIDs` on the parameter and `null` removed from those enums. The
 `type` arrays still mark the fields as nullable. The API itself is unchanged.
 
+## Unknown values (27 December 2026)
+
+Run on 27 December 2026 against `docs/openapi.json`, spec version 1.13.105, with the same
+generators. Compatibility within v1 lets an open vocabulary gain a value. A client should read a
+value it does not know as "other". So each target was generated from the published spec and
+then read a fixtures page whose rows carry `round_code: R256`, a value the spec does not list.
+`round_code` is nullable. A second copy of the spec made it a non-nullable string enum, which is
+the shape of `RankingRecord.system`. The raw rows are in
+[codegen-unknown-values.csv](codegen-unknown-values.csv).
+
+```bash
+scripts/codegen-compat/unknown_values.sh /tmp/unknown-work results/codegen-unknown-values.csv
+```
+
+The script needs no docker. It downloads the pinned toolchains once, into the work folder. The
+versions are in [codegen-unknown-values.toolchain.txt](codegen-unknown-values.toolchain.txt).
+The generators are the same. Java 21 and Maven 3.9.9 run without an image, and the .NET SDK is
+10.0.405.
+
+With the recorded page, all seven targets still generate, build and pass the smoke call on
+1.13.105 with the fixes above. The Java smoke call now passes nine arguments, because
+`GET /fixtures` has nine parameters.
+
+| Generator | Target | Unknown value, nullable field | Unknown value, non-nullable field | Spec that lists the value | Open enums as plain values |
+|---|---|---|---|---|---|
+| openapi-generator | python | refused | refused | passes | passes |
+| openapi-generator | typescript-fetch | passes | passes | passes | passes |
+| openapi-generator | go | passes | passes | passes | passes |
+| openapi-generator | java | passes | refused | passes | passes |
+| openapi-generator | csharp | refused | refused | passes | passes |
+| openapi-typescript | TypeScript types | passes | passes | passes | passes |
+| oapi-codegen | go | passes | passes | passes | passes |
+
+"Refused" means the generated client threw while it read the page. Python raised a pydantic
+`ValidationError`. Java raised `IllegalArgumentException: Unexpected value 'R256'`. C# raised a
+`JsonException` for the `Fixture` model. The generated Go of openapi-generator keeps an inline
+enum as a plain string, and the two TypeScript targets do not check values at run time.
+
+**The fix.** Generate those clients from a copy of the spec in which every enum marked
+`x-vocabulary: open` is a plain value. The closed vocabularies keep their enums. With that
+copy all seven targets read the unknown value:
+
+```bash
+jq 'walk(if type == "object" and .["x-vocabulary"] == "open" then del(.enum) else . end)' \
+  docs/openapi.json > openapi.open.json
+```
+
+openapi-generator's `enumUnknownDefaultCase=true` option did not help here. With it, the Python
+and C# clients still refused the value on the nullable field. It was not run on the
+non-nullable one.
+
 ## Limits
 
-One run on one machine, with the versions above. A pass means the client built and one
+Each run was one run on one machine, with the versions it records. A pass means the client built and one
 read parsed a recorded response. The live API was not called. It does not cover every endpoint, every model or
 the push feed.

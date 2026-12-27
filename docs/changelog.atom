@@ -3,13 +3,53 @@
 <id>https://docs.livetennisapi.com/changelog.html</id>
 <title type="text">Live Tennis API changelog</title>
 <subtitle type="text">Every change to the Live Tennis API specification, dated and versioned, newest first.</subtitle>
-<updated>2026-12-26T00:00:00Z</updated>
+<updated>2026-12-27T00:00:00Z</updated>
 <link rel="self" type="application/atom+xml" href="https://docs.livetennisapi.com/changelog.atom"/>
 <link rel="alternate" type="text/html" href="https://docs.livetennisapi.com/changelog.html"/>
 <link rel="alternate" type="application/feed+json" href="https://docs.livetennisapi.com/changelog.json"/>
 <author><name>Live Tennis API</name><uri>https://livetennisapi.com</uri></author>
 <icon>https://docs.livetennisapi.com/icon-256.png</icon>
 <rights type="text">MIT licence, https://github.com/livetennisapi/openapi/blob/main/LICENSE</rights>
+<entry>
+<id>https://docs.livetennisapi.com/changelog.html#v1.13.105</id>
+<title type="text">1.13.105: Compatibility within v1, and 13 more changes</title>
+<published>2026-12-27T00:00:00Z</published>
+<updated>2026-12-27T00:00:00Z</updated>
+<link rel="alternate" type="text/html" href="https://docs.livetennisapi.com/changelog.html#v1.13.105"/>
+<category term="Added"/>
+<category term="Fixed"/>
+<category term="Changed"/>
+<category term="JavaScript 1.10.4" scheme="https://docs.livetennisapi.com/client-libraries.html"/>
+<category term="Go 1.3.1" scheme="https://docs.livetennisapi.com/client-libraries.html"/>
+<category term="Go 1.2.1" scheme="https://docs.livetennisapi.com/client-libraries.html"/>
+<category term=".NET 1.2.2" scheme="https://docs.livetennisapi.com/client-libraries.html"/>
+<category term="Swift 1.2.2" scheme="https://docs.livetennisapi.com/client-libraries.html"/>
+<category term="langchain-livetennis 0.2.1" scheme="https://docs.livetennisapi.com/client-libraries.html"/>
+<summary type="text">Added: Compatibility within v1. Every enum says whether it is open or closed. Plus 12 more changes.</summary>
+<content type="html">&lt;h3&gt;Added&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Compatibility within v1.&lt;/strong&gt; A new section of the spec description states what we may add and what never changes inside v1. It also names the closed vocabularies and says what your client should do. A removal is announced in the changelog at least 90 days ahead. The README states the same rules.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Every enum says whether it is open or closed.&lt;/strong&gt; Each enumerated field and parameter carries &lt;code&gt;x-vocabulary: open&lt;/code&gt; or &lt;code&gt;x-vocabulary: closed&lt;/code&gt;, and the reference prints the word beside its values. Four vocabularies are closed: the fixture &lt;code&gt;status&lt;/code&gt;, &lt;code&gt;tier&lt;/code&gt;, the sides &lt;code&gt;1&lt;/code&gt; and &lt;code&gt;2&lt;/code&gt;, and &lt;code&gt;format&lt;/code&gt;. Every other vocabulary is open, the match &lt;code&gt;outcome&lt;/code&gt; included. The vocabulary page and its JSON file carry the same mark.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Each operation and stream message type names the spec version it arrived in.&lt;/strong&gt; Every operation carries &lt;code&gt;x-since&lt;/code&gt;. The new root list &lt;code&gt;x-frames&lt;/code&gt; names every message type of the native WebSocket and the push feed. Each carries its own version and the &lt;code&gt;signals&lt;/code&gt; value that turns it on. The reference and the push feed page show both as tables.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Generated clients and unknown values.&lt;/strong&gt; Some generated clients refuse a value their enum does not list. The README and &lt;code&gt;results/codegen-compat.md&lt;/code&gt; name the generators that did so on 27 Dec 2026. They also give the one command that makes such a client accept the value.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Fixed&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Odds documentation: one retention rule per kind of tick.&lt;/strong&gt; A sentence said all ticks are deleted after 30 days. That was wrong for in-play ticks, and the sentence is gone. &lt;code&gt;GET /matches/{matchId}/prices&lt;/code&gt; states the four rules, and the other two price routes point to them. Behaviour did not change.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Live points are on for every ULTRA key&lt;/strong&gt;, on both streaming feeds and on webhooks. The reference said they were off by default. The &lt;code&gt;/ws-token&lt;/code&gt; description now says when each channel family appears, and that &lt;code&gt;divergence&lt;/code&gt; is not available at present. Behaviour did not change.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Per-point price history: &lt;code&gt;lag_seconds&lt;/code&gt; carries no sign.&lt;/strong&gt; The reference promised a negative lag for a quote observed after the point. No field carries that sign. The text now gives the measured share of such quotes and says not to treat a row&amp;#x27;s price as known before the point.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;The match &lt;code&gt;outcome&lt;/code&gt; is an open vocabulary.&lt;/strong&gt; Its description called it closed in the first sentence and open in the last.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Analysis: the &lt;code&gt;has_analysis&lt;/code&gt; filter says which analysis needs a mapped market.&lt;/strong&gt; The pregame profiles and the market-free model number need none.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Live points: how late the serve and outcome tags land is stated per tag and tour&lt;/strong&gt;, measured on 27 Dec 2026. UTR rows carry no outcome tag. A few ITF singles matches carry a serve number, and the reference now says so.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Live points: a later &lt;code&gt;point_update&lt;/code&gt; replaces a row&amp;#x27;s tags, nulls included.&lt;/strong&gt; The reference said a stated tag only ever fills a null.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Live points: ITF doubles draws now state ace and double fault on most matches.&lt;/strong&gt; The reference called them a growing minority.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Live points: the cadence figures were measured again&lt;/strong&gt;, for 20 to 26 Dec 2026.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Changed&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;The client libraries page names the current releases.&lt;/strong&gt; Nine rows were behind their registries. Python now reads 1.8.1, JavaScript 1.10.4 and Go 1.3.1. PHP reads 1.2.1, .NET 1.2.2 and Swift 1.2.2. The MCP server reads 1.7.2, the AI SDK tools 1.3.3 and the LangChain integration 0.2.1. The code samples name the same client versions. None of these releases changed a method name.&lt;/li&gt;
+&lt;/ul&gt;</content>
+</entry>
 <entry>
 <id>https://docs.livetennisapi.com/changelog.html#v1.13.104</id>
 <title type="text">1.13.104: Monthly packages rebuilt with a correction file, label rebuild-2026-12-24, and 5 more changes</title>
