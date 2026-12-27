@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Live Tennis API
-  version: "1.13.105"
+  version: "1.13.106"
   contact:
     name: Live Tennis API
     url: https://livetennisapi.com
@@ -1311,13 +1311,7 @@ paths:
           description: Withdrawals on this match, oldest first
           content:
             application/json:
-              schema:
-                type: object
-                properties:
-                  match_id: { type: integer }
-                  data:
-                    type: array
-                    items: { $ref: "#/components/schemas/ScoreWithdrawal" }
+              schema: { $ref: "#/components/schemas/ScoreWithdrawals" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/UpgradeRequired" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -4721,7 +4715,7 @@ paths:
         - name: kind
           in: query
           required: false
-          schema: { type: string, enum: [tape, rankings, rally, archive, elo, archive_tape], x-vocabulary: open, default: tape }
+          schema: { type: string, enum: [tape, rankings, rally, archive, elo, archive_tape, ranking_tables], x-vocabulary: open, default: tape }
           description: >-
             Package family. `tape` (default) = monthly point-by-point match
             tapes; `rankings` = as-of ranking records (ULTRA); `rally` = the
@@ -4740,7 +4734,11 @@ paths:
             not an accruing monthly stream. The default means a tape-only
             client never sees a new kind of row appear. The 1967 `archive`
             file holds the 35 results of events that began in that year's
-            last week.
+            last week. `ranking_tables` = every position of every published
+            week of the `atp`, `wta`, `atp_doubles` and `wta_doubles` tables,
+            as YEARLY exports. It needs ULTRA, a History Pro/Business
+            subscription or an active one-off package window, the gate of
+            `rankings`.
         - name: year
           in: query
           required: false
@@ -4882,22 +4880,25 @@ paths:
           in: path
           required: true
           description: >-
-            Calendar month, `YYYY-MM` — except for the yearly kinds (`rally`,
-            `archive`, `elo`, `archive_tape`), where it is the bare year
-            `YYYY` (`400 bad_period` otherwise).
+            Calendar month, `YYYY-MM`. The yearly kinds (`rally`, `archive`,
+            `elo`, `archive_tape`, `ranking_tables`) take the bare year `YYYY`.
+            Any other form is a `400 bad_period`.
           schema: { type: string, pattern: '^\d{4}(-\d{2})?$' }
         - name: kind
           in: query
           required: false
-          schema: { type: string, enum: [tape, rankings, rally, archive, elo, archive_tape], x-vocabulary: open, default: tape }
+          schema: { type: string, enum: [tape, rankings, rally, archive, elo, archive_tape, ranking_tables], x-vocabulary: open, default: tape }
           description: >-
-            Package family; `rankings`, `rally`, `elo` and `archive_tape` require ULTRA, a History
+            Package family. `rankings`, `rally`, `elo` and `archive_tape` require ULTRA, a History
             Pro/Business subscription, or an active one-off package window (changed 2026-08-19).
             `rally` = the yearly charted rally corpus exports; `archive` =
             the yearly results archive (1967–2022) exports, same entitlement
             as the tape packages; `elo` = the yearly as-of Elo tape exports;
             `archive_tape` = the yearly reconstructed 2013–2022 point-by-point
             tape exports (`period` 2013 through 2022 — no other year exists).
+            `ranking_tables` = the yearly exports of the full weekly ranking
+            tables, on the gate of `rankings`. The listing names the years that
+            are built.
         - name: format
           in: query
           required: false
@@ -6786,15 +6787,7 @@ paths:
           description: Every live match as a broadcast object
           content:
             application/json:
-              schema:
-                type: object
-                required: [data, count, served_at]
-                properties:
-                  data:
-                    type: array
-                    items: { $ref: "#/components/schemas/BroadcastObject" }
-                  count: { type: integer }
-                  served_at: { type: string, format: date-time }
+              schema: { $ref: "#/components/schemas/BroadcastSlate" }
         "304": { description: Unchanged since the `ETag` you sent }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
@@ -7919,9 +7912,19 @@ components:
               - 'null'
             reason:
               type: string
+              enum:
+              - illegal_completed_set
+              - corrupt_games
+              - ragged_games
+              - unverified
+              - side_mirror
+              - uncorroborated_jump
+              - uncorroborated_set_jump
+              - foreign_final
+              x-vocabulary: open
               description: >-
-                Why the state was refused, as one slug. The type is an open
-                string, so a new value can be added within v1. Eight values
+                Why the state was refused, as one slug. The vocabulary is
+                open, so a new value can be added within v1. Eight values
                 exist today. Four judge the state itself.
                 `illegal_completed_set` is a completed set at a score no set
                 can end on. `corrupt_games` is a games value that cannot be
@@ -8034,10 +8037,17 @@ components:
           description: Stable slug, e.g. `deciding-set-level-rule-2026-08-18`.
         kind:
           type: string
+          enum:
+          - pricing_rule
+          - version_stamp
+          - field_orientation
+          - field_repair
+          x-vocabulary: open
           description: >-
             The incident's family. Current values are `pricing_rule`,
-            `version_stamp`, `field_orientation` and `field_repair`. The live
-            list is in `meta.kinds`.
+            `version_stamp`, `field_orientation` and `field_repair`. The
+            vocabulary is open, so a new value can be added within v1. The
+            live list is in `meta.kinds`.
         title:
           type: string
         window_utc:
@@ -9811,6 +9821,34 @@ components:
             round) at a Grand Slam.
             Bind this, not `round`, where a qualifying Final must not read as
             a final. It is the last field, so every earlier field keeps its position.
+    BroadcastSlate:
+      type: object
+      description: >-
+        The body of `GET /broadcast/live`, the slate for a ticker or a wall.
+        It holds one BroadcastObject per live match.
+      required: [data, count, served_at]
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/BroadcastObject" }
+        count:
+          type: integer
+          description: The number of objects in `data`, at most 200.
+        served_at:
+          type: string
+          format: date-time
+          description: The UTC instant the slate was built.
+    ScoreWithdrawals:
+      type: object
+      description: >-
+        The body of `GET /matches/{matchId}/withdrawals`, the durable record of
+        the score states withdrawn on one match.
+      properties:
+        match_id: { type: integer }
+        data:
+          type: array
+          description: Oldest withdrawal first. Empty when nothing was withdrawn.
+          items: { $ref: "#/components/schemas/ScoreWithdrawal" }
     ScoreWithdrawal:
       type: object
       description: >-
@@ -10895,12 +10933,23 @@ components:
         the CSV one row per record, one file per YEAR; the files are written
         in primary-key order, so a rebuild of the same data is byte-identical
         and the published `sha256` is a real checksum.
+        For `kind=ranking_tables` (the full weekly tables, on the gate of
+        `rankings`) each JSONL line is one table position. It carries the
+        field set of the listing mode of `GET /rankings` for that week, built
+        by the same code. The files cover `atp`, `wta`, `atp_doubles` and
+        `wta_doubles`, every position whether or not we track the player.
+        `player_id` is null for a player outside our roster. Two doubles
+        partners who share a rank take two lines. The ITF circuits are not in
+        these files. The CSV columns are `system`, `tour`, `effective_date`,
+        `rank`, `player_name`, `player_id` and `points`, in that order. There
+        is one file per YEAR, sorted by system, week, rank and name, so a
+        rebuild of the same data is byte-identical.
       properties:
         period:
           type: string
           description: >-
-            Calendar month, `YYYY-MM` — or the bare year `YYYY` on the yearly
-            `rally`/`archive`/`elo`/`archive_tape` kinds.
+            Calendar month, `YYYY-MM`, or the bare year `YYYY` on the yearly
+            `rally`/`archive`/`elo`/`archive_tape`/`ranking_tables` kinds.
         status:
           type: string
           enum: [ready]
@@ -10923,9 +10972,10 @@ components:
                 enum: [gzip]
                 x-vocabulary: open
                 description: >-
-                  Present only on compressed files (the yearly kinds and the
-                  points_complete addendum ship gzipped). `bytes` and `sha256`
-                  cover the COMPRESSED bytes — exactly what you download.
+                  Present only on a compressed file. Today those are the
+                  `rally` and `archive` yearly files and the points_complete
+                  addendum, all gzipped. `bytes` and `sha256` cover the
+                  COMPRESSED bytes, exactly what you download.
               label:
                 type: string
                 description: >-
@@ -10975,7 +11025,7 @@ components:
             (`rankings`, `elo`, …).
         kind:
           type: string
-          enum: [tape, rankings, rally, archive, elo, archive_tape]
+          enum: [tape, rankings, rally, archive, elo, archive_tape, ranking_tables]
           x-vocabulary: open
           description: >-
             Present only on non-tape packages, so the shape a tape client
@@ -10986,7 +11036,9 @@ components:
             an `elo` package `row_count` is the number of rating records; on an
             `archive_tape` package `match_count` is the reconstructed tapes in
             that year and `row_count` their score rows (97,901 and 14,340,663
-            across the ten years).
+            across the ten years). On a `ranking_tables` package `match_count`
+            is the number of weekly tables, one per system and week, and
+            `row_count` the number of positions.
     Coverage:
       type: string
       enum: [from_start, partial, reconstructed, reconstructed_partial, none]

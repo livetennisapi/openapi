@@ -15,6 +15,42 @@
  ],
  "items": [
   {
+   "id": "https://docs.livetennisapi.com/changelog.html#v1.13.106",
+   "url": "https://docs.livetennisapi.com/changelog.html#v1.13.106",
+   "title": "1.13.106: The package kind vocabulary lists ranking_tables, and 3 more changes",
+   "summary": "Added: The package kind vocabulary lists ranking_tables. verdict.reason and Incident.kind are enums marked open. Plus 2 more changes.",
+   "content_html": "<h3>Added</h3>\n<ul>\n<li><strong>The package <code>kind</code> vocabulary lists <code>ranking_tables</code>.</strong> Both package routes already took this kind, and the spec did not list it. <code>GET /history/packages?kind=ranking_tables</code> lists the built years of the full weekly ranking tables, one file set per year. <code>GET /history/packages/{period}?kind=ranking_tables</code> returns one year, with <code>period</code> as <code>YYYY</code>. The files hold every position of every published week of <code>atp</code>, <code>wta</code>, <code>atp_doubles</code> and <code>wta_doubles</code>, whether or not we track the player. Each JSONL line has the field set of the <code>GET /rankings</code> listing for its week. The CSV columns are named in <code>HistoryPackage</code>. It needs ULTRA, a History Pro/Business subscription or an active one-off package window, the same as <code>rankings</code>. The value is new in the <code>kind</code> parameter of both routes and in <code>HistoryPackage.kind</code>. The <code>bad_period</code> row on the errors page names it among the yearly kinds.</li>\n<li><strong><code>verdict.reason</code> and <code>Incident.kind</code> are enums marked open.</strong> Both listed their values in the description only. The values are unchanged: eight reasons and four incident kinds. Each field now carries <code>x-vocabulary: open</code>, so a new value can still arrive within v1. In 1.13.103 we kept <code>reason</code> a plain string so that a client which checks enum values would accept a new one. Since 1.13.105 each enum carries an open or closed mark, so a listed value no longer reads as a closed list. If your generated client checks enum values, generate it as the README says under &quot;Unknown values&quot;.</li>\n<li><strong><code>BroadcastSlate</code> and <code>ScoreWithdrawals</code> are named schemas.</strong> They are the bodies of <code>GET /broadcast/live</code> and <code>GET /matches/{matchId}/withdrawals</code>. Their fields are the ones the spec wrote inline before. A client generated from this spec gets a type with each name, and the reference links each body to its table. No response changed.</li>\n</ul>\n<h3>Fixed</h3>\n<ul>\n<li><strong>The <code>compression</code> key of a package file says which files are gzipped.</strong> It said every yearly kind ships gzipped. Only the <code>rally</code> and <code>archive</code> yearly files and the points_complete addendum do. The <code>elo</code>, <code>archive_tape</code> and <code>ranking_tables</code> files are not compressed. Read <code>compression</code> on each file entry. Behaviour did not change.</li>\n</ul>",
+   "date_published": "2026-12-27T00:00:00Z",
+   "tags": [
+    "Added",
+    "Fixed"
+   ],
+   "_livetennisapi": {
+    "about": "https://docs.livetennisapi.com/llms.txt",
+    "version": "1.13.106",
+    "date": "2026-12-27",
+    "sections": [
+     {
+      "name": "Added",
+      "items": [
+       "The package kind vocabulary lists ranking_tables. Both package routes already took this kind, and the spec did not list it. GET /history/packages?kind=ranking_tables lists the built years of the full weekly ranking tables, one file set per year. GET /history/packages/{period}?kind=ranking_tables returns one year, with period as YYYY. The files hold every position of every published week of atp, wta, atp_doubles and wta_doubles, whether or not we track the player. Each JSONL line has the field set of the GET /rankings listing for its week. The CSV columns are named in HistoryPackage. It needs ULTRA, a History Pro/Business subscription or an active one-off package window, the same as rankings. The value is new in the kind parameter of both routes and in HistoryPackage.kind. The bad_period row on the errors page names it among the yearly kinds.",
+       "verdict.reason and Incident.kind are enums marked open. Both listed their values in the description only. The values are unchanged: eight reasons and four incident kinds. Each field now carries x-vocabulary: open, so a new value can still arrive within v1. In 1.13.103 we kept reason a plain string so that a client which checks enum values would accept a new one. Since 1.13.105 each enum carries an open or closed mark, so a listed value no longer reads as a closed list. If your generated client checks enum values, generate it as the README says under \"Unknown values\".",
+       "BroadcastSlate and ScoreWithdrawals are named schemas. They are the bodies of GET /broadcast/live and GET /matches/{matchId}/withdrawals. Their fields are the ones the spec wrote inline before. A client generated from this spec gets a type with each name, and the reference links each body to its table. No response changed."
+      ],
+      "notes": []
+     },
+     {
+      "name": "Fixed",
+      "items": [
+       "The compression key of a package file says which files are gzipped. It said every yearly kind ships gzipped. Only the rally and archive yearly files and the points_complete addendum do. The elo, archive_tape and ranking_tables files are not compressed. Read compression on each file entry. Behaviour did not change."
+      ],
+      "notes": []
+     }
+    ],
+    "client_libraries": []
+   }
+  },
+  {
    "id": "https://docs.livetennisapi.com/changelog.html#v1.13.105",
    "url": "https://docs.livetennisapi.com/changelog.html#v1.13.105",
    "title": "1.13.105: Compatibility within v1, and 13 more changes",

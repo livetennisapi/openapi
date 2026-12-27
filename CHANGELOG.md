@@ -5,6 +5,16 @@ All notable changes to the specification are recorded here.
 The API surface is versioned as `v1`. What may change inside `v1`, and what never does,
 is stated under "Compatibility within v1" in the description of `openapi.yaml`.
 
+## [1.13.106] - 2026-12-27
+
+### Added
+- **The package `kind` vocabulary lists `ranking_tables`.** Both package routes already took this kind, and the spec did not list it. `GET /history/packages?kind=ranking_tables` lists the built years of the full weekly ranking tables, one file set per year. `GET /history/packages/{period}?kind=ranking_tables` returns one year, with `period` as `YYYY`. The files hold every position of every published week of `atp`, `wta`, `atp_doubles` and `wta_doubles`, whether or not we track the player. Each JSONL line has the field set of the `GET /rankings` listing for its week. The CSV columns are named in `HistoryPackage`. It needs ULTRA, a History Pro/Business subscription or an active one-off package window, the same as `rankings`. The value is new in the `kind` parameter of both routes and in `HistoryPackage.kind`. The `bad_period` row on the errors page names it among the yearly kinds.
+- **`verdict.reason` and `Incident.kind` are enums marked open.** Both listed their values in the description only. The values are unchanged: eight reasons and four incident kinds. Each field now carries `x-vocabulary: open`, so a new value can still arrive within v1. In 1.13.103 we kept `reason` a plain string so that a client which checks enum values would accept a new one. Since 1.13.105 each enum carries an open or closed mark, so a listed value no longer reads as a closed list. If your generated client checks enum values, generate it as the README says under "Unknown values".
+- **`BroadcastSlate` and `ScoreWithdrawals` are named schemas.** They are the bodies of `GET /broadcast/live` and `GET /matches/{matchId}/withdrawals`. Their fields are the ones the spec wrote inline before. A client generated from this spec gets a type with each name, and the reference links each body to its table. No response changed.
+
+### Fixed
+- **The `compression` key of a package file says which files are gzipped.** It said every yearly kind ships gzipped. Only the `rally` and `archive` yearly files and the points_complete addendum do. The `elo`, `archive_tape` and `ranking_tables` files are not compressed. Read `compression` on each file entry. Behaviour did not change.
+
 ## [1.13.105] - 2026-12-27
 
 ### Added
