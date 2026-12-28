@@ -5,6 +5,14 @@ All notable changes to the specification are recorded here.
 The API surface is versioned as `v1`. What may change inside `v1`, and what never does,
 is stated under "Compatibility within v1" in the description of `openapi.yaml`.
 
+## [1.13.107] - 2026-12-28
+
+### Changed
+- **Men's doubles rankings are about 500 deep from 2026-12-28.** `GET /rankings?system=atp_doubles` serves 500 rows for the week of 2026-12-28, ranks 1 to 499. The table we can load lists about the top 500. The 156 weekly men's tables from 2023-01-02 to 2026-08-31 are full depth, with 2,792 rows on 2026-08-31. They are still served by `as_of`. No men's table exists for the Mondays from 2026-09-07 to 2026-12-21, so a listing with `as_of` in that span serves the table of 2026-08-31. The per-player read answers the player's row from the newest table that lists him. So a player outside the new top 500 still gets his row of 2026-08-31, with that `effective_date`. To tell a current rank from an old one, compare a record's `effective_date` with the listing's `meta.coverage.effective_date`. From 2026-12-28 a men's `player_name` is spelled as the new table prints it. `wta_doubles` is complete, with weekly tables to 2026-12-28. The 2026 file of the `ranking_tables` package holds the same men's weeks. The `GET /rankings` description states all of this.
+
+### Added
+- **The spec lists fifteen fields the API already served.** No response changed. On `GET /history/matches/{matchId}` it adds `meta.model_rows`, and on each tape row `age_seconds`, `stale`, `deciding_set`, `deciding_match_tiebreak_next`, `win_probability_p1_model` and `win_probability_meta`. On a tape row `age_seconds` and `stale` describe the age of that row, not the freshness of the match. On `GET /matches/{matchId}` it adds `market_price`, the newest tick of its match-winner market, for PRO and above. On `GET /usage` it adds `subscription_state`, `paid_until`, `resumes_at` and `history_limits`. On the meetings of `GET /h2h` it adds `match_id`, `archive_match_id` and `round_code`. Each new enum carries its open or closed mark.
+
 ## [1.13.106] - 2026-12-27
 
 ### Added

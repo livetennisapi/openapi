@@ -3,13 +3,31 @@
 <id>https://docs.livetennisapi.com/changelog.html</id>
 <title type="text">Live Tennis API changelog</title>
 <subtitle type="text">Every change to the Live Tennis API specification, dated and versioned, newest first.</subtitle>
-<updated>2026-12-27T00:00:00Z</updated>
+<updated>2026-12-28T00:00:00Z</updated>
 <link rel="self" type="application/atom+xml" href="https://docs.livetennisapi.com/changelog.atom"/>
 <link rel="alternate" type="text/html" href="https://docs.livetennisapi.com/changelog.html"/>
 <link rel="alternate" type="application/feed+json" href="https://docs.livetennisapi.com/changelog.json"/>
 <author><name>Live Tennis API</name><uri>https://livetennisapi.com</uri></author>
 <icon>https://docs.livetennisapi.com/icon-256.png</icon>
 <rights type="text">MIT licence, https://github.com/livetennisapi/openapi/blob/main/LICENSE</rights>
+<entry>
+<id>https://docs.livetennisapi.com/changelog.html#v1.13.107</id>
+<title type="text">1.13.107: Men's doubles rankings are about 500 deep from 2026-12-28, and 1 more change</title>
+<published>2026-12-28T00:00:00Z</published>
+<updated>2026-12-28T00:00:00Z</updated>
+<link rel="alternate" type="text/html" href="https://docs.livetennisapi.com/changelog.html#v1.13.107"/>
+<category term="Changed"/>
+<category term="Added"/>
+<summary type="text">Changed: Men's doubles rankings are about 500 deep from 2026-12-28. Added: The spec lists fifteen fields the API already served.</summary>
+<content type="html">&lt;h3&gt;Changed&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Men&amp;#x27;s doubles rankings are about 500 deep from 2026-12-28.&lt;/strong&gt; &lt;code&gt;GET /rankings?system=atp_doubles&lt;/code&gt; serves 500 rows for the week of 2026-12-28, ranks 1 to 499. The table we can load lists about the top 500. The 156 weekly men&amp;#x27;s tables from 2023-01-02 to 2026-08-31 are full depth, with 2,792 rows on 2026-08-31. They are still served by &lt;code&gt;as_of&lt;/code&gt;. No men&amp;#x27;s table exists for the Mondays from 2026-09-07 to 2026-12-21, so a listing with &lt;code&gt;as_of&lt;/code&gt; in that span serves the table of 2026-08-31. The per-player read answers the player&amp;#x27;s row from the newest table that lists him. So a player outside the new top 500 still gets his row of 2026-08-31, with that &lt;code&gt;effective_date&lt;/code&gt;. To tell a current rank from an old one, compare a record&amp;#x27;s &lt;code&gt;effective_date&lt;/code&gt; with the listing&amp;#x27;s &lt;code&gt;meta.coverage.effective_date&lt;/code&gt;. From 2026-12-28 a men&amp;#x27;s &lt;code&gt;player_name&lt;/code&gt; is spelled as the new table prints it. &lt;code&gt;wta_doubles&lt;/code&gt; is complete, with weekly tables to 2026-12-28. The 2026 file of the &lt;code&gt;ranking_tables&lt;/code&gt; package holds the same men&amp;#x27;s weeks. The &lt;code&gt;GET /rankings&lt;/code&gt; description states all of this.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Added&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;The spec lists fifteen fields the API already served.&lt;/strong&gt; No response changed. On &lt;code&gt;GET /history/matches/{matchId}&lt;/code&gt; it adds &lt;code&gt;meta.model_rows&lt;/code&gt;, and on each tape row &lt;code&gt;age_seconds&lt;/code&gt;, &lt;code&gt;stale&lt;/code&gt;, &lt;code&gt;deciding_set&lt;/code&gt;, &lt;code&gt;deciding_match_tiebreak_next&lt;/code&gt;, &lt;code&gt;win_probability_p1_model&lt;/code&gt; and &lt;code&gt;win_probability_meta&lt;/code&gt;. On a tape row &lt;code&gt;age_seconds&lt;/code&gt; and &lt;code&gt;stale&lt;/code&gt; describe the age of that row, not the freshness of the match. On &lt;code&gt;GET /matches/{matchId}&lt;/code&gt; it adds &lt;code&gt;market_price&lt;/code&gt;, the newest tick of its match-winner market, for PRO and above. On &lt;code&gt;GET /usage&lt;/code&gt; it adds &lt;code&gt;subscription_state&lt;/code&gt;, &lt;code&gt;paid_until&lt;/code&gt;, &lt;code&gt;resumes_at&lt;/code&gt; and &lt;code&gt;history_limits&lt;/code&gt;. On the meetings of &lt;code&gt;GET /h2h&lt;/code&gt; it adds &lt;code&gt;match_id&lt;/code&gt;, &lt;code&gt;archive_match_id&lt;/code&gt; and &lt;code&gt;round_code&lt;/code&gt;. Each new enum carries its open or closed mark.&lt;/li&gt;
+&lt;/ul&gt;</content>
+</entry>
 <entry>
 <id>https://docs.livetennisapi.com/changelog.html#v1.13.106</id>
 <title type="text">1.13.106: The package kind vocabulary lists ranking_tables, and 3 more changes</title>

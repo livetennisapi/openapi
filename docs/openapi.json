@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "Live Tennis API",
-  "version": "1.13.106",
+  "version": "1.13.107",
   "contact": {
    "name": "Live Tennis API",
    "url": "https://livetennisapi.com"
@@ -4008,7 +4008,7 @@
   "/rankings": {
    "get": {
     "summary": "Rankings and Elo — rank-ordered listing (PRO) or per-player as-of records (ULTRA); the as-of Elo tape is ULTRA in both modes",
-    "description": "Returns, per ranking system, the newest record effective ON OR BEFORE `as_of` — never one dated after it. Every other ranking field in this API is the player's CURRENT value joined at read time, so replaying an old match elsewhere shows today's ranks; this endpoint is the point-in-time answer. Systems are never collapsed into a single \"rank\": ATP/WTA and the ITF circuits carry rank+points, UTR carries a rating with null rank and points because it has neither. `meta.coverage.oldest_available` gives the earliest date each system can answer for — ITF and UTR observations reach back to 2026-06-01 (append-only per-player history accumulates from 2026-07-29) and nothing earlier can be reconstructed.\n\nTWO MODES — with `player` ids (ULTRA) — the per-player point-in-time records described above. WITHOUT `player` (PRO) — the FULL published table in rank order for exactly one `system`, the newest week at or before `as_of`; rows carry `player_name` as published and a null `player_id` for players outside our roster, so the table has no silent holes. `utr` has no listing (a rating, not a ranking).\n\nSYSTEM=UTR — observed ratings, honestly bounded. A rating UTR withholds appears as ABSENT, never as 0, and `rating` is the only populated value — `rank` and `points` are always null. Per-player as-of ONLY — there is deliberately no UTR listing, because a table of only the players we happen to track would be a fake leaderboard. Per-player history accumulates from 2026-07-29; scattered earlier single-snapshot observations reach back to 2026-06-01. Coverage is a deliberate bias, not a roster mirror: the 24-hour sweep targets players with no official rank and no Elo rating (so it skews ITF), and among players active in the last 60 days it holds 931 of 5,606 ITF players (16.6%), 197 of 1,903 Challenger (10.4%), 43 of 573 WTA (7.5%) and 15 of 525 ATP (2.9%) — measured 2026-08-17.\n\nSYSTEM=ELO — THE AS-OF ELO TAPE (ULTRA in BOTH modes). Our own computed Elo for 65,622 players on four independent ladders (overall, hard, clay, grass), back to 1877 (ATP) and 1968 (WTA), covering the main tours plus challengers plus the futures tier. It answers what a player was rated BEFORE a given match, which is the only shape a backtest can consume. It is a HISTORICAL TAPE rather than a live leaderboard — the corpus behind it is fixed and no longer receives new results, so `meta.coverage.newest_available` states the tape's head date on every response (2026-06-15 at publication), and you should read it before treating the table as current. A week's results become effective 14 days after that week begins — strictly after the longest event in tennis — so the failure direction is staleness, never look-ahead. `rating` is the Elo. `rank` is LISTING MODE ONLY and is null in per-player mode, because an Elo has no global rank at a past instant until you say which field and which activity window you mean. `points` is always null. `matches` is the count on THAT ladder, published so that a rating still near its 1500 cold start is visible rather than inferred. A ladder a player has never played is omitted, never substituted. Ratings are on our own scale, are not comparable with Elo published elsewhere, and do not decay — a surface played only a few weeks a year (grass in particular) moves slowly, so a rising player can sit below an established one for several seasons while beating them. A CURRENT per-player Elo remains free on `GET /players/{id}`; this is the point-in-time series, the leaderboard and the bulk export. That free rating is computed differently and sits on a DIFFERENT scale — the two differ by roughly 150 Elo of per-player standard deviation — so never present a rating from one scale against a rating from the other. The Elo listing REQUIRES `tour` — the ATP and WTA walks are disjoint, so a combined leaderboard would not be comparable — and takes exactly one `surface` (default `overall`). `elo` is never implicit — omitting `system` returns the official systems only.\n\nSYSTEM=ELO_LIVE — PAST THE HEAD (ULTRA, the same entitlement as `elo`; since 2026-09-24). The tape's continuation for the weeks STRICTLY after its frozen head: the same Elo model (same K, level scaling and 14-day publication lag) walked over the results archive and then over our own finished singles matches after the archive ends, keyed on our roster id and rebuilt every night. A SEPARATE `system` value on purpose — it is a separate walk that is close to the tape at the seam but not identical (measured 2026-09-24 over the 5,736 players rated by both at the head week, overall ladder: median difference 0.1 Elo, 90th percentile 3.3, 98.6% within 10 points), so read each series under its own `system` and never splice them. It answers only for weeks after the head (an `as_of` at or before 2026-06-15 returns no `elo_live` rows; the two never answer for the same week), its rows can be RESTATED by the nightly rebuild (the tape's never are), and a row is served only once its `effective_date` is at or before both `as_of` and today. Per-player only (`player=`; no listing, and `archive_player` combined with it is refused). Every Elo record carries `last_included_result` — the date of the newest result the rating includes — stated only where the ladder knows it exactly (an `elo_live` row whose newest result is one of our own dated matches) and null otherwise, including on every `elo` row. `meta.coverage.newest_available.elo_live` is the newest week a request can obtain right now and `meta.coverage.live_ladder` says what the rows are; both appear only when `elo_live` was requested. Never implicit, like `elo`.",
+    "description": "Returns, per ranking system, the newest record effective ON OR BEFORE `as_of` — never one dated after it. Every other ranking field in this API is the player's CURRENT value joined at read time, so replaying an old match elsewhere shows today's ranks; this endpoint is the point-in-time answer. Systems are never collapsed into a single \"rank\": ATP/WTA and the ITF circuits carry rank+points, UTR carries a rating with null rank and points because it has neither. `meta.coverage.oldest_available` gives the earliest date each system can answer for — ITF and UTR observations reach back to 2026-06-01 (append-only per-player history accumulates from 2026-07-29) and nothing earlier can be reconstructed.\n\nTWO MODES — with `player` ids (ULTRA) — the per-player point-in-time records described above. WITHOUT `player` (PRO) — the FULL published table in rank order for exactly one `system`, the newest week at or before `as_of`; rows carry `player_name` as published and a null `player_id` for players outside our roster, so the table has no silent holes. `utr` has no listing (a rating, not a ranking).\n\nSYSTEM=UTR — observed ratings, honestly bounded. A rating UTR withholds appears as ABSENT, never as 0, and `rating` is the only populated value — `rank` and `points` are always null. Per-player as-of ONLY — there is deliberately no UTR listing, because a table of only the players we happen to track would be a fake leaderboard. Per-player history accumulates from 2026-07-29; scattered earlier single-snapshot observations reach back to 2026-06-01. Coverage is a deliberate bias, not a roster mirror: the 24-hour sweep targets players with no official rank and no Elo rating (so it skews ITF), and among players active in the last 60 days it holds 931 of 5,606 ITF players (16.6%), 197 of 1,903 Challenger (10.4%), 43 of 573 WTA (7.5%) and 15 of 525 ATP (2.9%) — measured 2026-08-17.\n\nSYSTEM=ATP_DOUBLES AND WTA_DOUBLES, DEPTH AND MISSING WEEKS (stated 2026-12-28). From 2026-12-28 the `atp_doubles` table is about 500 deep, because the table we can load lists about the top 500. The week of 2026-12-28 holds 500 rows, ranks 1 to 499. The 156 weekly men's tables from 2023-01-02 to 2026-08-31 are full depth, with 2,792 rows on 2026-08-31, and are still served by `as_of`. No men's table exists for the Mondays from 2026-09-07 to 2026-12-21. A week we did not load then cannot be loaded later. A new men's week is stored only when the table we load is dated that Monday, and a missed week is not filled in later. From 2026-12-28 a men's `player_name` is spelled as that table prints it. The listing serves the newest table at or before `as_of`, so an `as_of` from 2026-09-07 to 2026-12-27 serves the table of 2026-08-31. The per-player read answers the player's row from the newest table, at or before `as_of`, in which that player appears. A player outside the new top 500 still gets his row of 2026-08-31, with that `effective_date`. So does a player whose row in the new table we could not link to his id. To tell a current rank from an old one, compare a record's `effective_date` with the listing's `meta.coverage.effective_date`. `wta_doubles` is complete, with weekly tables to 2026-12-28 and 1,795 rows in the newest. The tour published no table for 2026-09-07 or 2026-10-05, so those dates serve the week before. The 2026 file of the `ranking_tables` package holds the same men's weeks. Its build of 2026-12-27 has no row of 2026-12-28, and a later build adds those 500 rows.\n\nSYSTEM=ELO — THE AS-OF ELO TAPE (ULTRA in BOTH modes). Our own computed Elo for 65,622 players on four independent ladders (overall, hard, clay, grass), back to 1877 (ATP) and 1968 (WTA), covering the main tours plus challengers plus the futures tier. It answers what a player was rated BEFORE a given match, which is the only shape a backtest can consume. It is a HISTORICAL TAPE rather than a live leaderboard — the corpus behind it is fixed and no longer receives new results, so `meta.coverage.newest_available` states the tape's head date on every response (2026-06-15 at publication), and you should read it before treating the table as current. A week's results become effective 14 days after that week begins — strictly after the longest event in tennis — so the failure direction is staleness, never look-ahead. `rating` is the Elo. `rank` is LISTING MODE ONLY and is null in per-player mode, because an Elo has no global rank at a past instant until you say which field and which activity window you mean. `points` is always null. `matches` is the count on THAT ladder, published so that a rating still near its 1500 cold start is visible rather than inferred. A ladder a player has never played is omitted, never substituted. Ratings are on our own scale, are not comparable with Elo published elsewhere, and do not decay — a surface played only a few weeks a year (grass in particular) moves slowly, so a rising player can sit below an established one for several seasons while beating them. A CURRENT per-player Elo remains free on `GET /players/{id}`; this is the point-in-time series, the leaderboard and the bulk export. That free rating is computed differently and sits on a DIFFERENT scale — the two differ by roughly 150 Elo of per-player standard deviation — so never present a rating from one scale against a rating from the other. The Elo listing REQUIRES `tour` — the ATP and WTA walks are disjoint, so a combined leaderboard would not be comparable — and takes exactly one `surface` (default `overall`). `elo` is never implicit — omitting `system` returns the official systems only.\n\nSYSTEM=ELO_LIVE — PAST THE HEAD (ULTRA, the same entitlement as `elo`; since 2026-09-24). The tape's continuation for the weeks STRICTLY after its frozen head: the same Elo model (same K, level scaling and 14-day publication lag) walked over the results archive and then over our own finished singles matches after the archive ends, keyed on our roster id and rebuilt every night. A SEPARATE `system` value on purpose — it is a separate walk that is close to the tape at the seam but not identical (measured 2026-09-24 over the 5,736 players rated by both at the head week, overall ladder: median difference 0.1 Elo, 90th percentile 3.3, 98.6% within 10 points), so read each series under its own `system` and never splice them. It answers only for weeks after the head (an `as_of` at or before 2026-06-15 returns no `elo_live` rows; the two never answer for the same week), its rows can be RESTATED by the nightly rebuild (the tape's never are), and a row is served only once its `effective_date` is at or before both `as_of` and today. Per-player only (`player=`; no listing, and `archive_player` combined with it is refused). Every Elo record carries `last_included_result` — the date of the newest result the rating includes — stated only where the ladder knows it exactly (an `elo_live` row whose newest result is one of our own dated matches) and null otherwise, including on every `elo` row. `meta.coverage.newest_available.elo_live` is the newest week a request can obtain right now and `meta.coverage.live_ladder` says what the rows are; both appear only when `elo_live` was requested. Never implicit, like `elo`.",
     "x-since": "1.1.0",
     "operationId": "listRankings",
     "x-codeSamples": [
@@ -7594,6 +7594,57 @@
          }
         ],
         "description": "PRO+ only (absent below)"
+       },
+       "market_price": {
+        "type": [
+         "object",
+         "null"
+        ],
+        "description": "PRO and above, absent below, like `market`. A summary of the newest tick of the match-winner market, so you need not page the tick endpoint for the current price. Null when the match has no mapped market or its market has no tick.",
+        "properties": {
+         "mid": {
+          "type": [
+           "number",
+           "null"
+          ],
+          "description": "The tick's own mid, for the outcome `side` names. It is never turned into a p1 price."
+         },
+         "side": {
+          "type": [
+           "integer",
+           "null"
+          ],
+          "enum": [
+           1,
+           2,
+           null
+          ],
+          "x-vocabulary": "closed",
+          "description": "1 = players.p1's outcome, 2 = players.p2's (same rule as Price.side)."
+         },
+         "synthetic": {
+          "type": [
+           "boolean",
+           "null"
+          ],
+          "description": "As on Price. True when bid and ask were estimated from the mid."
+         },
+         "timestamp": {
+          "type": [
+           "string",
+           "null"
+          ],
+          "format": "date-time",
+          "description": "When we observed the tick (UTC)."
+         },
+         "price_source": {
+          "type": [
+           "string",
+           "null"
+          ],
+          "description": "The feed category, as on Price, for example `prediction_market`."
+         }
+        }
        }
       }
      }
@@ -9337,6 +9388,93 @@
       ],
       "x-vocabulary": "closed",
       "description": "The same verdict as `winner` under the older key, kept unchanged for existing readers. Who won the point this row records — PRESENT ONLY on `?sequence=clean` and `?points=complete` rows, and only where the transition from the previous row of the served sequence is a single attributable point; null on gaps, torn rows and the first row. Never on the plain raw sequence (raw is deliberately non-monotonic: consecutive raw rows are corrections, not points — a `points=complete` read is the exception, because there the served order IS point order). Derived at read time, never stored or guessed. Since 2026-09-22 `winner` carries the same verdict on every row of every sequence."
+     },
+     "age_seconds": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "description": "Seconds from this row's `accepted_at` to the moment you read it. On a tape row it says how old the row is, not how fresh the match is. Null when `accepted_at` is null, as on every reconstructed row."
+     },
+     "stale": {
+      "type": "boolean",
+      "description": "True when this row's own `age_seconds` is at or past the threshold of the Score object, 120 s at present, while the match is live. So on the tape of a live match every row older than that reads true. False on every row of a completed match, and when `age_seconds` is null. To judge a live feed, read `stale` on `GET /matches/{matchId}/score`."
+     },
+     "deciding_set": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "description": "As on the Score object. The deciding-set format the model priced this row under: `rule` is `match_tiebreak` or `full_set`, and `basis` says how the rule was chosen. Null on a row written before 2026-09-24, on a row the model did not solve, and on every row when `meta.from_archive` is true. It describes the model, never the format the event used.",
+      "properties": {
+       "rule": {
+        "type": "string",
+        "enum": [
+         "match_tiebreak",
+         "full_set"
+        ],
+        "x-vocabulary": "open"
+       },
+       "basis": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "enum": [
+         "confirmed",
+         "inferred",
+         "default",
+         null
+        ],
+        "x-vocabulary": "open"
+       }
+      }
+     },
+     "deciding_match_tiebreak_next": {
+      "type": [
+       "boolean",
+       "null"
+      ],
+      "description": "As on the Score object. True when the sets stand at one set all under a `match_tiebreak` rule, so the deciding unit is a ten-point breaker. False under a known rule otherwise. Null when `deciding_set` is null or the sets are unknown. It does not say the breaker has started: read `is_tiebreak` and `points` for that."
+     },
+     "win_probability_p1_model": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "description": "As on the Score object. The same model read without the pre-match market anchor, so no market price touched it. Null on a row stamped before 2026-09-12, and on every row when `meta.from_archive` is true."
+     },
+     "win_probability_meta": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "description": "As on the Score object. It names the model regime, when the two probabilities of this row were made and whether the market anchor applies. Null when the row carries no model stamp, as on a row from before 2026-09-12 and on every row when `meta.from_archive` is true.",
+      "properties": {
+       "model_version": {
+        "type": "string",
+        "description": "Our model-regime identifier, as on the Score object."
+       },
+       "generated_at": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "format": "date-time",
+        "description": "When the two probabilities were made (UTC)."
+       },
+       "market_anchored": {
+        "type": "boolean",
+        "description": "The market-prior anchor applies to this match. Per match, not per row."
+       },
+       "anchor_effective": {
+        "type": [
+         "boolean",
+         "null"
+        ],
+        "description": "This row's `win_probability_p1` differs from `win_probability_p1_model`. Null when either probability is null."
+       }
+      }
      }
     }
    },
@@ -9637,6 +9775,10 @@
         ],
         "x-vocabulary": "open",
         "description": "Echoes the requested `?sequence=`."
+       },
+       "model_rows": {
+        "type": "integer",
+        "description": "How many of the returned rows carry a model probability, with `win_probability_p1` not null. It is counted for this response after any `sequence=clean` collapse and never stored. No `coverage` value implies it."
        },
        "from_archive": {
         "type": "boolean",
@@ -10142,6 +10284,71 @@
       ],
       "format": "date-time",
       "description": "When a temporary tier grant reverts, else null"
+     },
+     "subscription_state": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "enum": [
+       "none",
+       "active",
+       "paused",
+       "cancel_at_period_end",
+       "cancelled",
+       null
+      ],
+      "x-vocabulary": "open",
+      "description": "The state of the subscription behind a direct key. `none` means no subscription was ever billed on the key. `cancel_at_period_end` means a cancel is scheduled and the paid tier runs to the period end. `cancelled` means a paid plan ended, so `tier` reads `free`. Null on a marketplace key."
+     },
+     "paid_until": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time",
+      "description": "The end of the last period your subscription was charged for. A paused plan keeps its paid tier until then. Null until the first renewal after 2026-10-06, when no plan was ever paid for, and on a marketplace key."
+     },
+     "resumes_at": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time",
+      "description": "Set only on a paused plan whose resume date was agreed in advance. Null otherwise."
+     },
+     "history_limits": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "description": "The rate window a History plan gives you on the `/history/*` routes. History Pro lifts it to the PRO window and History Business to the ULTRA window. Null when you hold no such plan, or when your core tier is already at or above the lift. It never lowers a limit, and `limits` still governs every other route.",
+      "properties": {
+       "applies_to": {
+        "type": "string",
+        "description": "Always `history`."
+       },
+       "tier": {
+        "type": "string",
+        "description": "The window the plan implies, `pro` or `ultra`."
+       },
+       "granted_by": {
+        "type": "string",
+        "description": "The plan behind it: `pro` for History Pro, `business` for History Business, or `package` for an active one-off package window."
+       },
+       "per_minute": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "per_day": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       }
+      }
      },
      "channel": {
       "type": "string"
@@ -12289,6 +12496,40 @@
       "items": {
        "type": "object",
        "properties": {
+        "match_id": {
+         "type": "integer",
+         "description": "Current rows only, absent on archive rows. The id of our match, so you can read its score from `GET /history/matches/{matchId}`."
+        },
+        "archive_match_id": {
+         "type": "integer",
+         "description": "Archive rows only, absent on current rows. The meeting's `id` in the results archive, as `GET /history/archive/matches` returns it."
+        },
+        "round_code": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "enum": [
+          "F",
+          "SF",
+          "QF",
+          "R16",
+          "R32",
+          "R64",
+          "R128",
+          "RR",
+          "BR",
+          "Q",
+          "Q1",
+          "Q2",
+          "Q3",
+          "Q4",
+          "ER",
+          null
+         ],
+         "x-vocabulary": "open",
+         "description": "Current rows only, absent on archive rows. The match's `round_code`, as on the Match object. Null when the round label is not recognised."
+        },
         "era": {
          "type": "string",
          "enum": [
