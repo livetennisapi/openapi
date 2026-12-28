@@ -15,6 +15,40 @@
  ],
  "items": [
   {
+   "id": "https://docs.livetennisapi.com/changelog.html#v1.13.107",
+   "url": "https://docs.livetennisapi.com/changelog.html#v1.13.107",
+   "title": "1.13.107: Men's doubles rankings are about 500 deep from 2026-12-28, and 1 more change",
+   "summary": "Changed: Men's doubles rankings are about 500 deep from 2026-12-28. Added: The spec lists fifteen fields the API already served.",
+   "content_html": "<h3>Changed</h3>\n<ul>\n<li><strong>Men&#x27;s doubles rankings are about 500 deep from 2026-12-28.</strong> <code>GET /rankings?system=atp_doubles</code> serves 500 rows for the week of 2026-12-28, ranks 1 to 499. The table we can load lists about the top 500. The 156 weekly men&#x27;s tables from 2023-01-02 to 2026-08-31 are full depth, with 2,792 rows on 2026-08-31. They are still served by <code>as_of</code>. No men&#x27;s table exists for the Mondays from 2026-09-07 to 2026-12-21, so a listing with <code>as_of</code> in that span serves the table of 2026-08-31. The per-player read answers the player&#x27;s row from the newest table that lists him. So a player outside the new top 500 still gets his row of 2026-08-31, with that <code>effective_date</code>. To tell a current rank from an old one, compare a record&#x27;s <code>effective_date</code> with the listing&#x27;s <code>meta.coverage.effective_date</code>. From 2026-12-28 a men&#x27;s <code>player_name</code> is spelled as the new table prints it. <code>wta_doubles</code> is complete, with weekly tables to 2026-12-28. The 2026 file of the <code>ranking_tables</code> package holds the same men&#x27;s weeks. The <code>GET /rankings</code> description states all of this.</li>\n</ul>\n<h3>Added</h3>\n<ul>\n<li><strong>The spec lists fifteen fields the API already served.</strong> No response changed. On <code>GET /history/matches/{matchId}</code> it adds <code>meta.model_rows</code>, and on each tape row <code>age_seconds</code>, <code>stale</code>, <code>deciding_set</code>, <code>deciding_match_tiebreak_next</code>, <code>win_probability_p1_model</code> and <code>win_probability_meta</code>. On a tape row <code>age_seconds</code> and <code>stale</code> describe the age of that row, not the freshness of the match. On <code>GET /matches/{matchId}</code> it adds <code>market_price</code>, the newest tick of its match-winner market, for PRO and above. On <code>GET /usage</code> it adds <code>subscription_state</code>, <code>paid_until</code>, <code>resumes_at</code> and <code>history_limits</code>. On the meetings of <code>GET /h2h</code> it adds <code>match_id</code>, <code>archive_match_id</code> and <code>round_code</code>. Each new enum carries its open or closed mark.</li>\n</ul>",
+   "date_published": "2026-12-28T00:00:00Z",
+   "tags": [
+    "Changed",
+    "Added"
+   ],
+   "_livetennisapi": {
+    "about": "https://docs.livetennisapi.com/llms.txt",
+    "version": "1.13.107",
+    "date": "2026-12-28",
+    "sections": [
+     {
+      "name": "Changed",
+      "items": [
+       "Men's doubles rankings are about 500 deep from 2026-12-28. GET /rankings?system=atp_doubles serves 500 rows for the week of 2026-12-28, ranks 1 to 499. The table we can load lists about the top 500. The 156 weekly men's tables from 2023-01-02 to 2026-08-31 are full depth, with 2,792 rows on 2026-08-31. They are still served by as_of. No men's table exists for the Mondays from 2026-09-07 to 2026-12-21, so a listing with as_of in that span serves the table of 2026-08-31. The per-player read answers the player's row from the newest table that lists him. So a player outside the new top 500 still gets his row of 2026-08-31, with that effective_date. To tell a current rank from an old one, compare a record's effective_date with the listing's meta.coverage.effective_date. From 2026-12-28 a men's player_name is spelled as the new table prints it. wta_doubles is complete, with weekly tables to 2026-12-28. The 2026 file of the ranking_tables package holds the same men's weeks. The GET /rankings description states all of this."
+      ],
+      "notes": []
+     },
+     {
+      "name": "Added",
+      "items": [
+       "The spec lists fifteen fields the API already served. No response changed. On GET /history/matches/{matchId} it adds meta.model_rows, and on each tape row age_seconds, stale, deciding_set, deciding_match_tiebreak_next, win_probability_p1_model and win_probability_meta. On a tape row age_seconds and stale describe the age of that row, not the freshness of the match. On GET /matches/{matchId} it adds market_price, the newest tick of its match-winner market, for PRO and above. On GET /usage it adds subscription_state, paid_until, resumes_at and history_limits. On the meetings of GET /h2h it adds match_id, archive_match_id and round_code. Each new enum carries its open or closed mark."
+      ],
+      "notes": []
+     }
+    ],
+    "client_libraries": []
+   }
+  },
+  {
    "id": "https://docs.livetennisapi.com/changelog.html#v1.13.106",
    "url": "https://docs.livetennisapi.com/changelog.html#v1.13.106",
    "title": "1.13.106: The package kind vocabulary lists ranking_tables, and 3 more changes",

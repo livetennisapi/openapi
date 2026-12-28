@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Live Tennis API
-  version: "1.13.106"
+  version: "1.13.107"
   contact:
     name: Live Tennis API
     url: https://livetennisapi.com
@@ -5353,6 +5353,32 @@ paths:
         (2.9%) — measured 2026-08-17.
 
 
+        SYSTEM=ATP_DOUBLES AND WTA_DOUBLES, DEPTH AND MISSING WEEKS (stated
+        2026-12-28). From 2026-12-28 the `atp_doubles` table is about 500
+        deep, because the table we can load lists about the top 500. The week
+        of 2026-12-28 holds 500 rows, ranks 1 to 499. The 156 weekly men's
+        tables from 2023-01-02 to 2026-08-31 are full depth, with 2,792 rows
+        on 2026-08-31, and are still served by `as_of`. No men's table exists
+        for the Mondays from 2026-09-07 to 2026-12-21. A week we did not load
+        then cannot be loaded later. A new men's week is stored only when the
+        table we load is dated that Monday, and a missed week is not filled in
+        later. From 2026-12-28 a men's `player_name` is spelled as that table
+        prints it. The listing serves the newest table at or before `as_of`,
+        so an `as_of` from 2026-09-07 to 2026-12-27 serves the table of
+        2026-08-31. The per-player read answers the player's row from the
+        newest table, at or before `as_of`, in which that player appears. A
+        player outside the new top 500 still gets his row of 2026-08-31, with
+        that `effective_date`. So does a player whose row in the new table we
+        could not link to his id. To tell a current rank from an old one,
+        compare a record's `effective_date` with the listing's
+        `meta.coverage.effective_date`. `wta_doubles` is complete, with weekly
+        tables to 2026-12-28 and 1,795 rows in the newest. The tour published
+        no table for 2026-09-07 or 2026-10-05, so those dates serve the week
+        before. The 2026 file of the `ranking_tables` package holds the same
+        men's weeks. Its build of 2026-12-27 has no row of 2026-12-28, and a
+        later build adds those 500 rows.
+
+
         SYSTEM=ELO — THE AS-OF ELO TAPE (ULTRA in BOTH modes). Our own
         computed Elo for 65,622 players on four independent ladders (overall,
         hard, clay, grass), back to 1877 (ATP) and 1968 (WTA), covering the
@@ -9291,6 +9317,52 @@ components:
                 - { $ref: "#/components/schemas/Market" }
                 - { type: "null" }
               description: PRO+ only (absent below)
+            market_price:
+              type:
+              - object
+              - 'null'
+              description: >-
+                PRO and above, absent below, like `market`. A summary of the newest tick of the
+                match-winner market, so you need not page the tick endpoint for the current
+                price. Null when the match has no mapped market or its market has no tick.
+              properties:
+                mid:
+                  type:
+                  - number
+                  - 'null'
+                  description: >-
+                    The tick's own mid, for the outcome `side` names. It is never turned into a
+                    p1 price.
+                side:
+                  type:
+                  - integer
+                  - 'null'
+                  enum:
+                  - 1
+                  - 2
+                  - null
+                  x-vocabulary: closed
+                  description: >-
+                    1 = players.p1's outcome, 2 = players.p2's (same rule as Price.side).
+                synthetic:
+                  type:
+                  - boolean
+                  - 'null'
+                  description: >-
+                    As on Price. True when bid and ask were estimated from the mid.
+                timestamp:
+                  type:
+                  - string
+                  - 'null'
+                  format: date-time
+                  description: >-
+                    When we observed the tick (UTC).
+                price_source:
+                  type:
+                  - string
+                  - 'null'
+                  description: >-
+                    The feed category, as on Price, for example `prediction_market`.
     Analysis:
       type: object
       properties:
@@ -10369,6 +10441,98 @@ components:
             served order IS point order). Derived at read time, never stored
             or guessed. Since 2026-09-22 `winner` carries the same verdict on
             every row of every sequence.
+        age_seconds:
+          type:
+          - integer
+          - 'null'
+          description: >-
+            Seconds from this row's `accepted_at` to the moment you read it. On a tape row it
+            says how old the row is, not how fresh the match is. Null when `accepted_at` is
+            null, as on every reconstructed row.
+        stale:
+          type: boolean
+          description: >-
+            True when this row's own `age_seconds` is at or past the threshold of the Score
+            object, 120 s at present, while the match is live. So on the tape of a live match
+            every row older than that reads true. False on every row of a completed match, and
+            when `age_seconds` is null. To judge a live feed, read `stale` on `GET
+            /matches/{matchId}/score`.
+        deciding_set:
+          type:
+          - object
+          - 'null'
+          description: >-
+            As on the Score object. The deciding-set format the model priced this row under:
+            `rule` is `match_tiebreak` or `full_set`, and `basis` says how the rule was chosen.
+            Null on a row written before 2026-09-24, on a row the model did not solve, and on
+            every row when `meta.from_archive` is true. It describes the model, never the format
+            the event used.
+          properties:
+            rule:
+              type: string
+              enum:
+              - match_tiebreak
+              - full_set
+              x-vocabulary: open
+            basis:
+              type:
+              - string
+              - 'null'
+              enum:
+              - confirmed
+              - inferred
+              - default
+              - null
+              x-vocabulary: open
+        deciding_match_tiebreak_next:
+          type:
+          - boolean
+          - 'null'
+          description: >-
+            As on the Score object. True when the sets stand at one set all under a
+            `match_tiebreak` rule, so the deciding unit is a ten-point breaker. False under a
+            known rule otherwise. Null when `deciding_set` is null or the sets are unknown. It
+            does not say the breaker has started: read `is_tiebreak` and `points` for that.
+        win_probability_p1_model:
+          type:
+          - number
+          - 'null'
+          description: >-
+            As on the Score object. The same model read without the pre-match market anchor, so
+            no market price touched it. Null on a row stamped before 2026-09-12, and on every
+            row when `meta.from_archive` is true.
+        win_probability_meta:
+          type:
+          - object
+          - 'null'
+          description: >-
+            As on the Score object. It names the model regime, when the two probabilities of
+            this row were made and whether the market anchor applies. Null when the row carries
+            no model stamp, as on a row from before 2026-09-12 and on every row when
+            `meta.from_archive` is true.
+          properties:
+            model_version:
+              type: string
+              description: >-
+                Our model-regime identifier, as on the Score object.
+            generated_at:
+              type:
+              - string
+              - 'null'
+              format: date-time
+              description: >-
+                When the two probabilities were made (UTC).
+            market_anchored:
+              type: boolean
+              description: >-
+                The market-prior anchor applies to this match. Per match, not per row.
+            anchor_effective:
+              type:
+              - boolean
+              - 'null'
+              description: >-
+                This row's `win_probability_p1` differs from `win_probability_p1_model`. Null
+                when either probability is null.
     HistoryTape:
       type: object
       properties:
@@ -10636,6 +10800,12 @@ components:
               - clean
               x-vocabulary: open
               description: Echoes the requested `?sequence=`.
+            model_rows:
+              type: integer
+              description: >-
+                How many of the returned rows carry a model probability, with
+                `win_probability_p1` not null. It is counted for this response after any
+                `sequence=clean` collapse and never stored. No `coverage` value implies it.
             from_archive:
               type: boolean
               description: The rows were served from the immutable archive rather than the live table.
@@ -11258,6 +11428,70 @@ components:
           type: [string, "null"]
           format: date-time
           description: When a temporary tier grant reverts, else null
+        subscription_state:
+          type:
+          - string
+          - 'null'
+          enum:
+          - none
+          - active
+          - paused
+          - cancel_at_period_end
+          - cancelled
+          - null
+          x-vocabulary: open
+          description: >-
+            The state of the subscription behind a direct key. `none` means no subscription was
+            ever billed on the key. `cancel_at_period_end` means a cancel is scheduled and the
+            paid tier runs to the period end. `cancelled` means a paid plan ended, so `tier`
+            reads `free`. Null on a marketplace key.
+        paid_until:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: >-
+            The end of the last period your subscription was charged for. A paused plan keeps
+            its paid tier until then. Null until the first renewal after 2026-10-06, when no
+            plan was ever paid for, and on a marketplace key.
+        resumes_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: >-
+            Set only on a paused plan whose resume date was agreed in advance. Null otherwise.
+        history_limits:
+          type:
+          - object
+          - 'null'
+          description: >-
+            The rate window a History plan gives you on the `/history/*` routes. History Pro
+            lifts it to the PRO window and History Business to the ULTRA window. Null when you
+            hold no such plan, or when your core tier is already at or above the lift. It never
+            lowers a limit, and `limits` still governs every other route.
+          properties:
+            applies_to:
+              type: string
+              description: >-
+                Always `history`.
+            tier:
+              type: string
+              description: >-
+                The window the plan implies, `pro` or `ultra`.
+            granted_by:
+              type: string
+              description: >-
+                The plan behind it: `pro` for History Pro, `business` for History Business, or
+                `package` for an active one-off package window.
+            per_minute:
+              type:
+              - integer
+              - 'null'
+            per_day:
+              type:
+              - integer
+              - 'null'
         channel: { type: string }
         limits:
           type: object
@@ -12824,6 +13058,41 @@ components:
           items:
             type: object
             properties:
+              match_id:
+                type: integer
+                description: >-
+                  Current rows only, absent on archive rows. The id of our match, so you can
+                  read its score from `GET /history/matches/{matchId}`.
+              archive_match_id:
+                type: integer
+                description: >-
+                  Archive rows only, absent on current rows. The meeting's `id` in the results
+                  archive, as `GET /history/archive/matches` returns it.
+              round_code:
+                type:
+                - string
+                - 'null'
+                enum:
+                - F
+                - SF
+                - QF
+                - R16
+                - R32
+                - R64
+                - R128
+                - RR
+                - BR
+                - Q
+                - Q1
+                - Q2
+                - Q3
+                - Q4
+                - ER
+                - null
+                x-vocabulary: open
+                description: >-
+                  Current rows only, absent on archive rows. The match's `round_code`, as on the
+                  Match object. Null when the round label is not recognised.
               era: { type: string, enum: [archive, current], x-vocabulary: open }
               date: { type: [string, "null"] }
               tournament: { type: [string, "null"] }
