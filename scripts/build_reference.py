@@ -1764,7 +1764,8 @@ TOPICS: list[dict[str, Any]] = [
             "<code>GET /history/matches/{matchId}/rally</code> reaches the same data by our own match id "
             "so a live match and its charting share one identifier. <code>GET /charting/players</code> "
             "aggregates a player's career at shot level and <code>/charting/matches/{chartingMatchId}</code> "
-            "returns every stat family for both players in one charted match. All ULTRA."
+            "returns every stat family for both players in one charted match. <code>GET /charting/matches</code> "
+            "lists those matches with their <code>charting_match_id</code>. All ULTRA."
         ),
         "paths": lambda p: p.startswith(("/rally", "/charting")) or p.endswith("/rally"),
     },
@@ -1995,8 +1996,18 @@ WEBHOOK_TS_ID = "troubleshooting"
 WEBHOOK_TS_TITLE = "Troubleshooting webhook deliveries"
 
 _WEBHOOK_NUMBERS = {
-    "failures": r"After (\d+) consecutive failures the webhook is disabled",
-    "schema_failures": r"Set to false automatically after (\d+) consecutive delivery failures",
+    # The pause rule (1.13.108, in force since 2026-12-28): how many failed events over how many
+    # seconds pause a webhook, the pause lengths, and the two rules that disable it. A name that
+    # starts with "schema_" is read from the Webhook schema, every other one from createWebhook.
+    "pause_failures": r"A webhook pauses once (\d+) or more events in a row have failed",
+    "pause_span": r"events in a row have failed over at least (\d+) seconds",
+    "pause_ladder": r"Pauses last (\d+, \d+, \d+, then \d+) minutes",
+    "disable_hours": r"Failures disable a webhook only after (\d+) hours with no successful delivery",
+    "permanent_run": r"or after (\d+) answers in a row of \d{3}",
+    "permanent_codes": r"answers in a row of (\d{3}(?:, \d{3})* or \d{3})",
+    "schema_disable_hours": r"Failures disable it only after (\d+) hours with no successful delivery",
+    "schema_permanent_run": r"or after (\d+) answers in a row of \d{3}",
+    "schema_permanent_codes": r"answers in a row of (\d{3}(?:, \d{3})* or \d{3})",
     "window": r"Reject a `t` more than (\d+) minutes from your clock",
     "dedupe": r"keep each id until `t` \+ (\d+) minutes on your clock",
     "timeout": r"one attempt per frame with a ~(\d+)s timeout and redirects disabled",
@@ -2032,8 +2043,13 @@ WEBHOOK_SPEC_CLAIMS = [
              "consecutive-failure count"),
     ("post", "a missed delivery self-corrects on the next commit"),
     ("post", "recover it with `GET /matches/{matchId}/points?after_seq=` and dedup by `seq`"),
-    ("post", "(`enabled:false`, `last_error` set — visible in `GET /webhooks`); delete and "
-             "re-register to resume"),
+    ("post", "Nothing is sent during a pause, and those events are never sent later"),
+    ("post", "After a pause we send the next event"),
+    ("post", "One successful event ends the pauses and resets `consecutive_failures` to 0"),
+    ("post", "In `GET /webhooks` a paused webhook keeps `enabled` true"),
+    ("post", "A disabled one shows `enabled` false and its `last_error`. Delete it and register it "
+             "again to resume"),
+    ("schema", "A paused webhook stays true"),
     ("post", "The response is the ONLY time the signing secret is shown"),
     ("url", "HTTPS only, publicly routable"),
     ("events", "the match has `pbp_coverage: \"point\"`"),
@@ -2066,7 +2082,7 @@ def webhook_facts(spec: dict[str, Any]) -> dict[str, str]:
     problems = []
     facts: dict[str, str] = {}
     for name, rx in _WEBHOOK_NUMBERS.items():
-        where = "schema" if name == "schema_failures" else "post"
+        where = "schema" if name.startswith("schema_") else "post"
         m = re.search(rx, texts[where])
         if not m:
             problems.append(f"{name}: the spec no longer says /{rx}/")
@@ -2075,8 +2091,9 @@ def webhook_facts(spec: dict[str, Any]) -> dict[str, str]:
     for where, phrase in WEBHOOK_SPEC_CLAIMS:
         if flat(phrase) not in texts[where]:
             problems.append(f"{where}: the spec no longer says {phrase!r}")
-    if facts.get("failures") != facts.get("schema_failures"):
-        problems.append("the createWebhook description and the Webhook schema give different failure counts")
+    for name in ("disable_hours", "permanent_run", "permanent_codes"):
+        if facts.get(name) != facts.get(f"schema_{name}"):
+            problems.append(f"the createWebhook description and the Webhook schema give a different {name}")
     # Both verifier snippets key the HMAC with the secret's UTF-8 bytes.
     if facts.get("key_encoding") != "UTF-8":
         problems.append("the HMAC key is no longer the secret's UTF-8 bytes: rewrite the verifiers")
@@ -2207,15 +2224,16 @@ def webhook_troubleshooting(spec: dict[str, Any]) -> list[tuple[str, str, str, s
     """(id, symptom, cause, fix) for each entry, with the spec's numbers in the copy."""
     f = webhook_facts(spec)
     snip = webhook_snippets(spec)
-    w, n = f["window"], f["failures"]
+    w = f["window"]
+    pf, span = f["pause_failures"], f["pause_span"]
     ok, redirect, enc = f["success"], f["redirect"], f["key_encoding"]
     return [
         ("ts-redirect",
          "No delivery ever reaches your handler",
          "Your URL answers with a redirect, often to add or drop a trailing slash. Each frame gets "
          "one attempt with redirects disabled, so it stops there. Any "
-         f"<code>{redirect}</code> response counts as a failed delivery, and {n} failures in a row "
-         "disable the webhook.",
+         f"<code>{redirect}</code> response counts as a failed delivery, and {pf} or more failed "
+         f"events in a row over at least {span} seconds pause the webhook.",
          "Register the exact URL your handler serves. It must be HTTPS and publicly routable. "
          "Check it with a POST that does not follow redirects. Your handler should refuse this "
          "unsigned request, and that is fine. A <code>301</code>, <code>302</code>, <code>303</code>, "
@@ -2295,7 +2313,8 @@ def webhook_troubleshooting(spec: dict[str, Any]) -> list[tuple[str, str, str, s
          "Frames go missing when your handler is slow",
          f"Each frame gets one attempt with a ~{f['timeout']}s timeout. A handler that does all its "
          "work before it responds can run past that. If your server takes one request at a time, "
-         "frames that arrive meanwhile wait too. None of them is sent again.",
+         "frames that arrive meanwhile wait too. None of them is sent again. Each timeout counts "
+         "as a failed delivery, so a handler that is often slow can pause the webhook.",
          "Verify the signature. Then save the frame with its <code>delivery_id</code> in one "
          f"atomic insert-if-absent, and respond with any <code>{ok}</code>. Do the slow work "
          "later. A missed <code>score</code> frame corrects itself on the next commit, because each one is the "
@@ -2305,14 +2324,19 @@ def webhook_troubleshooting(spec: dict[str, Any]) -> list[tuple[str, str, str, s
          "<code>basis: \"reconstruction\"</code>, read it again from <code>after_seq=0</code>."),
         ("ts-disabled",
          "Deliveries stopped and nothing changed on your side",
-         f"After {n} consecutive failures the webhook is disabled automatically.",
-         "Call <code>GET /webhooks</code>. A disabled webhook shows <code>enabled</code> as "
-         "<code>false</code>, and <code>last_error</code> holds the last error. On an enabled one, "
-         f"<code>consecutive_failures</code> counts the failures in a row toward {n}. Fix the cause "
-         "first. Then delete the webhook and register it again. If the key already holds "
-         f"{f['max_hooks']} webhooks, delete first, because one more gets "
+         f"Your endpoint failed {pf} or more events in a row over at least {span} seconds, so "
+         "the webhook paused. Pauses last "
+         f"{f['pause_ladder']} minutes. Failures disable a webhook only after "
+         f"{f['disable_hours']} hours with no successful delivery, or after {f['permanent_run']} "
+         f"answers in a row of {f['permanent_codes']}.",
+         "Call <code>GET /webhooks</code>. A paused webhook shows <code>enabled</code> as "
+         "<code>true</code>. Its <code>consecutive_failures</code> counts the failed events in a "
+         "row, and <code>last_error</code> holds the latest error. Fix the cause. After the pause "
+         "we send the next event, and one successful event ends the pauses. A disabled webhook "
+         "shows <code>enabled</code> as <code>false</code>. Delete it and register it again. If the "
+         f"key already holds {f['max_hooks']} webhooks, delete first, because one more gets "
          "<code>409 webhook_limit</code>. Store the secret from the new <code>201</code> response. "
-         "Nothing is replayed for the time it was off."),
+         "Nothing is replayed for the time it was paused or off."),
     ]
 
 
@@ -2557,6 +2581,8 @@ ERROR_CODES: list[tuple[int, tuple[str, ...], str, str]] = [
      "<code>bad_surface</code> and <code>bad_level</code> list the accepted values in "
      "<code>allowed</code>.", "Fix the parameter named by the code."),
     (400, ("doubles_not_supported",), "A doubles-team id on player stats.", "Ask for a singles player id."),
+    (400, ("bad_rally_match_id",), "On the charted match list, a <code>rally_match_id</code> that is "
+     "not a whole number.", "Send the <code>rally_match_id</code> of a rally row."),
     (400, ("bad_sequence",), "On the tape, a <code>sequence</code> other than <code>raw</code> or "
      "<code>clean</code>. On the score endpoint, a <code>sequence</code> that is not an integer.",
      "Fix the value."),

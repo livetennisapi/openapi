@@ -3,13 +3,37 @@
 <id>https://docs.livetennisapi.com/changelog.html</id>
 <title type="text">Live Tennis API changelog</title>
 <subtitle type="text">Every change to the Live Tennis API specification, dated and versioned, newest first.</subtitle>
-<updated>2026-12-28T00:00:00Z</updated>
+<updated>2026-12-29T00:00:00Z</updated>
 <link rel="self" type="application/atom+xml" href="https://docs.livetennisapi.com/changelog.atom"/>
 <link rel="alternate" type="text/html" href="https://docs.livetennisapi.com/changelog.html"/>
 <link rel="alternate" type="application/feed+json" href="https://docs.livetennisapi.com/changelog.json"/>
 <author><name>Live Tennis API</name><uri>https://livetennisapi.com</uri></author>
 <icon>https://docs.livetennisapi.com/icon-256.png</icon>
 <rights type="text">MIT licence, https://github.com/livetennisapi/openapi/blob/main/LICENSE</rights>
+<entry>
+<id>https://docs.livetennisapi.com/changelog.html#v1.13.108</id>
+<title type="text">1.13.108: A list of the charted matches with statistics (ULTRA), and 3 more changes</title>
+<published>2026-12-29T00:00:00Z</published>
+<updated>2026-12-29T00:00:00Z</updated>
+<link rel="alternate" type="text/html" href="https://docs.livetennisapi.com/changelog.html#v1.13.108"/>
+<category term="Added"/>
+<category term="Changed"/>
+<category term="Fixed"/>
+<summary type="text">Added: A list of the charted matches with statistics (ULTRA). Changed: Webhooks pause on failures. Plus 2 more changes.</summary>
+<content type="html">&lt;h3&gt;Added&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;A list of the charted matches with statistics (ULTRA).&lt;/strong&gt; &lt;code&gt;GET /charting/matches&lt;/code&gt; lists every charted match that has charting statistics, newest first. Each row carries the &lt;code&gt;charting_match_id&lt;/code&gt; that &lt;code&gt;GET /charting/matches/{chartingMatchId}&lt;/code&gt; takes. It also carries the same match&amp;#x27;s &lt;code&gt;rally_match_id&lt;/code&gt; and our &lt;code&gt;match_id&lt;/code&gt;, each null when there is none. The list takes the filters, paging and order of &lt;code&gt;GET /rally/matches&lt;/code&gt;. Pass &lt;code&gt;rally_match_id&lt;/code&gt; or &lt;code&gt;source_id&lt;/code&gt; to map one match in one call. &lt;code&gt;source_id&lt;/code&gt; is the stable text key of the charted match. Rows of &lt;code&gt;GET /rally/matches&lt;/code&gt;, &lt;code&gt;GET /rally/matches/{rallyMatchId}&lt;/code&gt; and &lt;code&gt;GET /history/matches/{matchId}/rally&lt;/code&gt; now carry &lt;code&gt;charting_match_id&lt;/code&gt;, or null when the match has no statistics. &lt;code&gt;GET /charting/matches/{chartingMatchId}&lt;/code&gt; now carries &lt;code&gt;rally_match_id&lt;/code&gt;, &lt;code&gt;source_id&lt;/code&gt; and &lt;code&gt;match_id&lt;/code&gt;. Measured on 29 Dec 2026, 12,412 matches have charting statistics, and each has a rally row. 20 of 12,432 rally matches have no statistics. 3,453 rally matches link to one of our matches.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Changed&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Webhooks pause on failures.&lt;/strong&gt; Since 2026-12-28 a webhook pauses after 20 failed events in a row over at least 60 seconds. A paused webhook is not disabled. Pauses last 1, 5, 15, then 30 minutes. After a pause we send the next event, and one successful event ends the pauses. Failures disable a webhook only after 24 hours with no successful delivery, or after 50 answers in a row of &lt;code&gt;401&lt;/code&gt;, &lt;code&gt;403&lt;/code&gt;, &lt;code&gt;404&lt;/code&gt; or &lt;code&gt;410&lt;/code&gt;. Before, 25 failures in a row disabled a webhook. Events that arrive during a pause are not sent later. The next &lt;code&gt;score&lt;/code&gt; delivery of a match carries its full current score. &lt;code&gt;GET /webhooks&lt;/code&gt; shows a paused webhook with &lt;code&gt;enabled: true&lt;/code&gt;, its &lt;code&gt;consecutive_failures&lt;/code&gt; and its &lt;code&gt;last_error&lt;/code&gt;. A disabled webhook shows &lt;code&gt;enabled: false&lt;/code&gt;. Delete it and register it again to resume. The &lt;code&gt;POST /webhooks&lt;/code&gt; description, the &lt;code&gt;Webhook&lt;/code&gt; schema and the troubleshooting section of &lt;code&gt;push-feed-and-webhooks.html&lt;/code&gt; state the rules.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Fixed&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;The native WebSocket stream now sends &lt;code&gt;score_withdrawn&lt;/code&gt;, as the docs state.&lt;/strong&gt; Before 2026-12-29 the native stream could miss these frames, and &lt;code&gt;GET /matches/{matchId}/withdrawals&lt;/code&gt; holds every one.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;stale&lt;/code&gt; on a tape row now describes the match.&lt;/strong&gt; On &lt;code&gt;GET /history/matches/{matchId}&lt;/code&gt; of a live match, only the newest tape row can read &lt;code&gt;stale: true&lt;/code&gt;. It reads &lt;code&gt;true&lt;/code&gt; once its age reaches the Score object&amp;#x27;s threshold, 120 s at present. Every older row reads &lt;code&gt;false&lt;/code&gt;. Before, every row older than 120 s read &lt;code&gt;true&lt;/code&gt;, so a filter on &lt;code&gt;stale&lt;/code&gt; dropped most rows of a live tape. &lt;code&gt;age_seconds&lt;/code&gt; on a tape row is unchanged. It is still the age of that row. This applies to every plan that reads the tape.&lt;/li&gt;
+&lt;/ul&gt;</content>
+</entry>
 <entry>
 <id>https://docs.livetennisapi.com/changelog.html#v1.13.107</id>
 <title type="text">1.13.107: Men's doubles rankings are about 500 deep from 2026-12-28, and 1 more change</title>

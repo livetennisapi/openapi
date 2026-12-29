@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "Live Tennis API",
-  "version": "1.13.107",
+  "version": "1.13.108",
   "contact": {
    "name": "Live Tennis API",
    "url": "https://livetennisapi.com"
@@ -4699,6 +4699,137 @@
     }
    }
   },
+  "/charting/matches": {
+   "get": {
+    "summary": "Charted matches with statistics (ULTRA)",
+    "description": "Every charted match with charting statistics, newest first, with the id that `GET /charting/matches/{chartingMatchId}` takes. It takes the filters, paging and order of `GET /rally/matches`. Each row also names the rally row and our own match of the same match. Pass `rally_match_id` or `source_id` to map one match in one call. The page then holds that one match, or nothing when it has no statistics.\n\n`charting_match_id` has an id space of its own. It is neither `rally_match_id` nor our `match_id`. Measured 29 Dec 2026: 12,412 matches have charting statistics, and every one has a rally row. 20 of 12,432 rally matches have no statistics row. 3,453 rally matches link to one of our own matches.",
+    "x-since": "1.13.108",
+    "operationId": "listChartingMatches",
+    "x-codeSamples": [
+     {
+      "lang": "shell",
+      "label": "curl",
+      "source": "curl \"https://api.livetennisapi.com/api/public/v1/charting/matches\" \\\n  -H \"Authorization: Bearer $LIVETENNISAPI_KEY\""
+     }
+    ],
+    "parameters": [
+     {
+      "name": "player",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Part of either player's name, ignoring case, as on `GET /rally/matches`. The typed name is also tried with its accents removed."
+     },
+     {
+      "name": "from",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "format": "date"
+      },
+      "description": "`YYYY-MM-DD`. Matches on or after this date."
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "format": "date"
+      },
+      "description": "`YYYY-MM-DD`. Matches on or before this date."
+     },
+     {
+      "name": "surface",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "The surface, compared without case."
+     },
+     {
+      "name": "gender",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "M",
+        "W",
+        "men",
+        "women"
+       ],
+       "x-vocabulary": "open"
+      },
+      "description": "`M` or `W`, as on `GET /rally/matches`. `men` and `women` are read too."
+     },
+     {
+      "name": "rally_match_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "description": "The match whose rally row has this id. The page holds that match or nothing. A value that is not a whole number answers `400 {\"error\":\"bad_rally_match_id\"}`."
+     },
+     {
+      "name": "source_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "The stable text key of the charted match. The page holds that match or nothing."
+     },
+     {
+      "$ref": "#/components/parameters/limit"
+     },
+     {
+      "$ref": "#/components/parameters/offset"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Charted matches with statistics, newest first. Rows with no date come last",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/ChartingMatchRow"
+           }
+          },
+          "meta": {
+           "$ref": "#/components/schemas/ListMeta"
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/BadRequest"
+     },
+     "401": {
+      "$ref": "#/components/responses/Unauthorized"
+     },
+     "403": {
+      "$ref": "#/components/responses/UpgradeRequired"
+     },
+     "429": {
+      "$ref": "#/components/responses/RateLimited"
+     }
+    }
+   }
+  },
   "/charting/matches/{chartingMatchId}": {
    "get": {
     "summary": "One charted match, every stat family for both players (ULTRA)",
@@ -4779,6 +4910,24 @@
           },
           "families": {
            "type": "object"
+          },
+          "rally_match_id": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "description": "The rally row of the same match, or null when it has none."
+          },
+          "source_id": {
+           "type": "string",
+           "description": "The stable text key of the charted match."
+          },
+          "match_id": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "description": "Our own match id, through the rally row, or null."
           }
          }
         }
@@ -4803,7 +4952,7 @@
   "/webhooks": {
    "post": {
     "summary": "Register an outbound webhook (ULTRA, direct keys only)",
-    "description": "We POST the same frames the WebSocket sends to your HTTPS endpoint on every live score commit. Up to 3 webhooks per key (`409 webhook_limit` past that). The response is the ONLY time the signing secret is shown — store it.\n\nEach delivery body is the frame plus a top-level `delivery_id`, a string unique per delivery. Verify the `X-LTAPI-Signature-V1` header, `t=<unix seconds>,v1=<hex>`. The hex is HMAC-SHA256, keyed with your webhook secret, of the string `<t>.<raw request body>`. The HMAC key is the secret string's UTF-8 bytes. Accept the request if any `v1` value matches. Then run these receiver checks. Reject a `t` more than 5 minutes from your clock. Compare with a constant-time function, over the raw bytes before any JSON parsing. Dedupe on `delivery_id` and keep each id until `t` + 5 minutes on your clock. With several workers, record it with an atomic insert-if-absent. `X-LTAPI-Timestamp` repeats `t`, and `X-LTAPI-Event` names the frame type: `score`, `score_withdrawn`, `break_point`, `break_point_result`, `point` or `status`.\n\nDeprecated: `X-LTAPI-Signature` (`sha256=<hex>`, HMAC-SHA256 of the raw body alone). It does not cover the timestamp, so a captured delivery still verifies when re-sent later under a fresh `X-LTAPI-Timestamp`. We keep sending it unchanged until 2027-02-01. Deliveries sent from 00:00 UTC on that date do not carry it. Both headers use the same secret and the same UTF-8 key. Once your receiver checks `X-LTAPI-Signature-V1`, require it and never fall back to the old header: a fallback lets a re-stamped replay through.\n\nDelivery is best-effort, at-most-once, no replay: one attempt per frame with a ~3s timeout and redirects disabled. Any 2xx response counts as a successful delivery. Redirects are not followed, so a 3xx response counts as a failed delivery toward the consecutive-failure count. Every `score` frame is the complete current score, so a missed delivery self-corrects on the next commit. A `point` frame is an EVENT, not a state — a missed one does NOT self-correct; recover it with `GET /matches/{matchId}/points?after_seq=` and dedup by `seq`. After 25 consecutive failures the webhook is disabled automatically (`enabled:false`, `last_error` set — visible in `GET /webhooks`); delete and re-register to resume.",
+    "description": "We POST the same frames the WebSocket sends to your HTTPS endpoint on every live score commit. Up to 3 webhooks per key (`409 webhook_limit` past that). The response is the ONLY time the signing secret is shown — store it.\n\nEach delivery body is the frame plus a top-level `delivery_id`, a string unique per delivery. Verify the `X-LTAPI-Signature-V1` header, `t=<unix seconds>,v1=<hex>`. The hex is HMAC-SHA256, keyed with your webhook secret, of the string `<t>.<raw request body>`. The HMAC key is the secret string's UTF-8 bytes. Accept the request if any `v1` value matches. Then run these receiver checks. Reject a `t` more than 5 minutes from your clock. Compare with a constant-time function, over the raw bytes before any JSON parsing. Dedupe on `delivery_id` and keep each id until `t` + 5 minutes on your clock. With several workers, record it with an atomic insert-if-absent. `X-LTAPI-Timestamp` repeats `t`, and `X-LTAPI-Event` names the frame type: `score`, `score_withdrawn`, `break_point`, `break_point_result`, `point` or `status`.\n\nDeprecated: `X-LTAPI-Signature` (`sha256=<hex>`, HMAC-SHA256 of the raw body alone). It does not cover the timestamp, so a captured delivery still verifies when re-sent later under a fresh `X-LTAPI-Timestamp`. We keep sending it unchanged until 2027-02-01. Deliveries sent from 00:00 UTC on that date do not carry it. Both headers use the same secret and the same UTF-8 key. Once your receiver checks `X-LTAPI-Signature-V1`, require it and never fall back to the old header: a fallback lets a re-stamped replay through.\n\nDelivery is best-effort, at-most-once, no replay: one attempt per frame with a ~3s timeout and redirects disabled. Any 2xx response counts as a successful delivery. Redirects are not followed, so a 3xx response counts as a failed delivery toward the consecutive-failure count. Every `score` frame is the complete current score, so a missed delivery self-corrects on the next commit. A `point` frame is an EVENT, not a state — a missed one does NOT self-correct; recover it with `GET /matches/{matchId}/points?after_seq=` and dedup by `seq`.\n\nA webhook pauses once 20 or more events in a row have failed over at least 60 seconds. Pauses last 1, 5, 15, then 30 minutes. Nothing is sent during a pause, and those events are never sent later. After a pause we send the next event. One successful event ends the pauses and resets `consecutive_failures` to 0. Failures disable a webhook only after 24 hours with no successful delivery, or after 50 answers in a row of 401, 403, 404 or 410. In `GET /webhooks` a paused webhook keeps `enabled` true. A disabled one shows `enabled` false and its `last_error`. Delete it and register it again to resume.",
     "x-since": "1.1.0",
     "operationId": "createWebhook",
     "x-codeSamples": [
@@ -9394,11 +9543,11 @@
        "integer",
        "null"
       ],
-      "description": "Seconds from this row's `accepted_at` to the moment you read it. On a tape row it says how old the row is, not how fresh the match is. Null when `accepted_at` is null, as on every reconstructed row."
+      "description": "Seconds from this row's `accepted_at` to the moment you read it, so the age of this row. Whether the match has gone quiet is `stale` on the newest row. Null when `accepted_at` is null, as on every reconstructed row."
      },
      "stale": {
       "type": "boolean",
-      "description": "True when this row's own `age_seconds` is at or past the threshold of the Score object, 120 s at present, while the match is live. So on the tape of a live match every row older than that reads true. False on every row of a completed match, and when `age_seconds` is null. To judge a live feed, read `stale` on `GET /matches/{matchId}/score`."
+      "description": "Whether the feed for this match has gone quiet, so it describes the match, not the row. Only the newest row of a live match can read true: the row whose `sequence` equals `meta.score_watermark.sequence`. It reads true when its `age_seconds` is at or past the Score object's threshold, 120 s at present. That is the test `GET /matches/{matchId}/score` applies. Every other row reads false, as does every row of a completed match and every row whose `accepted_at` is null. A response cut short of the newest row, at the row cap, holds no row that reads true."
      },
      "deciding_set": {
       "type": [
@@ -11226,7 +11375,7 @@
      },
      "enabled": {
       "type": "boolean",
-      "description": "Set to false automatically after 25 consecutive delivery failures — delete and re-register to resume."
+      "description": "False once the webhook is disabled. Failures disable it only after 24 hours with no successful delivery, or after 50 answers in a row of 401, 403, 404 or 410. A paused webhook stays true. Delete a disabled webhook and register it again to resume."
      },
      "created_at": {
       "type": [
@@ -11243,13 +11392,15 @@
       "format": "date-time"
      },
      "consecutive_failures": {
-      "type": "integer"
+      "type": "integer",
+      "description": "Failed events in the current run of failures. A successful event resets it to 0."
      },
      "last_error": {
       "type": [
        "string",
        "null"
-      ]
+      ],
+      "description": "The latest error, such as `http 503`. Null after a successful delivery."
      },
      "secret": {
       "type": "string",
@@ -12714,6 +12865,86 @@
      "points_parsed": {
       "type": "integer",
       "description": "How many of them our parser read cleanly — the per-match quality number."
+     },
+     "charting_match_id": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "description": "The id of the same match's charting statistics, for `GET /charting/matches/{chartingMatchId}`. Null when the match has none."
+     }
+    }
+   },
+   "ChartingMatchRow": {
+    "type": "object",
+    "description": "One row of `GET /charting/matches`: a charted match with charting statistics, and the rally row and our own match of the same match.",
+    "properties": {
+     "charting_match_id": {
+      "type": "integer",
+      "description": "The id `GET /charting/matches/{chartingMatchId}` takes."
+     },
+     "rally_match_id": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "description": "The rally row of the same match, or null when it has none."
+     },
+     "source_id": {
+      "type": "string",
+      "description": "The stable text key of the charted match."
+     },
+     "match_id": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "description": "Our own match id, through the rally row, or null."
+     },
+     "date": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date",
+      "description": "The match date, or null when the charted record has no date. Rows with no date come last."
+     },
+     "tournament": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "round": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "surface": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "gender": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "`men` or `women`."
+     },
+     "player1": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "player2": {
+      "type": [
+       "string",
+       "null"
+      ]
      }
     }
    },

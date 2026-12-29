@@ -67,6 +67,17 @@ require_phrase openapi.yaml '`lag_seconds` carries no sign' 'the per-point price
 require_phrase openapi.yaml 'the larger of the two sides. It carries no sign' 'PointPrice.lag_seconds says what it holds'
 require_phrase openapi.yaml 'The signal is included with ULTRA and on for every ULTRA key.' 'the points signal promise'
 require_phrase docs/reference.html 'is included with ULTRA and on for every ULTRA key.' 'the points signal promise'
+# A failing webhook pauses since 2026-12-28. Failures disable it only after 24 hours with no success, or after 50
+# answers in a row of 401, 403, 404 or 410. Before, 25 failures in a row disabled it. Since 1.13.108.
+forbid_phrase 'consecutive failures the webhook is disabled' 'a failing webhook pauses, 25 failures no longer disable it'
+forbid_phrase 'after 25 consecutive delivery failures' 'a failing webhook pauses, 25 failures no longer disable it'
+require_phrase openapi.yaml 'Failures disable a webhook only after 24 hours with no successful delivery' 'the webhook disable rule'
+require_phrase docs/push-feed-and-webhooks.html 'so the webhook paused' 'the troubleshooting section states the pause'
+# On a live tape only the newest row can read stale true. Before, every row older than 120 s did. Since 1.13.108.
+forbid_phrase 'every row older than that reads true' 'only the newest tape row of a live match can read stale true'
+require_phrase openapi.yaml 'Only the newest row of a live match can read true' 'tape row stale describes the match'
+# GET /charting/matches lists the charted matches with statistics and maps one match in one call. Since 1.13.108.
+require_phrase openapi.yaml 'Pass `rally_match_id` or `source_id` to map one match in one call' 'the charting match list'
 
 # This repo states quotas, so the current anchors must be present.
 if ! grep -qE '100( *requests?)?/day' openapi.yaml README.md; then

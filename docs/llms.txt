@@ -67,7 +67,7 @@ The /health endpoint requires no key.
 
 ## Errors and retries
 Every error is JSON with a stable `error` code. Full table: https://docs.livetennisapi.com/errors-and-rate-limits.html
-- 400: ambiguous_name, bad_after_id, bad_after_seq, bad_basis, bad_category, bad_changed_since, bad_combination, bad_country, bad_coverage, bad_cursor, bad_date, bad_draw, bad_format, bad_gender, bad_has_analysis, bad_has_market, bad_is_qualifying, bad_kind, bad_label, bad_last, bad_level, bad_period, bad_points, bad_points_complete, bad_request, bad_restated_since, bad_sequence, bad_since, bad_status, bad_surface, bad_tier, bad_tournament_id, bad_type, bad_until, bad_updated_since, bad_window, bad_withdrawn_since, doubles_not_supported, points_disabled, points_read_disabled, window_too_long
+- 400: ambiguous_name, bad_after_id, bad_after_seq, bad_basis, bad_category, bad_changed_since, bad_combination, bad_country, bad_coverage, bad_cursor, bad_date, bad_draw, bad_format, bad_gender, bad_has_analysis, bad_has_market, bad_is_qualifying, bad_kind, bad_label, bad_last, bad_level, bad_period, bad_points, bad_points_complete, bad_rally_match_id, bad_request, bad_restated_since, bad_sequence, bad_since, bad_status, bad_surface, bad_tier, bad_tournament_id, bad_type, bad_until, bad_updated_since, bad_window, bad_withdrawn_since, doubles_not_supported, points_disabled, points_read_disabled, window_too_long
 - 403: upgrade_required
 - 404: no_analysis, no_market, not_charted, not_derivable, not_found
 - 409: webhook_limit
@@ -166,6 +166,7 @@ Prices: https://livetennisapi.com/historical-tennis-data-api
 - GET /rally/matches/{rallyMatchId} — Rally construction for one charted match (ULTRA)
 - GET /history/matches/{matchId}/rally — Rally construction by OUR match id (ULTRA)
 - GET /charting/players — Career shot-level charting aggregate for one player (ULTRA)
+- GET /charting/matches — Charted matches with statistics (ULTRA)
 - GET /charting/matches/{chartingMatchId} — One charted match, every stat family for both players (ULTRA)
 - POST /webhooks — Register an outbound webhook (ULTRA, direct keys only)
 - GET /webhooks — List your webhooks (ULTRA, direct keys only; never includes the secret)
