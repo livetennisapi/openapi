@@ -5,6 +5,18 @@ All notable changes to the specification are recorded here.
 The API surface is versioned as `v1`. What may change inside `v1`, and what never does,
 is stated under "Compatibility within v1" in the description of `openapi.yaml`.
 
+## [1.13.108] - 2026-12-29
+
+### Added
+- **A list of the charted matches with statistics (ULTRA).** `GET /charting/matches` lists every charted match that has charting statistics, newest first. Each row carries the `charting_match_id` that `GET /charting/matches/{chartingMatchId}` takes. It also carries the same match's `rally_match_id` and our `match_id`, each null when there is none. The list takes the filters, paging and order of `GET /rally/matches`. Pass `rally_match_id` or `source_id` to map one match in one call. `source_id` is the stable text key of the charted match. Rows of `GET /rally/matches`, `GET /rally/matches/{rallyMatchId}` and `GET /history/matches/{matchId}/rally` now carry `charting_match_id`, or null when the match has no statistics. `GET /charting/matches/{chartingMatchId}` now carries `rally_match_id`, `source_id` and `match_id`. Measured on 29 Dec 2026, 12,412 matches have charting statistics, and each has a rally row. 20 of 12,432 rally matches have no statistics. 3,453 rally matches link to one of our matches.
+
+### Changed
+- **Webhooks pause on failures.** Since 2026-12-28 a webhook pauses after 20 failed events in a row over at least 60 seconds. A paused webhook is not disabled. Pauses last 1, 5, 15, then 30 minutes. After a pause we send the next event, and one successful event ends the pauses. Failures disable a webhook only after 24 hours with no successful delivery, or after 50 answers in a row of `401`, `403`, `404` or `410`. Before, 25 failures in a row disabled a webhook. Events that arrive during a pause are not sent later. The next `score` delivery of a match carries its full current score. `GET /webhooks` shows a paused webhook with `enabled: true`, its `consecutive_failures` and its `last_error`. A disabled webhook shows `enabled: false`. Delete it and register it again to resume. The `POST /webhooks` description, the `Webhook` schema and the troubleshooting section of `push-feed-and-webhooks.html` state the rules.
+
+### Fixed
+- **The native WebSocket stream now sends `score_withdrawn`, as the docs state.** Before 2026-12-29 the native stream could miss these frames, and `GET /matches/{matchId}/withdrawals` holds every one.
+- **`stale` on a tape row now describes the match.** On `GET /history/matches/{matchId}` of a live match, only the newest tape row can read `stale: true`. It reads `true` once its age reaches the Score object's threshold, 120 s at present. Every older row reads `false`. Before, every row older than 120 s read `true`, so a filter on `stale` dropped most rows of a live tape. `age_seconds` on a tape row is unchanged. It is still the age of that row. This applies to every plan that reads the tape.
+
 ## [1.13.107] - 2026-12-28
 
 ### Changed

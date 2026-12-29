@@ -142,12 +142,21 @@ class CommittedSectionTest(unittest.TestCase):
 
     def test_limits_match_the_spec(self) -> None:
         post = self.post
-        n = re.search(r"After (\d+) consecutive failures", post).group(1)
+        p = re.search(r"A webhook pauses once (\d+) or more events in a row", post).group(1)
+        span = re.search(r"have failed over at least (\d+) seconds", post).group(1)
+        ladder = re.search(r"Pauses last (\d+, \d+, \d+, then \d+) minutes", post).group(1)
+        h = re.search(r"disable a webhook only after (\d+) hours", post).group(1)
+        r = re.search(r"or after (\d+) answers in a row of", post).group(1)
         w = re.search(r"Reject a `t` more than (\d+) minutes", post).group(1)
         s = re.search(r"~(\d+)s timeout", post).group(1)
         k = re.search(r"Up to (\d+) webhooks per key", post).group(1)
         d = re.search(r"unchanged until (\d{4}-\d{2}-\d{2})", post).group(1)
-        self.assertIn(f"After {n} consecutive failures the webhook is disabled", self.text)
+        self.assertEqual((p, span, ladder, h, r), ("20", "60", "1, 5, 15, then 30", "24", "50"))
+        self.assertIn(f"failed {p} or more events in a row over at least {span} seconds, so the "
+                      "webhook paused", self.text)
+        self.assertIn(f"Pauses last {ladder} minutes", self.text)
+        self.assertIn(f"only after {h} hours with no successful delivery, or after {r} answers in a "
+                      "row of 401, 403, 404 or 410", self.text)
         self.assertIn(f"more than {w} minutes from your clock", self.text)
         self.assertIn(f"your clock is past t + {w} minutes", self.text)
         self.assertIn(f"~{s}s timeout", self.text)
@@ -165,7 +174,8 @@ class CommittedSectionTest(unittest.TestCase):
         self.assertEqual((ok, bad, enc), ("2xx", "3xx", "UTF-8"))
         self.assertIn(f"respond with any {ok}", self.text)
         self.assertIn(f"Any {bad} response counts as a failed delivery, and "
-                      f"{self.facts['failures']} failures in a row disable the webhook", self.text)
+                      f"{self.facts['pause_failures']} or more failed events in a row over at least "
+                      f"{self.facts['pause_span']} seconds pause the webhook", self.text)
         self.assertIn(f"the HMAC key is the secret string's {enc} bytes", self.text)
         self.assertIn(f"keyed with your webhook secret's {enc} bytes", self.text)
         # Each rule sits in the entry it belongs to.
@@ -177,7 +187,9 @@ class CommittedSectionTest(unittest.TestCase):
 
     def test_every_number_in_the_prose_is_accounted_for(self) -> None:
         f = self.facts
-        allowed = {f["failures"], f["window"], f["timeout"], f["max_hooks"],
+        allowed = {f["pause_failures"], f["pause_span"], f["disable_hours"], f["permanent_run"],
+                   *re.findall(r"\d+", f["pause_ladder"]), *re.findall(r"\d+", f["permanent_codes"]),
+                   f["window"], f["timeout"], f["max_hooks"],
                    f"{f['timeout']}s", f"{f['window']}-minute", f["success"], f["redirect"],
                    "0", "201", "409", "301", "302", "303", "307", "308", "1000", "32", "64", f["legacy_from"], f["legacy_until"]}
         # The key encoding is a name, not a number: drop it so its 8 is not counted.
@@ -334,21 +346,49 @@ class DriftTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             br.webhook_troubleshooting_html(self.spec)
 
-    def test_untouched_spec_builds(self) -> None:
-        n = br.webhook_facts(self.spec)["failures"]
-        self.assertIn(f"After {n} consecutive failures", br.webhook_troubleshooting_html(self.spec))
+    def enabled_edit(self, old: str, new: str) -> None:
+        enabled = self.spec["components"]["schemas"]["Webhook"]["properties"]["enabled"]
+        self.assertIn(old, enabled["description"])
+        enabled["description"] = enabled["description"].replace(old, new)
 
-    def test_failure_count_changed_in_one_place(self) -> None:
-        self.edit("25 consecutive failures", "30 consecutive failures")
+    def test_untouched_spec_builds(self) -> None:
+        f = br.webhook_facts(self.spec)
+        out = text_of(br.webhook_troubleshooting_html(self.spec))
+        self.assertIn(f"failed {f['pause_failures']} or more events in a row over at least "
+                      f"{f['pause_span']} seconds, so the webhook paused", out)
+
+    def test_disable_hours_changed_in_one_place(self) -> None:
+        self.edit("only after 24 hours", "only after 48 hours")
         self.refused()
 
-    def test_failure_count_changed_in_both_places_moves_the_page(self) -> None:
-        self.edit("25 consecutive failures", "30 consecutive failures")
-        enabled = self.spec["components"]["schemas"]["Webhook"]["properties"]["enabled"]
-        enabled["description"] = enabled["description"].replace("25", "30")
-        out = br.webhook_troubleshooting_html(self.spec)
-        self.assertIn("After 30 consecutive failures", out)
-        self.assertNotRegex(text_of(out), r"\b25\b")
+    def test_permanent_run_changed_in_one_place(self) -> None:
+        self.enabled_edit("after 50 answers in a row", "after 40 answers in a row")
+        self.refused()
+
+    def test_permanent_codes_changed_in_one_place(self) -> None:
+        self.edit("of 401, 403, 404 or 410", "of 401, 404 or 410")
+        self.refused()
+
+    def test_disable_hours_changed_in_both_places_moves_the_page(self) -> None:
+        self.edit("only after 24 hours", "only after 48 hours")
+        self.enabled_edit("only after 24 hours", "only after 48 hours")
+        out = text_of(br.webhook_troubleshooting_html(self.spec))
+        self.assertIn("only after 48 hours with no successful delivery", out)
+        self.assertNotRegex(out, r"\b24\b")
+
+    def test_pause_count_changed_moves_the_page(self) -> None:
+        self.edit("pauses once 20 or more events", "pauses once 30 or more events")
+        out = text_of(br.webhook_troubleshooting_html(self.spec))
+        self.assertIn("failed 30 or more events in a row", out)
+        self.assertNotRegex(out, r"\b20\b")
+
+    def test_pause_rule_dropped(self) -> None:
+        self.edit("Pauses last 1, 5, 15, then 30 minutes.", "")
+        self.refused()
+
+    def test_paused_state_claim_dropped(self) -> None:
+        self.edit("a paused webhook keeps `enabled` true", "a paused webhook reads `enabled` false")
+        self.refused()
 
     def test_window_changed_moves_the_snippets(self) -> None:
         self.edit("more than 5 minutes", "more than 2 minutes")

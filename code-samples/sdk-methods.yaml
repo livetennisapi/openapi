@@ -458,6 +458,9 @@ operations:
     dart: getChartingPlayer('graf')
     swift: "getChartingPlayer(name: \"graf\")"
 
+  listChartingMatches:
+    result: charting_matches
+
   getChartingMatch:
     result: charting_match
     params: {chartingMatchId: 1}
