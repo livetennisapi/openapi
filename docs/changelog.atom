@@ -3,13 +3,43 @@
 <id>https://docs.livetennisapi.com/changelog.html</id>
 <title type="text">Live Tennis API changelog</title>
 <subtitle type="text">Every change to the Live Tennis API specification, dated and versioned, newest first.</subtitle>
-<updated>2026-12-29T00:00:00Z</updated>
+<updated>2026-12-30T00:00:00Z</updated>
 <link rel="self" type="application/atom+xml" href="https://docs.livetennisapi.com/changelog.atom"/>
 <link rel="alternate" type="text/html" href="https://docs.livetennisapi.com/changelog.html"/>
 <link rel="alternate" type="application/feed+json" href="https://docs.livetennisapi.com/changelog.json"/>
 <author><name>Live Tennis API</name><uri>https://livetennisapi.com</uri></author>
 <icon>https://docs.livetennisapi.com/icon-256.png</icon>
 <rights type="text">MIT licence, https://github.com/livetennisapi/openapi/blob/main/LICENSE</rights>
+<entry>
+<id>https://docs.livetennisapi.com/changelog.html#v1.13.109</id>
+<title type="text">1.13.109: Men's doubles results of the 2000 to 2020 seasons (ULTRA), and 9 more changes</title>
+<published>2026-12-30T00:00:00Z</published>
+<updated>2026-12-30T00:00:00Z</updated>
+<link rel="alternate" type="text/html" href="https://docs.livetennisapi.com/changelog.html#v1.13.109"/>
+<category term="Added"/>
+<category term="Changed"/>
+<category term="Fixed"/>
+<summary type="text">Added: Men's doubles results of the 2000 to 2020 seasons (ULTRA). The Error schema lists the fields of an upgrade body. Plus 8 more changes.</summary>
+<content type="html">&lt;h3&gt;Added&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Men&amp;#x27;s doubles results of the 2000 to 2020 seasons (ULTRA).&lt;/strong&gt; &lt;code&gt;GET /history/archive/doubles&lt;/code&gt; and &lt;code&gt;GET /history/archive/doubles/{archiveDoublesId}&lt;/code&gt; serve 26,399 men&amp;#x27;s doubles results, with both teams and all four players. Each doubles result carries the round, the surface, the score as published and the outcome. &lt;code&gt;meta.coverage&lt;/code&gt; lists the results held per season. Not held: women&amp;#x27;s doubles, and doubles results before 2000 or from 2021 and 2022. The 2020 season holds results up to early March only. A History plan does not open these two routes.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;The &lt;code&gt;Error&lt;/code&gt; schema lists the fields of an upgrade body.&lt;/strong&gt; A &lt;code&gt;403 upgrade_required&lt;/code&gt; body carries &lt;code&gt;capability&lt;/code&gt;, &lt;code&gt;docs&lt;/code&gt;, &lt;code&gt;upgrade_channel&lt;/code&gt; and &lt;code&gt;upgrade_tier&lt;/code&gt;. A direct key&amp;#x27;s body also carries &lt;code&gt;upgrade_url&lt;/code&gt; and &lt;code&gt;upgrade_price_usd_month&lt;/code&gt;. A &lt;code&gt;429 rate_limited&lt;/code&gt; body carries them too when we know the caller, without &lt;code&gt;capability&lt;/code&gt;. The API already sent these fields, and no response changed.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Changed&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Bulk history packages are on ULTRA since 30 December 2026.&lt;/strong&gt; The &lt;code&gt;/history/packages&lt;/code&gt; routes, every kind and format, are part of the ULTRA plan. Customers whose Pro subscription was active when the change took effect keep them while that subscription runs. A Pro subscription started later does not include them. History plans are unchanged.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Match events are on ULTRA since 30 December 2026.&lt;/strong&gt; &lt;code&gt;GET /matches/{matchId}/events&lt;/code&gt;, &lt;code&gt;GET /events&lt;/code&gt;, &lt;code&gt;GET /players/{playerId}/stoppages&lt;/code&gt; and its alias &lt;code&gt;GET /players/{playerId}/injuries&lt;/code&gt; are part of the ULTRA plan. Customers whose Pro subscription was active when the change took effect keep them while that subscription runs. A Pro subscription started later does not include them.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Market prices are on ULTRA since 30 December 2026.&lt;/strong&gt; &lt;code&gt;GET /markets&lt;/code&gt;, &lt;code&gt;GET /markets/{matchId}/prices&lt;/code&gt;, &lt;code&gt;GET /matches/{matchId}/prices&lt;/code&gt; and the per-point price history &lt;code&gt;GET /history/matches/{matchId}/prices&lt;/code&gt; are part of the ULTRA plan. So are the &lt;code&gt;market&lt;/code&gt; and &lt;code&gt;market_price&lt;/code&gt; fields of &lt;code&gt;GET /matches/{matchId}&lt;/code&gt;. Customers whose Pro subscription was active when the change took effect keep them while that subscription runs. A Pro subscription started later does not include them.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;The rankings listing is on ULTRA since 30 December 2026.&lt;/strong&gt; &lt;code&gt;GET /rankings?system=&lt;/code&gt; without player ids is part of the ULTRA plan. Customers whose Pro subscription was active when the change took effect keep it while that subscription runs. A Pro subscription started later does not include it.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Player statistics are on ULTRA since 30 December 2026.&lt;/strong&gt; &lt;code&gt;GET /players/{playerId}/stats&lt;/code&gt; is part of the ULTRA plan. Customers whose Pro subscription was active when the change took effect keep it while that subscription runs. As before, their reads carry no &lt;code&gt;serve_return&lt;/code&gt; block. A Pro subscription started later does not include it.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Refusals and &lt;code&gt;GET /usage&lt;/code&gt; follow these moves.&lt;/strong&gt; Without access, a moved feature answers &lt;code&gt;403 upgrade_required&lt;/code&gt; with &lt;code&gt;upgrade_tier&lt;/code&gt; &lt;code&gt;ultra&lt;/code&gt;. On a Pro key, &lt;code&gt;GET /usage&lt;/code&gt; carries &lt;code&gt;moved_to_ultra&lt;/code&gt;, which says for each moved feature whether that key keeps it. Pro keeps its 10,000 calls a day and 300 a minute. A Pro subscription started after the change carries the Basic data.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Fixed&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;A charted match keeps its &lt;code&gt;charting_match_id&lt;/code&gt;.&lt;/strong&gt; Since 30 December 2026 a rebuild of the charting tables never changes the id of a charted match. A newly charted match gets an id never used before. Before, a rebuild numbered the matches again, so a stored id could point at another match.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;The charting coverage note states the real count.&lt;/strong&gt; The &lt;code&gt;coverage&lt;/code&gt; text of &lt;code&gt;GET /charting/players&lt;/code&gt; and &lt;code&gt;GET /charting/matches/{chartingMatchId}&lt;/code&gt; said 11,803 charted matches. The table holds 12,412. The text now states the count of charted matches we hold.&lt;/li&gt;
+&lt;/ul&gt;</content>
+</entry>
 <entry>
 <id>https://docs.livetennisapi.com/changelog.html#v1.13.108</id>
 <title type="text">1.13.108: A list of the charted matches with statistics (ULTRA), and 3 more changes</title>

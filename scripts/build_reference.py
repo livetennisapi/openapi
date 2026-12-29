@@ -964,8 +964,8 @@ clicking a link is the fastest route and that trade-off is fine.</p>
 <thead><tr><th scope="col">Plan</th><th scope="col">Adds</th><th scope="col">Rate limit</th><th scope="col">Price</th></tr></thead><tbody>
 <tr><th scope="row">FREE</th><td>The current state of the game: live &amp; upcoming matches, current scores, players, fixtures, your usage stats. No history, no market prices, no model fields, no WebSocket.</td><td>30/min &middot; 100/day</td><td>$0 — no card</td></tr>
 <tr><th scope="row">BASIC</th><td>Historical data, in two continuous halves: the point-by-point tape (2023&rarr;now) — the completed-match listing (<code>/history/matches</code>, <code>status=completed</code>) and the full per-match tape with the model win-probability on the rows where the model ran (<code>/history/matches/{{matchId}}</code>) and the measured completeness rollup per tour &times; draw bucket (<code>/history/coverage</code>) — and the results archive (1967&ndash;2022): deep results (<code>/history/archive/matches</code>), archive player bios, career aggregates and head-to-head (<code>/h2h</code>).</td><td>60/min &middot; 1,000/day</td><td>$9.99/mo</td></tr>
-<tr><th scope="row">PRO</th><td>Match events, market prices (<code>/markets</code>), the pre-built bulk history packages (<code>/history/packages</code>, JSONL/CSV), the rank-ordered rankings listing (<code>/rankings?system=</code>), and per-player records over our matches (<code>/players/{{playerId}}/stats</code>).</td><td>300/min &middot; 10,000/day</td><td>$29.99/mo</td></tr>
-<tr><th scope="row">ULTRA</th><td>Model analysis, live <code>win_probability_p1</code> + <code>danger</code> on every score, in-play match statistics and their per-player sums (<code>serve_return</code> on <code>/players/{{playerId}}/stats</code>), live per-point events (<code>/matches/{{matchId}}/points</code> + the WebSocket <code>point</code> frames, where a point-level feed covers the match), per-player as-of ranking records, the as-of Elo tape (<code>/rankings?system=elo</code>), rally construction (shot-by-shot charted data), the WebSocket push feed, outbound webhooks.</td><td>600/min &middot; 500,000/day</td><td>$99.99/mo</td></tr>
+<tr><th scope="row">PRO</th><td>The BASIC data with ten times the daily calls. Since 30 December 2026 match events, market prices, the bulk history packages, the rankings listing and player statistics are on ULTRA. A PRO key whose paid subscription was active when the change took effect keeps them while that subscription runs.</td><td>300/min &middot; 10,000/day</td><td>$29.99/mo</td></tr>
+<tr><th scope="row">ULTRA</th><td>Match events, market prices (<code>/markets</code>), the pre-built bulk history packages (<code>/history/packages</code>, JSONL/CSV), the rank-ordered rankings listing (<code>/rankings?system=</code>), per-player records over our matches (<code>/players/{{playerId}}/stats</code>), the men's doubles results of 2000 to 2020 (<code>/history/archive/doubles</code>), model analysis, live <code>win_probability_p1</code> + <code>danger</code> on every score, in-play match statistics and their per-player sums (<code>serve_return</code> on <code>/players/{{playerId}}/stats</code>), live per-point events (<code>/matches/{{matchId}}/points</code> + the WebSocket <code>point</code> frames, where a point-level feed covers the match), per-player as-of ranking records, the as-of Elo tape (<code>/rankings?system=elo</code>), rally construction (shot-by-shot charted data), the WebSocket push feed, outbound webhooks.</td><td>600/min &middot; 500,000/day</td><td>$99.99/mo</td></tr>
 </tbody></table></div>
 <p class="scrollnote">The table above scrolls sideways.</p>
 <p>Calling an endpoint above your plan returns <code>403 {{"error":"upgrade_required"}}</code> —
@@ -1088,9 +1088,11 @@ deliveries</a>.</p>
 scores, players and fixtures — at 100 requests/day. <strong>BASIC</strong> adds every
 completed match and its full point-by-point tape (with the model
 win-probability where computed), one match per request, at 1,000/day.
-<strong>PRO</strong> adds whole months of history in a single bulk file (JSONL or CSV),
-plus match events and market prices, at 10,000/day. <strong>ULTRA</strong> adds model
-analysis, the live model fields and the WebSocket push feed, at 500,000/day.
+<strong>PRO</strong> gives the same data at 10,000/day. <strong>ULTRA</strong> adds whole
+months of history in a single bulk file (JSONL or CSV), match events, market prices, model
+analysis, the live model fields and the WebSocket push feed, at 500,000/day. A PRO key
+whose paid subscription was active when the change took effect on 30 December 2026 keeps
+the moved features while that subscription runs.
 Coverage is identical on every plan: all tours, ATP through ITF — the plans
 differ in which data products and volumes they unlock, never in which
 tournaments you see.</p>
@@ -1292,10 +1294,14 @@ def build_llms_txt(spec: dict[str, Any]) -> str:
         "  per tour × draw bucket (/history/coverage) — and the results archive",
         "  (1967–2022): deep results, archive player bios, career aggregates and",
         "  head-to-head (/h2h). 60 req/min, 1,000 req/day.",
-        "- PRO ($29.99/mo) — adds match events, market prices, bulk history packages",
-        "  (JSONL/CSV), the rank-ordered rankings listing, and per-player records over our",
-        "  matches (/players/{playerId}/stats). 300 req/min, 10,000 req/day.",
-        "- ULTRA ($99.99/mo) — adds model analysis, live win_probability_p1 + danger,",
+        "- PRO ($29.99/mo): the BASIC data at 300 req/min, 10,000 req/day. Since 30 December 2026",
+        "  match events, market prices, bulk history packages, the rankings listing and",
+        "  player statistics are on ULTRA. A PRO subscription that was active when the change",
+        "  took effect keeps them while it runs.",
+        "- ULTRA ($99.99/mo) — adds match events, market prices, bulk history packages",
+        "  (JSONL/CSV), the rank-ordered rankings listing, per-player records over our",
+        "  matches (/players/{playerId}/stats), the men's doubles results of 2000 to 2020",
+        "  (/history/archive/doubles), model analysis, live win_probability_p1 + danger,",
         "  in-play match statistics, live per-point events (/matches/{matchId}/points +",
         "  the WebSocket point frames, where a point-level feed covers the match),",
         "  serve_return on /players/{playerId}/stats (per-match statistics summed over the",
@@ -1335,9 +1341,9 @@ def build_llms_txt(spec: dict[str, Any]) -> str:
         "## FAQ",
         "How much data can I access on each plan? FREE = the current state only, 100",
         "req/day. BASIC = + every completed match and its full point-by-point tape, one",
-        "match per request, 1,000/day. PRO = + whole months of history in one bulk file,",
-        "plus events and market prices, 10,000/day. ULTRA = + model analysis and live",
-        "push, 500,000/day.",
+        "match per request, 1,000/day. PRO = the same data at 10,000/day. ULTRA = + whole",
+        "months of history in one bulk file, events, market prices, model analysis and",
+        "live push, 500,000/day.",
         "How far back does history go? 1967, in two continuous halves. The point-by-point",
         "tape (2023→now): /history/matches pages every completed match from January 2023",
         "on (filter with from/to). The results archive (1967–2022): /history/archive/matches",
@@ -1699,12 +1705,12 @@ TOPICS: list[dict[str, Any]] = [
         "lede": (
             "<code>GET /players</code> searches by name and <code>GET /players/{playerId}</code> "
             "returns one player's bio, current ranking and cached statistics — both FREE. "
-            "<code>GET /players/{playerId}/stats</code> (PRO) is the player's win/loss record over "
+            "<code>GET /players/{playerId}/stats</code> (ULTRA, or a PRO key kept from 30 December 2026) is the player's win/loss record over "
             "our completed matches, split by surface, level and season, with ULTRA adding summed "
             "serve and return statistics. "
             "<code>GET /tournaments</code> is the catalogue that <code>Match.tournament_id</code> "
             "joins against, so a match can be resolved to its event without a second lookup. "
-            "<code>GET /rankings</code> serves rank-ordered listings on PRO. The per-player as-of "
+            "<code>GET /rankings</code> serves rank-ordered listings on ULTRA, and to a PRO key kept from 30 December 2026. The per-player as-of "
             "records, including the Elo tape, are ULTRA."
         ),
         "paths": lambda p: p.startswith(("/players", "/tournaments", "/rankings")),
@@ -1717,7 +1723,7 @@ TOPICS: list[dict[str, Any]] = [
             "<code>GET /markets</code> returns the match-winner market for a match and "
             "<code>GET /markets/{matchId}/prices</code> the recent price ticks per side, newest "
             "first; <code>GET /matches/{matchId}/prices</code> is the same ticks addressed by "
-            "match id. All three are PRO. Every tick carries its own timestamp, so a series can "
+            "match id. All three are ULTRA, and a PRO key kept from 30 December 2026 reads them too. Every tick carries its own timestamp, so a series can "
             "be reconstructed rather than inferred from poll times."
         ),
         "paths": lambda p: p.startswith("/markets") or p == "/matches/{matchId}/prices",
@@ -2411,10 +2417,10 @@ AI_SDK_TOOLS = [
     ("search_archive_players", "searchArchivePlayers", "Archive bios: hand, date of birth, career-high rank", "BASIC"),
     ("get_archive_career", "getArchiveCareer", "Career win-loss, titles and serve totals over the archive", "BASIC"),
     ("get_h2h", "getH2H", "All-time head-to-head across the archive and recent matches", "BASIC"),
-    ("get_match_events", "getMatchEvents", "Match timeline: breaks, games, momentum", "PRO"),
-    ("get_match_odds", "getMatchOdds", "Match-winner market: bid, ask and mid", "PRO"),
-    ("get_rankings", "getRankings", "Published ranking rows for one system, up to 200 per call", "PRO"),
-    ("player_stats", "playerStats", "One player's record: W/L splits, tiebreaks, deciding sets, recent matches. Its serve_return block needs ULTRA", "PRO"),
+    ("get_match_events", "getMatchEvents", "Match timeline: breaks, games, momentum", "ULTRA"),
+    ("get_match_odds", "getMatchOdds", "Match-winner market: bid, ask and mid", "ULTRA"),
+    ("get_rankings", "getRankings", "Published ranking rows for one system, up to 200 per call", "ULTRA"),
+    ("player_stats", "playerStats", "One player's record: W/L splits, tiebreaks, deciding sets, recent matches. Its serve_return block needs ULTRA", "ULTRA"),
     ("get_match_analysis", "getMatchAnalysis", "Model win probability and thesis", "ULTRA"),
     ("get_player_rankings", "getPlayerRankings", "Point-in-time rankings for specific players", "ULTRA"),
     ("get_match_statistics", "getMatchStatistics", "In-play statistics, derived and measured", "ULTRA"),
@@ -2583,6 +2589,8 @@ ERROR_CODES: list[tuple[int, tuple[str, ...], str, str]] = [
     (400, ("doubles_not_supported",), "A doubles-team id on player stats.", "Ask for a singles player id."),
     (400, ("bad_rally_match_id",), "On the charted match list, a <code>rally_match_id</code> that is "
      "not a whole number.", "Send the <code>rally_match_id</code> of a rally row."),
+    (400, ("bad_id",), "On the doubles results archive, a <code>player_id</code> that is not a whole "
+     "number.", "Send the archive person id of <code>/history/archive/players</code>."),
     (400, ("bad_sequence",), "On the tape, a <code>sequence</code> other than <code>raw</code> or "
      "<code>clean</code>. On the score endpoint, a <code>sequence</code> that is not an integer.",
      "Fix the value."),
@@ -3061,7 +3069,7 @@ EXPORT_DATASETS = [
     ("players", "/players", "GET /players?search=", "FREE", "One per page"),
     ("player", "/players/{playerId}", "GET /players/{playerId}", "FREE", "One per player id"),
     ("rankings", "/rankings", "GET /rankings",
-     "PRO. <code>--system elo</code> needs ULTRA", "One per page"),
+     "ULTRA, or a PRO key kept from 30 December 2026. <code>--system elo</code> needs ULTRA", "One per page"),
     ("tournaments", "/tournaments", "GET /tournaments", "FREE", "One per page"),
 ]
 
