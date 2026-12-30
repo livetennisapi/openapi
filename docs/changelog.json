@@ -15,6 +15,36 @@
  ],
  "items": [
   {
+   "id": "https://docs.livetennisapi.com/changelog.html#v1.16.0",
+   "url": "https://docs.livetennisapi.com/changelog.html#v1.16.0",
+   "title": "1.16.0: Decline reasons on the WebSocket subscribed ack (ULTRA), and 4 more changes",
+   "summary": "Added: Decline reasons on the WebSocket subscribed ack (ULTRA). A misspelt signal name comes with the name we expect. Plus 3 more changes.",
+   "content_html": "<h3>Added</h3>\n<ul>\n<li><strong>Decline reasons on the WebSocket <code>subscribed</code> ack (ULTRA).</strong> When the ack leaves out a signal you asked for, <code>declined</code> names it with a reason.</li>\n<li><strong>A misspelt signal name comes with the name we expect.</strong> Ask for <code>point</code> and the ack answers <code>unknown_signal</code> with <code>did_you_mean: &quot;points&quot;</code>.</li>\n<li><strong><code>GET /ws-token</code> names each channel family that is not delivering at present (ULTRA).</strong> It lists them under <code>unavailable</code>, keyed by <code>point</code>, <code>signal</code> or <code>status</code>, each with a reason.</li>\n<li><strong>Two new open vocabularies.</strong> <code>declined[].reason</code> is <code>unknown_signal</code>, <code>plan_required</code> or <code>unavailable</code>. <code>unavailable.&lt;family&gt;.reason</code> is <code>unavailable</code> or <code>plan_required</code>.</li>\n<li><strong>A client that reads only <code>type</code>, <code>topics</code> and <code>signals</code> sees what it saw before.</strong> <code>declined</code> and <code>unavailable</code> appear only when something is left out. Keys below ULTRA are refused as before, with the same answer.</li>\n</ul>",
+   "date_published": "2026-12-31T00:00:00Z",
+   "tags": [
+    "Added"
+   ],
+   "_livetennisapi": {
+    "about": "https://docs.livetennisapi.com/llms.txt",
+    "version": "1.16.0",
+    "date": "2026-12-31",
+    "sections": [
+     {
+      "name": "Added",
+      "items": [
+       "Decline reasons on the WebSocket subscribed ack (ULTRA). When the ack leaves out a signal you asked for, declined names it with a reason.",
+       "A misspelt signal name comes with the name we expect. Ask for point and the ack answers unknown_signal with did_you_mean: \"points\".",
+       "GET /ws-token names each channel family that is not delivering at present (ULTRA). It lists them under unavailable, keyed by point, signal or status, each with a reason.",
+       "Two new open vocabularies. declined[].reason is unknown_signal, plan_required or unavailable. unavailable.<family>.reason is unavailable or plan_required.",
+       "A client that reads only type, topics and signals sees what it saw before. declined and unavailable appear only when something is left out. Keys below ULTRA are refused as before, with the same answer."
+      ],
+      "notes": []
+     }
+    ],
+    "client_libraries": []
+   }
+  },
+  {
    "id": "https://docs.livetennisapi.com/changelog.html#v1.15.0",
    "url": "https://docs.livetennisapi.com/changelog.html#v1.15.0",
    "title": "1.15.0: Webhook event ids (ULTRA), and 6 more changes",

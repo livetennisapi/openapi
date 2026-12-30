@@ -207,7 +207,7 @@
 
 <header>
 <h1>Live Tennis API — Full Reference</h1>
-<p class="meta">Version 1.15.0 &middot; OpenAPI 3.1.0</p>
+<p class="meta">Version 1.16.0 &middot; OpenAPI 3.1.0</p>
 <nav class="pagenav" aria-label="Related pages">
 <a href="./">Interactive reference</a>
 <a href="./openapi.yaml">OpenAPI spec</a>
@@ -415,13 +415,21 @@ order: use it to page, dedup and resume, and sort by
 repeat or carry a null <code>number</code>, so it orders points without identifying
 them (see <code>GET /matches/{matchId}/points</code>). The signal is included with
 ULTRA and on for every ULTRA key. <code>points</code> in the <code>subscribed</code> ack means
-point frames will flow. If the stream is ever unavailable, the ack leaves
-<code>points</code> out. The ack also leaves out a signal name we do not know, with no
-error, so check the spelling: the signal is <code>points</code>. Frames arrive only for
+point frames will flow. If the stream is ever unavailable, the ack lists
+<code>points</code> under <code>declined</code> with reason <code>unavailable</code>. Frames arrive only for
 matches with <code>pbp_coverage: &quot;point&quot;</code> — a <code>game</code>-coverage match sends
 none, honestly. Best-effort with NO replay: on reconnect (or to join
 mid-match) catch up via <code>GET /matches/{matchId}/points?after_seq=</code> and
-dedup by <code>seq</code>.</p><p>Max 2 concurrent connections per key. For high fan-out, <code>GET /ws-token</code>
+dedup by <code>seq</code>.</p><p>Since 1.16.0 the <code>subscribed</code> ack carries <code>declined</code> when it leaves out a
+signal you asked for. It holds one entry per name, in the order you sent
+them, each with <code>signal</code> and <code>reason</code>. <code>unknown_signal</code> means we know no signal by that
+name, with <code>did_you_mean</code> naming the closest one when one is close. Ask for
+<code>point</code> and the ack answers <code>unknown_signal</code> with <code>did_you_mean: &quot;points&quot;</code>.
+<code>plan_required</code> means your plan does not include the signal, with
+<code>required_plan</code>. <code>unavailable</code> means the signal exists and is not
+delivering at present, with <code>retry: true</code>. <code>declined</code> is present only when
+something was declined. At most 32 entries are listed, and a name longer
+than 64 characters is cut to 64. The reasons are an open vocabulary.</p><p>Max 2 concurrent connections per key. For high fan-out, <code>GET /ws-token</code>
 mints a token for the separate push feed.</p><p>CLOSE CODES. Every refusal sends its <code>error</code> frame **and then closes with a
 code that says what to do next**, so a reconnect loop or a supervisor keyed
 on the close code alone behaves correctly without parsing the frame. The
@@ -1422,7 +1430,7 @@ WITHDRAWN STATES, AND HOW TO GET ONE BACK. This feed publishes every state we ac
 A consumer that was disconnected recovers the judgement from the durable record, added 2026-09-25: </code>GET /matches?withdrawn_since=&lt;instant&gt;<code> for the matches that had one, </code>GET /matches/{matchId}/withdrawals<code> for the whole record on a match (each row carrying the frame exactly as it went out, and the </code>sequence<code> served in the refused state&#x27;s place), and </code>GET /matches/{matchId}/score?sequence=N<code> to ask about the one sequence you hold. Records are kept 90 days. The live </code>verdict` on the score read is the same judgement on demand, but it is recomputed over the newest state, so it stops answering for N as soon as the next state is accepted. The record does not.</p>
 <h4>Parameters</h4><div class="scrollx" tabindex="0" role="region" aria-label="GET /ws-token parameters"><table><caption class="vh">GET /ws-token — parameters</caption><thead><tr><th scope="col">Name</th><th scope="col">In</th><th scope="col">Type</th><th scope="col">Required</th><th scope="col">Notes</th></tr></thead><tbody><tr><td><code>model_fields</code></td><td>query</td><td>string (on, off), open vocabulary</td><td>no</td><td><code>off</code> turns the model fields off for this key on the push feed: the response names the score-only channels (one <code>model: &quot;off&quot;</code> frame per state, model keys left out, no second frame). Default <code>on</code>: the score channels, every state as <code>pending</code> then <code>ready</code>. Honoured only while the feature is on server-side. Default <code>on</code>.</td></tr></tbody></table></div>
 <h4>Responses</h4><div class="scrollx" tabindex="0" role="region" aria-label="GET /ws-token responses"><table><caption class="vh">GET /ws-token — responses</caption><thead><tr><th scope="col">Status</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td><code>200</code></td><td>Connection token, push URL and channel vocabulary</td></tr><tr><td><code>401</code></td><td>Missing, unknown, or disabled credentials</td></tr><tr><td><code>403</code></td><td>Your tier doesn&#x27;t unlock this endpoint</td></tr><tr><td><code>429</code></td><td>Rate limit exceeded (Retry-After header present). Three body shapes, told apart by <code>error</code> and <code>scope</code>: the per-MINUTE limit (<code>rate_limited</code>, with <code>upgrade_url</code>, <code>tier</code> and <code>price</code> naming the next tier up); the per-DAY quota (<code>rate_limited</code> with <code>scope: &quot;day&quot;</code>, <code>limit_per_day</code>, and <code>resets_at</code> — the absolute ISO instant the daily window resets); and <code>abuse_throttled</code> with <code>retry_at_epoch</code> — a 24-hour block applied to clients that keep hammering far past their cap, which a well-behaved retry loop never sees. Fix the loop rather than retrying through it.</td></tr></tbody></table></div>
-<h4>Response fields</h4><div class="scrollx" tabindex="0" role="region" aria-label="GET /ws-token response fields"><table><caption class="vh">GET /ws-token — response fields</caption><thead><tr><th scope="col">Field</th><th scope="col">Type</th><th scope="col">Description</th></tr></thead><tbody><tr><td><code>token</code></td><td>string</td><td></td></tr><tr><td><code>expires_in</code></td><td>integer</td><td></td></tr><tr><td><code>ws_url</code></td><td>string</td><td>The push WebSocket URL to connect to with the token.</td></tr><tr><td><code>channels</code></td><td>object</td><td>Channel vocabulary — <code>match</code> is the per-match pattern (<code>match:{id}</code>), <code>slate</code> is the every-live-score channel (<code>slate:all</code>). A channel listed here will actually deliver for your key; one missing will not.</td></tr><tr><td><code>channels.match</code></td><td>string</td><td></td></tr><tr><td><code>channels.slate</code></td><td>string</td><td></td></tr><tr><td><code>channels.point_match</code></td><td>string</td><td>Per-match point events (<code>point:match:{match_id}</code>). Present for every ULTRA key. Absent only while the point feed is unavailable.</td></tr><tr><td><code>channels.point_slate</code></td><td>string</td><td>Every point frame (<code>point:slate</code>). Present for every ULTRA key. Absent only while the point feed is unavailable.</td></tr><tr><td><code>channels.signal_match</code></td><td>string</td><td>Per-match signal events (<code>signal:match:{match_id}</code>). Present only while the signal feed is on server-side.</td></tr><tr><td><code>channels.signal_slate</code></td><td>string</td><td>Every signal frame (<code>signal:slate</code>). Present only while the signal feed is on server-side.</td></tr><tr><td><code>channels.status_match</code></td><td>string</td><td>Per-match status frames (<code>status:match:{match_id}</code>). Present only while the status feed is on server-side.</td></tr><tr><td><code>channels.status_slate</code></td><td>string</td><td>Every status frame (<code>status:slate</code>). Present only while the status feed is on server-side.</td></tr><tr><td><code>model_fields</code></td><td>string (on, off), open vocabulary</td><td>Echo of the <code>model_fields</code> switch this token was minted with (since 2026-10-23). <code>off</code> means <code>channels</code> names the score-only streams.</td></tr></tbody></table></div>
+<h4>Response fields</h4><div class="scrollx" tabindex="0" role="region" aria-label="GET /ws-token response fields"><table><caption class="vh">GET /ws-token — response fields</caption><thead><tr><th scope="col">Field</th><th scope="col">Type</th><th scope="col">Description</th></tr></thead><tbody><tr><td><code>token</code></td><td>string</td><td></td></tr><tr><td><code>expires_in</code></td><td>integer</td><td></td></tr><tr><td><code>ws_url</code></td><td>string</td><td>The push WebSocket URL to connect to with the token.</td></tr><tr><td><code>channels</code></td><td>object</td><td>Channel vocabulary — <code>match</code> is the per-match pattern (<code>match:{id}</code>), <code>slate</code> is the every-live-score channel (<code>slate:all</code>). A channel listed here will actually deliver for your key; one missing will not.</td></tr><tr><td><code>channels.match</code></td><td>string</td><td></td></tr><tr><td><code>channels.slate</code></td><td>string</td><td></td></tr><tr><td><code>channels.point_match</code></td><td>string</td><td>Per-match point events (<code>point:match:{match_id}</code>). Present for every ULTRA key. Absent only while the point feed is unavailable.</td></tr><tr><td><code>channels.point_slate</code></td><td>string</td><td>Every point frame (<code>point:slate</code>). Present for every ULTRA key. Absent only while the point feed is unavailable.</td></tr><tr><td><code>channels.signal_match</code></td><td>string</td><td>Per-match signal events (<code>signal:match:{match_id}</code>). Present only while the signal feed is on server-side.</td></tr><tr><td><code>channels.signal_slate</code></td><td>string</td><td>Every signal frame (<code>signal:slate</code>). Present only while the signal feed is on server-side.</td></tr><tr><td><code>channels.status_match</code></td><td>string</td><td>Per-match status frames (<code>status:match:{match_id}</code>). Present only while the status feed is on server-side.</td></tr><tr><td><code>channels.status_slate</code></td><td>string</td><td>Every status frame (<code>status:slate</code>). Present only while the status feed is on server-side.</td></tr><tr><td><code>model_fields</code></td><td>string (on, off), open vocabulary</td><td>Echo of the <code>model_fields</code> switch this token was minted with (since 2026-10-23). <code>off</code> means <code>channels</code> names the score-only streams.</td></tr><tr><td><code>unavailable</code></td><td>map of <a href="#schema-streamunavailable">StreamUnavailable</a></td><td>Each channel family your key holds that is not delivering at present, keyed by family (<code>point</code>, <code>signal</code>, <code>status</code>). Absent when every family is delivering. A family listed here has no entry in <code>channels</code>.</td></tr></tbody></table></div>
 <h4>Example</h4><pre><code>curl https://api.livetennisapi.com/api/public/v1/ws-token \
   -H &quot;Authorization: Bearer twjp_...&quot;</code></pre>
 </section>
@@ -1444,9 +1452,10 @@ stream: one <code>point</code> frame per persisted point of your subscribed matc
 (shape <code>PointFrame</code> below), ordered per match by <code>seq</code>. The signal
 is included with ULTRA and on for every ULTRA key. <code>points</code> in the
 <code>subscribed</code> ack means point frames will flow. If the stream is ever
-unavailable, the ack leaves <code>points</code> out. The ack also leaves out a signal
-name we do not know, with no error, so check the spelling: the signal is
-<code>points</code>. Frames arrive only for matches with
+unavailable, the ack lists <code>points</code> under <code>declined</code> with reason
+<code>unavailable</code>. A misspelt name is declined too. Ask for <code>point</code> and
+the ack answers <code>unknown_signal</code> with <code>did_you_mean: "points"</code>.
+Frames arrive only for matches with
 <code>pbp_coverage: "point"</code> — a <code>game</code>-coverage match sends none,
 honestly. Point frames are events, not states, and there is no WS replay: a missed
 one does not self-correct on the next frame — on reconnect, or to join mid-match,
@@ -2835,6 +2844,12 @@ A <code>_of</code> suffix is the denominator of its base field and a <code>_pct<
 <tr><td><code>succeeded</code></td><td>integer</td><td></td></tr>
 <tr><td><code>failed</code></td><td>integer</td><td></td></tr>
 <tr><td><code>dropped</code></td><td>integer</td><td></td></tr></tbody></table></div>
+</section>
+<section id="schema-streamunavailable">
+<h3>StreamUnavailable</h3>
+<div class="scrollx" tabindex="0" role="region" aria-label="StreamUnavailable fields"><table><caption class="vh">StreamUnavailable schema — fields</caption><thead><tr><th scope="col">Field</th><th scope="col">Type</th><th scope="col">Description</th></tr></thead>
+<tbody><tr><td><code>reason</code></td><td>string (unavailable, plan_required), open vocabulary</td><td><code>unavailable</code>: the family exists but is not delivering at present. A fresh token names its channels again once it is. <code>plan_required</code>: your plan does not include it.</td></tr>
+<tr><td><code>required_plan</code></td><td>string</td><td>The plan that includes the family. Present with <code>plan_required</code> only.</td></tr></tbody></table></div>
 </section>
 <section id="schema-breakpoint">
 <h3>BreakPoint</h3>

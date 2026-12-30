@@ -1065,9 +1065,10 @@ stream: one <code>point</code> frame per persisted point of your subscribed matc
 (shape <code>PointFrame</code> below), ordered per match by <code>seq</code>. The signal
 is included with ULTRA and on for every ULTRA key. <code>points</code> in the
 <code>subscribed</code> ack means point frames will flow. If the stream is ever
-unavailable, the ack leaves <code>points</code> out. The ack also leaves out a signal
-name we do not know, with no error, so check the spelling: the signal is
-<code>points</code>. Frames arrive only for matches with
+unavailable, the ack lists <code>points</code> under <code>declined</code> with reason
+<code>unavailable</code>. A misspelt name is declined too. Ask for <code>point</code> and
+the ack answers <code>unknown_signal</code> with <code>did_you_mean: "points"</code>.
+Frames arrive only for matches with
 <code>pbp_coverage: "point"</code> — a <code>game</code>-coverage match sends none,
 honestly. Point frames are events, not states, and there is no WS replay: a missed
 one does not self-correct on the next frame — on reconnect, or to join mid-match,
