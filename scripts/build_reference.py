@@ -2598,6 +2598,15 @@ ERROR_CODES: list[tuple[int, tuple[str, ...], str, str]] = [
      "Send <code>default</code> or <code>complete</code>."),
     (400, ("bad_combination",), "<code>points=complete</code> together with <code>sequence=clean</code>.",
      "Drop one of the two."),
+    (400, ("bad_quote_mode",), "On the per-point price history, a <code>quote_mode</code> other than "
+     "<code>legacy</code>, <code>detailed</code> or <code>strict</code>.",
+     "Use a value from <code>allowed</code> in the body."),
+    (400, ("max_quote_age_requires_strict", "min_lead_seconds_requires_strict"),
+     "<code>max_quote_age</code> or <code>min_lead_seconds</code> sent without "
+     "<code>quote_mode=strict</code>.", "Add <code>quote_mode=strict</code>, or drop the limit."),
+    (400, ("bad_max_quote_age", "bad_min_lead_seconds"), "A limit that is not a whole number of seconds "
+     "from 1 to 86400. <code>bad_min_lead_seconds</code> also answers a lead larger than "
+     "<code>max_quote_age</code>.", "Send a whole number from 1 to 86400."),
     (400, ("points_read_disabled",), "<code>points=complete</code> where that read is not enabled yet.",
      "Use the default read. Repeating the same request gets the same answer."),
     (400, ("points_disabled",), "The per-point surface is switched off on the server.",
@@ -2650,6 +2659,9 @@ ERROR_CODES: list[tuple[int, tuple[str, ...], str, str]] = [
      "Fix the retry loop. Do not retry until <code>retry_at_epoch</code>."),
     (503, ("coverage_unavailable",), "The coverage rollup has not been built yet, or cannot be read.",
      "Try again after the nightly build."),
+    (503, ("quote_mode_unavailable",), "<code>quote_mode=detailed</code> or <code>strict</code> while the "
+     "quote modes are not available. The default read still answers.",
+     "Read without <code>quote_mode</code>, or try again later."),
 ]
 # Codes that come with a shared response: the page names the response and how many operations
 # use it, read from the spec, beside any operation that names the code in its own text.
