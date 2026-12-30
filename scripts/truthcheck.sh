@@ -86,6 +86,9 @@ require_phrase openapi.yaml 'A PRO key whose paid subscription was active when t
 require_phrase openapi.yaml "Men's doubles results of the 2000 to 2020 seasons" 'the doubles results archive'
 # A rebuild of the charting tables keeps every charting_match_id. Since 1.13.109.
 require_phrase openapi.yaml 'A rebuild of the charting tables never changes it' 'stable charting ids'
+# The men's doubles table is full depth again from the week of 2026-12-28. Since 1.13.110.
+forbid_phrase 'table is about 500 deep' "the men's doubles table is full depth again from the week of 2026-12-28"
+require_phrase openapi.yaml 'table is full depth again. The week of 2026-12-28 holds 2,844 rows' "the full men's doubles table"
 
 # This repo states quotas, so the current anchors must be present.
 if ! grep -qE '100( *requests?)?/day' openapi.yaml README.md; then

@@ -5,6 +5,15 @@ All notable changes to the specification are recorded here.
 The API surface is versioned as `v1`. What may change inside `v1`, and what never does,
 is stated under "Compatibility within v1" in the description of `openapi.yaml`.
 
+## [1.13.110] - 2026-12-30
+
+### Changed
+- **The men's doubles table (`atp_doubles`) is full depth again from the week of 2026-12-28.** That week holds 2,844 rows, ranks 1 to 2844.
+- **We load the full table of each new men's week once the publisher posts it.** It is stored under the Monday the publisher dates it.
+- **The Mondays from 2026-09-07 to 2026-12-21 still have no men's table.** The publisher keeps no past table, so they stay missing.
+- **A week can still be shallow.** If we could not load a Monday's full table, that week holds about the top 500, or nothing. `meta.total` on the listing shows the depth of the week you were served.
+- **The 2026 ranking tables package now holds the full men's table of 2026-12-28.** Check `built_at` on the manifest.
+
 ## [1.13.109] - 2026-12-30
 
 ### Added
