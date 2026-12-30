@@ -5,6 +5,15 @@ All notable changes to the specification are recorded here.
 The API surface is versioned as `v1`. What may change inside `v1`, and what never does,
 is stated under "Compatibility within v1" in the description of `openapi.yaml`.
 
+## [1.16.0] - 2026-12-31
+
+### Added
+- **Decline reasons on the WebSocket `subscribed` ack (ULTRA).** When the ack leaves out a signal you asked for, `declined` names it with a reason.
+- **A misspelt signal name comes with the name we expect.** Ask for `point` and the ack answers `unknown_signal` with `did_you_mean: "points"`.
+- **`GET /ws-token` names each channel family that is not delivering at present (ULTRA).** It lists them under `unavailable`, keyed by `point`, `signal` or `status`, each with a reason.
+- **Two new open vocabularies.** `declined[].reason` is `unknown_signal`, `plan_required` or `unavailable`. `unavailable.<family>.reason` is `unavailable` or `plan_required`.
+- **A client that reads only `type`, `topics` and `signals` sees what it saw before.** `declined` and `unavailable` appear only when something is left out. Keys below ULTRA are refused as before, with the same answer.
+
 ## [1.15.0] - 2026-12-31
 
 ### Added

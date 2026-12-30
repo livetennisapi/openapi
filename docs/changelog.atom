@@ -11,6 +11,23 @@
 <icon>https://docs.livetennisapi.com/icon-256.png</icon>
 <rights type="text">MIT licence, https://github.com/livetennisapi/openapi/blob/main/LICENSE</rights>
 <entry>
+<id>https://docs.livetennisapi.com/changelog.html#v1.16.0</id>
+<title type="text">1.16.0: Decline reasons on the WebSocket subscribed ack (ULTRA), and 4 more changes</title>
+<published>2026-12-31T00:00:00Z</published>
+<updated>2026-12-31T00:00:00Z</updated>
+<link rel="alternate" type="text/html" href="https://docs.livetennisapi.com/changelog.html#v1.16.0"/>
+<category term="Added"/>
+<summary type="text">Added: Decline reasons on the WebSocket subscribed ack (ULTRA). A misspelt signal name comes with the name we expect. Plus 3 more changes.</summary>
+<content type="html">&lt;h3&gt;Added&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Decline reasons on the WebSocket &lt;code&gt;subscribed&lt;/code&gt; ack (ULTRA).&lt;/strong&gt; When the ack leaves out a signal you asked for, &lt;code&gt;declined&lt;/code&gt; names it with a reason.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;A misspelt signal name comes with the name we expect.&lt;/strong&gt; Ask for &lt;code&gt;point&lt;/code&gt; and the ack answers &lt;code&gt;unknown_signal&lt;/code&gt; with &lt;code&gt;did_you_mean: &amp;quot;points&amp;quot;&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;GET /ws-token&lt;/code&gt; names each channel family that is not delivering at present (ULTRA).&lt;/strong&gt; It lists them under &lt;code&gt;unavailable&lt;/code&gt;, keyed by &lt;code&gt;point&lt;/code&gt;, &lt;code&gt;signal&lt;/code&gt; or &lt;code&gt;status&lt;/code&gt;, each with a reason.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Two new open vocabularies.&lt;/strong&gt; &lt;code&gt;declined[].reason&lt;/code&gt; is &lt;code&gt;unknown_signal&lt;/code&gt;, &lt;code&gt;plan_required&lt;/code&gt; or &lt;code&gt;unavailable&lt;/code&gt;. &lt;code&gt;unavailable.&amp;lt;family&amp;gt;.reason&lt;/code&gt; is &lt;code&gt;unavailable&lt;/code&gt; or &lt;code&gt;plan_required&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;A client that reads only &lt;code&gt;type&lt;/code&gt;, &lt;code&gt;topics&lt;/code&gt; and &lt;code&gt;signals&lt;/code&gt; sees what it saw before.&lt;/strong&gt; &lt;code&gt;declined&lt;/code&gt; and &lt;code&gt;unavailable&lt;/code&gt; appear only when something is left out. Keys below ULTRA are refused as before, with the same answer.&lt;/li&gt;
+&lt;/ul&gt;</content>
+</entry>
+<entry>
 <id>https://docs.livetennisapi.com/changelog.html#v1.15.0</id>
 <title type="text">1.15.0: Webhook event ids (ULTRA), and 6 more changes</title>
 <published>2026-12-31T00:00:00Z</published>

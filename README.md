@@ -23,7 +23,7 @@ over REST and WebSocket, across ATP, WTA, Challenger, ITF and juniors.
 
 | File | Purpose |
 |---|---|
-| [`openapi.yaml`](openapi.yaml) | The specification in OpenAPI 3.1.0: 53 operations (52 paths), 83 schemas |
+| [`openapi.yaml`](openapi.yaml) | The specification in OpenAPI 3.1.0: 53 operations (52 paths), 84 schemas |
 | [`docs/`](docs/) | Rendered reference, published to <https://docs.livetennisapi.com> |
 | [`code-samples/sdk-methods.yaml`](code-samples/sdk-methods.yaml) | The method each official client calls for each operation. The code samples in the spec are built from it |
 | [`scripts/spec_drift.py`](scripts/spec_drift.py) | Compares this spec with another copy of the contract and reports what only one of them holds |

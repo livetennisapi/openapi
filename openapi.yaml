@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Live Tennis API
-  version: "1.15.0"
+  version: "1.16.0"
   contact:
     name: Live Tennis API
     url: https://livetennisapi.com
@@ -210,13 +210,23 @@ info:
     repeat or carry a null `number`, so it orders points without identifying
     them (see `GET /matches/{matchId}/points`). The signal is included with
     ULTRA and on for every ULTRA key. `points` in the `subscribed` ack means
-    point frames will flow. If the stream is ever unavailable, the ack leaves
-    `points` out. The ack also leaves out a signal name we do not know, with no
-    error, so check the spelling: the signal is `points`. Frames arrive only for
+    point frames will flow. If the stream is ever unavailable, the ack lists
+    `points` under `declined` with reason `unavailable`. Frames arrive only for
     matches with `pbp_coverage: "point"` — a `game`-coverage match sends
     none, honestly. Best-effort with NO replay: on reconnect (or to join
     mid-match) catch up via `GET /matches/{matchId}/points?after_seq=` and
     dedup by `seq`.
+
+    Since 1.16.0 the `subscribed` ack carries `declined` when it leaves out a
+    signal you asked for. It holds one entry per name, in the order you sent
+    them, each with `signal` and `reason`. `unknown_signal` means we know no signal by that
+    name, with `did_you_mean` naming the closest one when one is close. Ask for
+    `point` and the ack answers `unknown_signal` with `did_you_mean: "points"`.
+    `plan_required` means your plan does not include the signal, with
+    `required_plan`. `unavailable` means the signal exists and is not
+    delivering at present, with `retry: true`. `declined` is present only when
+    something was declined. At most 32 entries are listed, and a name longer
+    than 64 characters is cut to 64. The reasons are an open vocabulary.
 
     Max 2 concurrent connections per key. For high fan-out, `GET /ws-token`
     mints a token for the separate push feed.
@@ -7545,6 +7555,16 @@ paths:
                       Echo of the `model_fields` switch this token was minted
                       with (since 2026-10-23). `off` means `channels` names the
                       score-only streams.
+                  unavailable:
+                    x-since: "1.16.0"
+                    type: object
+                    description: >-
+                      Each channel family your key holds that is not
+                      delivering at present, keyed by family (`point`,
+                      `signal`, `status`). Absent when every family is
+                      delivering. A family listed here has no entry in
+                      `channels`.
+                    additionalProperties: { $ref: "#/components/schemas/StreamUnavailable" }
                 example:
                   token: "eyJhbGciOi..."
                   expires_in: 3600
@@ -12826,6 +12846,22 @@ components:
         succeeded: { type: integer }
         failed: { type: integer }
         dropped: { type: integer }
+    StreamUnavailable:
+      x-since: "1.16.0"
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          enum: [unavailable, plan_required]
+          x-vocabulary: open
+          description: >-
+            `unavailable`: the family exists but is not delivering at present.
+            A fresh token names its channels again once it is.
+            `plan_required`: your plan does not include it.
+        required_plan:
+          type: string
+          description: The plan that includes the family. Present with `plan_required` only.
     BreakPoint:
       type: object
       description: >-
