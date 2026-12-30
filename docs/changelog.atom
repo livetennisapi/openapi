@@ -3,13 +3,31 @@
 <id>https://docs.livetennisapi.com/changelog.html</id>
 <title type="text">Live Tennis API changelog</title>
 <subtitle type="text">Every change to the Live Tennis API specification, dated and versioned, newest first.</subtitle>
-<updated>2026-12-30T00:00:00Z</updated>
+<updated>2026-12-31T00:00:00Z</updated>
 <link rel="self" type="application/atom+xml" href="https://docs.livetennisapi.com/changelog.atom"/>
 <link rel="alternate" type="text/html" href="https://docs.livetennisapi.com/changelog.html"/>
 <link rel="alternate" type="application/feed+json" href="https://docs.livetennisapi.com/changelog.json"/>
 <author><name>Live Tennis API</name><uri>https://livetennisapi.com</uri></author>
 <icon>https://docs.livetennisapi.com/icon-256.png</icon>
 <rights type="text">MIT licence, https://github.com/livetennisapi/openapi/blob/main/LICENSE</rights>
+<entry>
+<id>https://docs.livetennisapi.com/changelog.html#v1.14.0</id>
+<title type="text">1.14.0: Quote modes on the per-point price history (ULTRA), and 5 more changes</title>
+<published>2026-12-31T00:00:00Z</published>
+<updated>2026-12-31T00:00:00Z</updated>
+<link rel="alternate" type="text/html" href="https://docs.livetennisapi.com/changelog.html#v1.14.0"/>
+<category term="Added"/>
+<summary type="text">Added: Quote modes on the per-point price history (ULTRA). detailed shows each side's own quote time. Plus 4 more changes.</summary>
+<content type="html">&lt;h3&gt;Added&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Quote modes on the per-point price history (ULTRA).&lt;/strong&gt; &lt;code&gt;GET /history/matches/{matchId}/prices&lt;/code&gt; takes a new optional &lt;code&gt;quote_mode&lt;/code&gt;, with the values &lt;code&gt;legacy&lt;/code&gt;, &lt;code&gt;detailed&lt;/code&gt; and &lt;code&gt;strict&lt;/code&gt;. Without the new parameters the read is unchanged for every plan.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;detailed&lt;/code&gt; shows each side&amp;#x27;s own quote time.&lt;/strong&gt; Each side keeps the default quote and also carries &lt;code&gt;observed_at&lt;/code&gt;, its own &lt;code&gt;lag_seconds&lt;/code&gt; and &lt;code&gt;synthetic&lt;/code&gt;. A side&amp;#x27;s &lt;code&gt;lag_seconds&lt;/code&gt; below zero means its quote was observed after the point.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;strict&lt;/code&gt; serves only quotes observed at or before the point.&lt;/strong&gt; Any other side is &lt;code&gt;null&lt;/code&gt;, and the row&amp;#x27;s &lt;code&gt;withheld&lt;/code&gt; names it with the reason &lt;code&gt;after_point&lt;/code&gt;, &lt;code&gt;too_old&lt;/code&gt; or &lt;code&gt;too_recent&lt;/code&gt;. &lt;code&gt;meta.withheld_counts&lt;/code&gt; counts them on the page.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;max_quote_age&lt;/code&gt; and &lt;code&gt;min_lead_seconds&lt;/code&gt; bound a strict side&amp;#x27;s age at the point.&lt;/strong&gt; Each takes whole seconds from 1 to 86400. &lt;code&gt;meta.point_clock&lt;/code&gt; is &lt;code&gt;capture&lt;/code&gt;, because &lt;code&gt;at&lt;/code&gt; is our capture time of the completed point. A quote just before it can already reflect the point.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;synthetic&lt;/code&gt; says whether a side&amp;#x27;s bid and ask were estimated.&lt;/strong&gt; It is &lt;code&gt;null&lt;/code&gt; when we cannot tell. Rows written before we kept this flag read &lt;code&gt;null&lt;/code&gt; until we fill them in from the stored ticks.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;The new parameters are ULTRA only.&lt;/strong&gt; A PRO key kept from 30 December 2026 still reads the route. If it sends &lt;code&gt;quote_mode&lt;/code&gt;, &lt;code&gt;max_quote_age&lt;/code&gt; or &lt;code&gt;min_lead_seconds&lt;/code&gt;, it gets &lt;code&gt;403 upgrade_required&lt;/code&gt;.&lt;/li&gt;
+&lt;/ul&gt;</content>
+</entry>
 <entry>
 <id>https://docs.livetennisapi.com/changelog.html#v1.13.110</id>
 <title type="text">1.13.110: The men's doubles table (atp_doubles) is full depth again from the week of 2026-12-28, and 4 more changes</title>

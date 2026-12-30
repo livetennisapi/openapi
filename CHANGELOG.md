@@ -5,6 +5,16 @@ All notable changes to the specification are recorded here.
 The API surface is versioned as `v1`. What may change inside `v1`, and what never does,
 is stated under "Compatibility within v1" in the description of `openapi.yaml`.
 
+## [1.14.0] - 2026-12-31
+
+### Added
+- **Quote modes on the per-point price history (ULTRA).** `GET /history/matches/{matchId}/prices` takes a new optional `quote_mode`, with the values `legacy`, `detailed` and `strict`. Without the new parameters the read is unchanged for every plan.
+- **`detailed` shows each side's own quote time.** Each side keeps the default quote and also carries `observed_at`, its own `lag_seconds` and `synthetic`. A side's `lag_seconds` below zero means its quote was observed after the point.
+- **`strict` serves only quotes observed at or before the point.** Any other side is `null`, and the row's `withheld` names it with the reason `after_point`, `too_old` or `too_recent`. `meta.withheld_counts` counts them on the page.
+- **`max_quote_age` and `min_lead_seconds` bound a strict side's age at the point.** Each takes whole seconds from 1 to 86400. `meta.point_clock` is `capture`, because `at` is our capture time of the completed point. A quote just before it can already reflect the point.
+- **`synthetic` says whether a side's bid and ask were estimated.** It is `null` when we cannot tell. Rows written before we kept this flag read `null` until we fill them in from the stored ticks.
+- **The new parameters are ULTRA only.** A PRO key kept from 30 December 2026 still reads the route. If it sends `quote_mode`, `max_quote_age` or `min_lead_seconds`, it gets `403 upgrade_required`.
+
 ## [1.13.110] - 2026-12-30
 
 ### Changed

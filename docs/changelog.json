@@ -15,6 +15,37 @@
  ],
  "items": [
   {
+   "id": "https://docs.livetennisapi.com/changelog.html#v1.14.0",
+   "url": "https://docs.livetennisapi.com/changelog.html#v1.14.0",
+   "title": "1.14.0: Quote modes on the per-point price history (ULTRA), and 5 more changes",
+   "summary": "Added: Quote modes on the per-point price history (ULTRA). detailed shows each side's own quote time. Plus 4 more changes.",
+   "content_html": "<h3>Added</h3>\n<ul>\n<li><strong>Quote modes on the per-point price history (ULTRA).</strong> <code>GET /history/matches/{matchId}/prices</code> takes a new optional <code>quote_mode</code>, with the values <code>legacy</code>, <code>detailed</code> and <code>strict</code>. Without the new parameters the read is unchanged for every plan.</li>\n<li><strong><code>detailed</code> shows each side&#x27;s own quote time.</strong> Each side keeps the default quote and also carries <code>observed_at</code>, its own <code>lag_seconds</code> and <code>synthetic</code>. A side&#x27;s <code>lag_seconds</code> below zero means its quote was observed after the point.</li>\n<li><strong><code>strict</code> serves only quotes observed at or before the point.</strong> Any other side is <code>null</code>, and the row&#x27;s <code>withheld</code> names it with the reason <code>after_point</code>, <code>too_old</code> or <code>too_recent</code>. <code>meta.withheld_counts</code> counts them on the page.</li>\n<li><strong><code>max_quote_age</code> and <code>min_lead_seconds</code> bound a strict side&#x27;s age at the point.</strong> Each takes whole seconds from 1 to 86400. <code>meta.point_clock</code> is <code>capture</code>, because <code>at</code> is our capture time of the completed point. A quote just before it can already reflect the point.</li>\n<li><strong><code>synthetic</code> says whether a side&#x27;s bid and ask were estimated.</strong> It is <code>null</code> when we cannot tell. Rows written before we kept this flag read <code>null</code> until we fill them in from the stored ticks.</li>\n<li><strong>The new parameters are ULTRA only.</strong> A PRO key kept from 30 December 2026 still reads the route. If it sends <code>quote_mode</code>, <code>max_quote_age</code> or <code>min_lead_seconds</code>, it gets <code>403 upgrade_required</code>.</li>\n</ul>",
+   "date_published": "2026-12-31T00:00:00Z",
+   "tags": [
+    "Added"
+   ],
+   "_livetennisapi": {
+    "about": "https://docs.livetennisapi.com/llms.txt",
+    "version": "1.14.0",
+    "date": "2026-12-31",
+    "sections": [
+     {
+      "name": "Added",
+      "items": [
+       "Quote modes on the per-point price history (ULTRA). GET /history/matches/{matchId}/prices takes a new optional quote_mode, with the values legacy, detailed and strict. Without the new parameters the read is unchanged for every plan.",
+       "detailed shows each side's own quote time. Each side keeps the default quote and also carries observed_at, its own lag_seconds and synthetic. A side's lag_seconds below zero means its quote was observed after the point.",
+       "strict serves only quotes observed at or before the point. Any other side is null, and the row's withheld names it with the reason after_point, too_old or too_recent. meta.withheld_counts counts them on the page.",
+       "max_quote_age and min_lead_seconds bound a strict side's age at the point. Each takes whole seconds from 1 to 86400. meta.point_clock is capture, because at is our capture time of the completed point. A quote just before it can already reflect the point.",
+       "synthetic says whether a side's bid and ask were estimated. It is null when we cannot tell. Rows written before we kept this flag read null until we fill them in from the stored ticks.",
+       "The new parameters are ULTRA only. A PRO key kept from 30 December 2026 still reads the route. If it sends quote_mode, max_quote_age or min_lead_seconds, it gets 403 upgrade_required."
+      ],
+      "notes": []
+     }
+    ],
+    "client_libraries": []
+   }
+  },
+  {
    "id": "https://docs.livetennisapi.com/changelog.html#v1.13.110",
    "url": "https://docs.livetennisapi.com/changelog.html#v1.13.110",
    "title": "1.13.110: The men's doubles table (atp_doubles) is full depth again from the week of 2026-12-28, and 4 more changes",

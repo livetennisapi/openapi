@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "Live Tennis API",
-  "version": "1.13.110",
+  "version": "1.14.0",
   "contact": {
    "name": "Live Tennis API",
    "url": "https://livetennisapi.com"
@@ -2288,7 +2288,7 @@
       "source": "curl \"https://api.livetennisapi.com/api/public/v1/history/matches/18953/prices\" \\\n  -H \"Authorization: Bearer $LIVETENNISAPI_KEY\""
      }
     ],
-    "description": "One row per played point of a match with a mapped market, ascending by `seq` (added 2026-09-15). Each row carries the score state the BASIC tape publishes and, per neutral side (\"1\" = players.p1's outcome, \"2\" = p2's), the newest quote observed at or before the point's capture time. When none precedes it, the side takes the first quote after it within five minutes. `lag_seconds` carries no sign, so a row does not say which sides used a later quote. Measured on 27 Dec 2026 over the 7,142,958 sides stored since 2026-09-15, 0.71% did. On UTR matches 6.9% did. Do not treat a row's price as known before the point. A side with no usable quote is null, never invented. `resolution` is an honest label of the join: tick (|lag| <= 15 s), minute (<= 90 s), coarse (older); matches played from 2026-09-15 align against the full-resolution in-play tape, earlier ones against the thinned tape and read minute/coarse. The ULTRA-only per-point fields (server, winner, serve, outcome) are not on this surface. Works on a live match too. 404 `no_market` when the match has no mapped market — enumerate with `GET /history/matches?has_market=true`.",
+    "description": "One row per played point of a match with a mapped market, ascending by `seq` (added 2026-09-15). Each row carries the score state the BASIC tape publishes and, per neutral side (\"1\" = players.p1's outcome, \"2\" = p2's), the newest quote observed at or before the point's capture time. When none precedes it, the side takes the first quote after it within five minutes. `lag_seconds` carries no sign, so a row does not say which sides used a later quote. Measured on 27 Dec 2026 over the 7,142,958 sides stored since 2026-09-15, 0.71% did. On UTR matches 6.9% did. Do not treat a row's price as known before the point. A side with no usable quote is null, never invented. `resolution` is an honest label of the join: tick (|lag| <= 15 s), minute (<= 90 s), coarse (older); matches played from 2026-09-15 align against the full-resolution in-play tape, earlier ones against the thinned tape and read minute/coarse. The ULTRA-only per-point fields (server, winner, serve, outcome) are not on this surface. Works on a live match too. 404 `no_market` when the match has no mapped market — enumerate with `GET /history/matches?has_market=true`. Quote modes (ULTRA, added 2026-12-31). `quote_mode=detailed` shows each side's own observation time and lag. `quote_mode=strict` serves only quotes observed at or before the point, with the optional limits `max_quote_age` and `min_lead_seconds`. Without these parameters the read is unchanged for every plan.",
     "parameters": [
      {
       "$ref": "#/components/parameters/matchId"
@@ -2312,6 +2312,47 @@
        "maximum": 500,
        "default": 100
       }
+     },
+     {
+      "name": "quote_mode",
+      "in": "query",
+      "required": false,
+      "x-since": "1.14.0",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "legacy",
+        "detailed",
+        "strict"
+       ],
+       "x-vocabulary": "open",
+       "default": "legacy"
+      },
+      "description": "ULTRA. How each side's quote is chosen and shown. `legacy` is the default row, unchanged. `detailed` adds `observed_at`, the side's own `lag_seconds` and `synthetic`. `strict` serves a side only when its quote was observed at or before `at`, and names each side held back in `withheld`. A key below ULTRA that sends this parameter gets 403 `upgrade_required`, a PRO key kept from 30 December 2026 included. Another value is a 400 `bad_quote_mode`."
+     },
+     {
+      "name": "max_quote_age",
+      "in": "query",
+      "required": false,
+      "x-since": "1.14.0",
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 86400
+      },
+      "description": "ULTRA, with `quote_mode=strict` only. A side whose quote is older than this many seconds at the point is withheld as `too_old`. Without strict it is a 400 `max_quote_age_requires_strict`. A value outside 1 to 86400 is a 400 `bad_max_quote_age`. We store a new quote when the price moves, and about once a minute while the market sends updates with no move. A market that sends nothing keeps one quote, so an old quote is often still the price in force."
+     },
+     {
+      "name": "min_lead_seconds",
+      "in": "query",
+      "required": false,
+      "x-since": "1.14.0",
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 86400
+      },
+      "description": "ULTRA, with `quote_mode=strict` only. A side whose quote is younger than this many seconds at the point is withheld as `too_recent`. `at` is our capture time of the completed point, so a quote shortly before it can already reflect the point. Without strict it is a 400 `min_lead_seconds_requires_strict`. A value outside 1 to 86400, or larger than `max_quote_age`, is a 400 `bad_min_lead_seconds`."
      }
     ],
     "responses": {
@@ -2369,6 +2410,57 @@
                "type": "integer"
               }
              }
+            },
+            "quote_mode": {
+             "x-since": "1.14.0",
+             "type": "string",
+             "enum": [
+              "detailed",
+              "strict"
+             ],
+             "x-vocabulary": "open",
+             "description": "The mode asked for. Present in detailed and strict only."
+            },
+            "point_clock": {
+             "x-since": "1.14.0",
+             "type": "string",
+             "enum": [
+              "capture"
+             ],
+             "x-vocabulary": "open",
+             "description": "What `at` measures. `capture` means our capture time of the completed point, not the moment it was won. Present in detailed and strict only."
+            },
+            "max_quote_age": {
+             "x-since": "1.14.0",
+             "type": [
+              "integer",
+              "null"
+             ],
+             "description": "The limit asked for, or null. strict only."
+            },
+            "min_lead_seconds": {
+             "x-since": "1.14.0",
+             "type": [
+              "integer",
+              "null"
+             ],
+             "description": "The limit asked for, or null. strict only."
+            },
+            "withheld_counts": {
+             "x-since": "1.14.0",
+             "type": "object",
+             "description": "Sides of this page held back, by reason. strict only.",
+             "properties": {
+              "after_point": {
+               "type": "integer"
+              },
+              "too_old": {
+               "type": "integer"
+              },
+              "too_recent": {
+               "type": "integer"
+              }
+             }
             }
            }
           }
@@ -2394,6 +2486,16 @@
      },
      "429": {
       "$ref": "#/components/responses/RateLimited"
+     },
+     "503": {
+      "description": "`quote_mode_unavailable`. `detailed` and `strict` are not available at present. The default read still answers.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
      }
     }
    }
@@ -8601,6 +8703,25 @@
            "number",
            "null"
           ]
+         },
+         "observed_at": {
+          "x-since": "1.14.0",
+          "type": "string",
+          "format": "date-time",
+          "description": "ULTRA, `quote_mode=detailed` or `strict`. When we stored this quote (UTC), on the clock of a raw tick's `timestamp`."
+         },
+         "lag_seconds": {
+          "x-since": "1.14.0",
+          "type": "integer",
+          "description": "ULTRA, `quote_mode=detailed` or `strict`. `at` minus `observed_at`, rounded to whole seconds. Below zero means the quote was observed after the point (detailed only)."
+         },
+         "synthetic": {
+          "x-since": "1.14.0",
+          "type": [
+           "boolean",
+           "null"
+          ],
+          "description": "ULTRA, `quote_mode=detailed` or `strict`. true when the bid and ask were estimated, false for a real top of book, null when we cannot tell. Rows written before we kept this flag read null until we fill them in."
          }
         }
        },
@@ -8634,8 +8755,52 @@
            "number",
            "null"
           ]
+         },
+         "observed_at": {
+          "x-since": "1.14.0",
+          "type": "string",
+          "format": "date-time",
+          "description": "ULTRA, `quote_mode=detailed` or `strict`. When we stored this quote (UTC), on the clock of a raw tick's `timestamp`."
+         },
+         "lag_seconds": {
+          "x-since": "1.14.0",
+          "type": "integer",
+          "description": "ULTRA, `quote_mode=detailed` or `strict`. `at` minus `observed_at`, rounded to whole seconds. Below zero means the quote was observed after the point (detailed only)."
+         },
+         "synthetic": {
+          "x-since": "1.14.0",
+          "type": [
+           "boolean",
+           "null"
+          ],
+          "description": "ULTRA, `quote_mode=detailed` or `strict`. true when the bid and ask were estimated, false for a real top of book, null when we cannot tell. Rows written before we kept this flag read null until we fill them in."
          }
         }
+       }
+      }
+     },
+     "withheld": {
+      "x-since": "1.14.0",
+      "type": "object",
+      "description": "ULTRA, `quote_mode=strict` only. The sides held back, keyed by side, each with its reason. An empty object when no side was held back. A side with no stored quote is null and is not listed.",
+      "properties": {
+       "1": {
+        "type": "string",
+        "enum": [
+         "after_point",
+         "too_old",
+         "too_recent"
+        ],
+        "x-vocabulary": "open"
+       },
+       "2": {
+        "type": "string",
+        "enum": [
+         "after_point",
+         "too_old",
+         "too_recent"
+        ],
+        "x-vocabulary": "open"
        }
       }
      },
@@ -8644,7 +8809,7 @@
        "integer",
        "null"
       ],
-      "description": "Seconds between the quote and the point, the larger of the two sides. It carries no sign, so a quote observed up to five minutes after the point reads like one observed before it. Null when neither side has a usable quote."
+      "description": "Seconds between the quote and the point, the larger of the two sides. It carries no sign, so a quote observed up to five minutes after the point reads like one observed before it. Null when neither side has a usable quote. In quote_mode=strict it reads the served sides only."
      },
      "resolution": {
       "type": [
@@ -8658,7 +8823,7 @@
        null
       ],
       "x-vocabulary": "open",
-      "description": "tick |lag| <= 15 s, minute <= 90 s, coarse beyond — the coarser of the two sides; null when no side aligned. An honest label, never upgraded."
+      "description": "tick |lag| <= 15 s, minute <= 90 s, coarse beyond — the coarser of the two sides; null when no side aligned. An honest label, never upgraded. In quote_mode=strict it reads the served sides only."
      }
     }
    },
