@@ -496,6 +496,10 @@ operations:
     dart: listWebhooks()
     swift: listWebhooks()
 
+  listWebhookDeliveries:
+    result: deliveries
+    params: {webhookId: 1}
+
   deleteWebhook:
     result: deleted
     params: {webhookId: 1}

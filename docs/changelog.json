@@ -15,6 +15,45 @@
  ],
  "items": [
   {
+   "id": "https://docs.livetennisapi.com/changelog.html#v1.15.0",
+   "url": "https://docs.livetennisapi.com/changelog.html#v1.15.0",
+   "title": "1.15.0: Webhook event ids (ULTRA), and 6 more changes",
+   "summary": "Added: Webhook event ids (ULTRA). Three new delivery headers. Plus 5 more changes.",
+   "content_html": "<h3>Added</h3>\n<ul>\n<li><strong>Webhook event ids (ULTRA).</strong> Every webhook delivery carries <code>event_id</code>, after <code>delivery_id</code>. It is the same on every delivery of one event, so dedupe on it.</li>\n<li><strong>Three new delivery headers.</strong> <code>X-LTAPI-Event-Id</code> and <code>X-LTAPI-Delivery-Id</code> repeat the two ids. <code>X-LTAPI-Attempt</code> gives the attempt number, <code>1</code> at present.</li>\n<li><strong>Delivery state on <code>GET /webhooks</code> (ULTRA).</strong> Each webhook carries <code>state</code>, <code>paused_until</code>, <code>delivering</code>, <code>not_delivering_reason</code> and <code>deliveries_24h</code>, so a silent webhook says why.</li>\n<li><strong><code>GET /webhooks/{webhookId}/deliveries</code> (ULTRA, direct keys only).</strong> It lists the failed deliveries of the last 72 hours, newest first, and the counts of each minute. A successful delivery is only counted.</li>\n<li><strong>Two new open vocabularies.</strong> <code>state</code> is <code>active</code>, <code>paused</code> or <code>disabled</code>. <code>not_delivering_reason</code> is <code>disabled</code>, <code>plan</code>, <code>paused</code> or <code>event_kind_unavailable</code>, and null while delivering.</li>\n</ul>\n<h3>Changed</h3>\n<ul>\n<li><strong>Events of one match reach a webhook in order, one at a time.</strong> Different matches and webhooks are sent side by side. One slow endpoint no longer delays the other webhooks.</li>\n<li><strong>Up to 1,000 events wait for one webhook.</strong> When another arrives, the oldest waiting event is dropped and counted as <code>dropped</code> in the delivery log.</li>\n</ul>",
+   "date_published": "2026-12-31T00:00:00Z",
+   "tags": [
+    "Added",
+    "Changed"
+   ],
+   "_livetennisapi": {
+    "about": "https://docs.livetennisapi.com/llms.txt",
+    "version": "1.15.0",
+    "date": "2026-12-31",
+    "sections": [
+     {
+      "name": "Added",
+      "items": [
+       "Webhook event ids (ULTRA). Every webhook delivery carries event_id, after delivery_id. It is the same on every delivery of one event, so dedupe on it.",
+       "Three new delivery headers. X-LTAPI-Event-Id and X-LTAPI-Delivery-Id repeat the two ids. X-LTAPI-Attempt gives the attempt number, 1 at present.",
+       "Delivery state on GET /webhooks (ULTRA). Each webhook carries state, paused_until, delivering, not_delivering_reason and deliveries_24h, so a silent webhook says why.",
+       "GET /webhooks/{webhookId}/deliveries (ULTRA, direct keys only). It lists the failed deliveries of the last 72 hours, newest first, and the counts of each minute. A successful delivery is only counted.",
+       "Two new open vocabularies. state is active, paused or disabled. not_delivering_reason is disabled, plan, paused or event_kind_unavailable, and null while delivering."
+      ],
+      "notes": []
+     },
+     {
+      "name": "Changed",
+      "items": [
+       "Events of one match reach a webhook in order, one at a time. Different matches and webhooks are sent side by side. One slow endpoint no longer delays the other webhooks.",
+       "Up to 1,000 events wait for one webhook. When another arrives, the oldest waiting event is dropped and counted as dropped in the delivery log."
+      ],
+      "notes": []
+     }
+    ],
+    "client_libraries": []
+   }
+  },
+  {
    "id": "https://docs.livetennisapi.com/changelog.html#v1.14.0",
    "url": "https://docs.livetennisapi.com/changelog.html#v1.14.0",
    "title": "1.14.0: Quote modes on the per-point price history (ULTRA), and 5 more changes",

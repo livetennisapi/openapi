@@ -73,7 +73,7 @@ Every error is JSON with a stable `error` code. Full table: https://docs.liveten
 - 409: webhook_limit
 - 410: merged
 - 429: abuse_throttled, rate_limited
-- 503: coverage_unavailable, quote_mode_unavailable
+- 503: coverage_unavailable, not_ready, quote_mode_unavailable
 Retry a per-minute 429 (rate_limited, no scope) and any 5xx, waiting Retry-After when it
 is sent. Never retry a daily 429 (scope: "day", wait until resets_at) or abuse_throttled
 (wait until retry_at_epoch). The official Python and JS clients do exactly this, 2 retries
@@ -175,8 +175,9 @@ Prices: https://livetennisapi.com/historical-tennis-data-api
 - GET /charting/matches — Charted matches with statistics (ULTRA)
 - GET /charting/matches/{chartingMatchId} — One charted match, every stat family for both players (ULTRA)
 - POST /webhooks — Register an outbound webhook (ULTRA, direct keys only)
-- GET /webhooks — List your webhooks (ULTRA, direct keys only; never includes the secret)
+- GET /webhooks — List your webhooks with their delivery state (ULTRA, direct keys only, never includes the secret)
 - DELETE /webhooks/{webhookId} — Remove one of your webhooks (ULTRA, direct keys only)
+- GET /webhooks/{webhookId}/deliveries — Failed deliveries and minute counts of one of your webhooks (ULTRA, direct keys only)
 - GET /broadcast/match/{matchId} — One flat object for on-air graphics (ULTRA)
 - GET /broadcast/live — The broadcast object for every live match (ULTRA)
 - GET /ws-token — Mint a connection token for the high-fan-out push feed (ULTRA)

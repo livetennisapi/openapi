@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "Live Tennis API",
-  "version": "1.14.0",
+  "version": "1.15.0",
   "contact": {
    "name": "Live Tennis API",
    "url": "https://livetennisapi.com"
@@ -5278,7 +5278,7 @@
   "/webhooks": {
    "post": {
     "summary": "Register an outbound webhook (ULTRA, direct keys only)",
-    "description": "We POST the same frames the WebSocket sends to your HTTPS endpoint on every live score commit. Up to 3 webhooks per key (`409 webhook_limit` past that). The response is the ONLY time the signing secret is shown — store it.\n\nEach delivery body is the frame plus a top-level `delivery_id`, a string unique per delivery. Verify the `X-LTAPI-Signature-V1` header, `t=<unix seconds>,v1=<hex>`. The hex is HMAC-SHA256, keyed with your webhook secret, of the string `<t>.<raw request body>`. The HMAC key is the secret string's UTF-8 bytes. Accept the request if any `v1` value matches. Then run these receiver checks. Reject a `t` more than 5 minutes from your clock. Compare with a constant-time function, over the raw bytes before any JSON parsing. Dedupe on `delivery_id` and keep each id until `t` + 5 minutes on your clock. With several workers, record it with an atomic insert-if-absent. `X-LTAPI-Timestamp` repeats `t`, and `X-LTAPI-Event` names the frame type: `score`, `score_withdrawn`, `break_point`, `break_point_result`, `point` or `status`.\n\nDeprecated: `X-LTAPI-Signature` (`sha256=<hex>`, HMAC-SHA256 of the raw body alone). It does not cover the timestamp, so a captured delivery still verifies when re-sent later under a fresh `X-LTAPI-Timestamp`. We keep sending it unchanged until 2027-02-01. Deliveries sent from 00:00 UTC on that date do not carry it. Both headers use the same secret and the same UTF-8 key. Once your receiver checks `X-LTAPI-Signature-V1`, require it and never fall back to the old header: a fallback lets a re-stamped replay through.\n\nDelivery is best-effort, at-most-once, no replay: one attempt per frame with a ~3s timeout and redirects disabled. Any 2xx response counts as a successful delivery. Redirects are not followed, so a 3xx response counts as a failed delivery toward the consecutive-failure count. Every `score` frame is the complete current score, so a missed delivery self-corrects on the next commit. A `point` frame is an EVENT, not a state — a missed one does NOT self-correct; recover it with `GET /matches/{matchId}/points?after_seq=` and dedup by `seq`.\n\nA webhook pauses once 20 or more events in a row have failed over at least 60 seconds. Pauses last 1, 5, 15, then 30 minutes. Nothing is sent during a pause, and those events are never sent later. After a pause we send the next event. One successful event ends the pauses and resets `consecutive_failures` to 0. Failures disable a webhook only after 24 hours with no successful delivery, or after 50 answers in a row of 401, 403, 404 or 410. In `GET /webhooks` a paused webhook keeps `enabled` true. A disabled one shows `enabled` false and its `last_error`. Delete it and register it again to resume.",
+    "description": "We POST the same frames the WebSocket sends to your HTTPS endpoint on every live score commit. Up to 3 webhooks per key (`409 webhook_limit` past that). The response is the ONLY time the signing secret is shown — store it.\n\nEach delivery body is the frame plus a top-level `delivery_id`, a string unique per delivery. Verify the `X-LTAPI-Signature-V1` header, `t=<unix seconds>,v1=<hex>`. The hex is HMAC-SHA256, keyed with your webhook secret, of the string `<t>.<raw request body>`. The HMAC key is the secret string's UTF-8 bytes. Accept the request if any `v1` value matches. Then run these receiver checks. Reject a `t` more than 5 minutes from your clock. Compare with a constant-time function, over the raw bytes before any JSON parsing. Dedupe on `delivery_id` and keep each id until `t` + 5 minutes on your clock. With several workers, record it with an atomic insert-if-absent. `X-LTAPI-Timestamp` repeats `t`, and `X-LTAPI-Event` names the frame type: `score`, `score_withdrawn`, `break_point`, `break_point_result`, `point` or `status`.\n\nSince 1.15.0 each body also carries `event_id`, after `delivery_id`. It names the event, the same on every delivery of that event, so dedupe your processing on it. Compare it whole and never parse it. `X-LTAPI-Event-Id` and `X-LTAPI-Delivery-Id` repeat the two ids. `X-LTAPI-Attempt` gives the attempt number, `1` at present. Events of one match reach a webhook one at a time, in order. One slow endpoint does not delay the other webhooks. Up to 1,000 events wait for one webhook. When another arrives, the oldest waiting one is dropped and counted as `dropped` in `GET /webhooks/{webhookId}/deliveries`.\n\nDeprecated: `X-LTAPI-Signature` (`sha256=<hex>`, HMAC-SHA256 of the raw body alone). It does not cover the timestamp, so a captured delivery still verifies when re-sent later under a fresh `X-LTAPI-Timestamp`. We keep sending it unchanged until 2027-02-01. Deliveries sent from 00:00 UTC on that date do not carry it. Both headers use the same secret and the same UTF-8 key. Once your receiver checks `X-LTAPI-Signature-V1`, require it and never fall back to the old header: a fallback lets a re-stamped replay through.\n\nDelivery is best-effort, at-most-once, no replay: one attempt per frame with a ~3s timeout and redirects disabled. Any 2xx response counts as a successful delivery. Redirects are not followed, so a 3xx response counts as a failed delivery toward the consecutive-failure count. Every `score` frame is the complete current score, so a missed delivery self-corrects on the next commit. A `point` frame is an EVENT, not a state — a missed one does NOT self-correct; recover it with `GET /matches/{matchId}/points?after_seq=` and dedup by `seq`.\n\nA webhook pauses once 20 or more events in a row have failed over at least 60 seconds. Pauses last 1, 5, 15, then 30 minutes. Nothing is sent during a pause, and those events are never sent later. After a pause we send the next event. One successful event ends the pauses and resets `consecutive_failures` to 0. Failures disable a webhook only after 24 hours with no successful delivery, or after 50 answers in a row of 401, 403, 404 or 410. In `GET /webhooks` a paused webhook keeps `enabled` true. A disabled one shows `enabled` false and its `last_error`. Delete it and register it again to resume.",
     "x-since": "1.1.0",
     "operationId": "createWebhook",
     "x-codeSamples": [
@@ -5385,7 +5385,8 @@
     }
    },
    "get": {
-    "summary": "List your webhooks (ULTRA, direct keys only; never includes the secret)",
+    "summary": "List your webhooks with their delivery state (ULTRA, direct keys only, never includes the secret)",
+    "description": "Since 1.15.0 each webhook also says whether we are delivering to it, and why not, in `state`, `paused_until`, `delivering`, `not_delivering_reason` and `deliveries_24h`. ULTRA.",
     "x-since": "1.1.0",
     "operationId": "listWebhooks",
     "x-codeSamples": [
@@ -5533,6 +5534,106 @@
      },
      "429": {
       "$ref": "#/components/responses/RateLimited"
+     }
+    }
+   }
+  },
+  "/webhooks/{webhookId}/deliveries": {
+   "get": {
+    "summary": "Failed deliveries and minute counts of one of your webhooks (ULTRA, direct keys only)",
+    "description": "Failed deliveries of the last 72 hours, newest first, and the attempts, successes, failures and dropped events of each minute in the same window. A successful delivery is only counted, it has no row. No body, signature or URL is kept. Rows are kept 72 hours, at most 50,000 per webhook. A webhook that is not yours answers `404 not_found`. Answers `503 not_ready` while the log is not ready, with `Retry-After` in seconds.",
+    "x-since": "1.15.0",
+    "operationId": "listWebhookDeliveries",
+    "x-codeSamples": [
+     {
+      "lang": "shell",
+      "label": "curl",
+      "source": "curl \"https://api.livetennisapi.com/api/public/v1/webhooks/1/deliveries\" \\\n  -H \"Authorization: Bearer $LIVETENNISAPI_KEY\""
+     }
+    ],
+    "parameters": [
+     {
+      "name": "webhookId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "since",
+      "in": "query",
+      "required": false,
+      "description": "ISO 8601 time. The default is 24 hours ago. A time older than 72 hours reads as 72 hours ago.",
+      "schema": {
+       "type": "string",
+       "format": "date-time"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "description": "Rows per page, 1 to 200.",
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 200,
+       "default": 50
+      }
+     },
+     {
+      "name": "cursor",
+      "in": "query",
+      "required": false,
+      "description": "The `meta.next_cursor` of the page before. Later pages carry an empty `minutes` list.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "One page of failed deliveries, and the minute counts on the first page",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/WebhookDeliveries"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/BadRequest"
+     },
+     "401": {
+      "$ref": "#/components/responses/Unauthorized"
+     },
+     "403": {
+      "$ref": "#/components/responses/UpgradeRequired"
+     },
+     "404": {
+      "$ref": "#/components/responses/NotFound"
+     },
+     "429": {
+      "$ref": "#/components/responses/RateLimited"
+     },
+     "503": {
+      "description": "`not_ready`. The delivery log is not ready. Try again after `Retry-After` seconds.",
+      "headers": {
+       "Retry-After": {
+        "schema": {
+         "type": "integer"
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
      }
     }
    }
@@ -11861,6 +11962,193 @@
      },
      "secret_note": {
       "type": "string"
+     },
+     "state": {
+      "x-since": "1.15.0",
+      "type": "string",
+      "enum": [
+       "active",
+       "paused",
+       "disabled"
+      ],
+      "x-vocabulary": "open",
+      "description": "`paused` while deliveries wait until `paused_until`. A paused webhook stays enabled. ULTRA."
+     },
+     "paused_until": {
+      "x-since": "1.15.0",
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time",
+      "description": "When a pause ends, UTC. Null unless `state` is `paused`."
+     },
+     "delivering": {
+      "x-since": "1.15.0",
+      "type": "boolean",
+      "description": "True when we send this webhook its events at present."
+     },
+     "not_delivering_reason": {
+      "x-since": "1.15.0",
+      "type": [
+       "string",
+       "null"
+      ],
+      "enum": [
+       "disabled",
+       "plan",
+       "paused",
+       "event_kind_unavailable",
+       null
+      ],
+      "x-vocabulary": "open",
+      "description": "Null while `delivering` is true. `disabled`, delete and register again. `plan`, the key no longer has webhook delivery. `paused`, see `paused_until`. `event_kind_unavailable`, none of the subscribed events is being sent at present."
+     },
+     "deliveries_24h": {
+      "x-since": "1.15.0",
+      "type": [
+       "object",
+       "null"
+      ],
+      "description": "Counts of the last 24 hours. Null when they cannot be read.",
+      "properties": {
+       "attempts": {
+        "type": "integer"
+       },
+       "succeeded": {
+        "type": "integer"
+       },
+       "failed": {
+        "type": "integer"
+       },
+       "dropped": {
+        "type": "integer",
+        "description": "Events that waited behind 1,000 others for this webhook and were dropped, the oldest first."
+       }
+      }
+     }
+    }
+   },
+   "WebhookDeliveries": {
+    "x-since": "1.15.0",
+    "type": "object",
+    "properties": {
+     "data": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/WebhookDelivery"
+      }
+     },
+     "minutes": {
+      "type": "array",
+      "description": "One entry per minute with any activity, newest first, at most 1,440. Empty on pages after the first.",
+      "items": {
+       "$ref": "#/components/schemas/WebhookDeliveryMinute"
+      }
+     },
+     "meta": {
+      "type": "object",
+      "properties": {
+       "count": {
+        "type": "integer"
+       },
+       "next_cursor": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "since": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "kept_hours": {
+        "type": "integer"
+       }
+      }
+     }
+    }
+   },
+   "WebhookDelivery": {
+    "x-since": "1.15.0",
+    "type": "object",
+    "description": "One failed delivery. It never holds the body or the signature.",
+    "properties": {
+     "delivery_id": {
+      "type": "string",
+      "description": "The `delivery_id` of the body we sent."
+     },
+     "event_id": {
+      "type": "string",
+      "description": "The `event_id` of the event. Compare it whole, never parse it."
+     },
+     "event": {
+      "type": "string",
+      "description": "The frame type, as in `X-LTAPI-Event`."
+     },
+     "match_id": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "state": {
+      "type": "string",
+      "description": "`failed` at present. Treat a value you do not know as a failure."
+     },
+     "attempts": {
+      "type": "integer",
+      "description": "`1` at present, because each event is sent once."
+     },
+     "status_code": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "description": "Your endpoint's HTTP status. Null when it gave none, for example on a timeout."
+     },
+     "error": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "What failed, such as `http 503`, `ReadTimeout` or `ConnectionError`."
+     },
+     "first_attempt_at": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "last_attempt_at": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "latency_ms": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     }
+    }
+   },
+   "WebhookDeliveryMinute": {
+    "x-since": "1.15.0",
+    "type": "object",
+    "properties": {
+     "minute": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "attempts": {
+      "type": "integer"
+     },
+     "succeeded": {
+      "type": "integer"
+     },
+     "failed": {
+      "type": "integer"
+     },
+     "dropped": {
+      "type": "integer"
      }
     }
    },

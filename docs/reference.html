@@ -207,7 +207,7 @@
 
 <header>
 <h1>Live Tennis API — Full Reference</h1>
-<p class="meta">Version 1.14.0 &middot; OpenAPI 3.1.0</p>
+<p class="meta">Version 1.15.0 &middot; OpenAPI 3.1.0</p>
 <nav class="pagenav" aria-label="Related pages">
 <a href="./">Interactive reference</a>
 <a href="./openapi.yaml">OpenAPI spec</a>
@@ -254,7 +254,7 @@ answer engines and any HTTP client.</p>
 <li><a href="#clients">Official client libraries</a></li>
 <li><a href="#mcp">MCP server</a></li>
 <li><a href="#conventions">Conventions</a></li>
-<li><a href="#endpoints">Endpoints</a> — all 52, with parameters and responses</li>
+<li><a href="#endpoints">Endpoints</a> — all 53, with parameters and responses</li>
 <li><a href="#websocket">WebSocket feed (ULTRA)</a></li>
 <li><a href="#faq">FAQ — plans and data depth</a></li>
 <li><a href="#schemas">Schemas</a></li>
@@ -624,8 +624,9 @@ so <code>[[6,3,2],[4,6,1]]</code> reads 6-4, 3-6, 2-1. It is player-major, not s
 <li><a href="#listChartingMatches"><code>GET /charting/matches</code> — Charted matches with statistics (ULTRA)</a></li>
 <li><a href="#getChartingMatch"><code>GET /charting/matches/{chartingMatchId}</code> — One charted match, every stat family for both players (ULTRA)</a></li>
 <li><a href="#createWebhook"><code>POST /webhooks</code> — Register an outbound webhook (ULTRA, direct keys only)</a></li>
-<li><a href="#listWebhooks"><code>GET /webhooks</code> — List your webhooks (ULTRA, direct keys only; never includes the secret)</a></li>
+<li><a href="#listWebhooks"><code>GET /webhooks</code> — List your webhooks with their delivery state (ULTRA, direct keys only, never includes the secret)</a></li>
 <li><a href="#deleteWebhook"><code>DELETE /webhooks/{webhookId}</code> — Remove one of your webhooks (ULTRA, direct keys only)</a></li>
+<li><a href="#listWebhookDeliveries"><code>GET /webhooks/{webhookId}/deliveries</code> — Failed deliveries and minute counts of one of your webhooks (ULTRA, direct keys only)</a></li>
 <li><a href="#getBroadcastMatch"><code>GET /broadcast/match/{matchId}</code> — One flat object for on-air graphics (ULTRA)</a></li>
 <li><a href="#getBroadcastLive"><code>GET /broadcast/live</code> — The broadcast object for every live match (ULTRA)</a></li>
 <li><a href="#createWsToken"><code>GET /ws-token</code> — Mint a connection token for the high-fan-out push feed (ULTRA)</a></li>
@@ -1318,6 +1319,8 @@ Ids are stable for the life of a match, so one captured before it starts still r
 
 Each delivery body is the frame plus a top-level <code>delivery_id</code>, a string unique per delivery. Verify the <code>X-LTAPI-Signature-V1</code> header, <code>t=&lt;unix seconds&gt;,v1=&lt;hex&gt;</code>. The hex is HMAC-SHA256, keyed with your webhook secret, of the string <code>&lt;t&gt;.&lt;raw request body&gt;</code>. The HMAC key is the secret string&#x27;s UTF-8 bytes. Accept the request if any <code>v1</code> value matches. Then run these receiver checks. Reject a <code>t</code> more than 5 minutes from your clock. Compare with a constant-time function, over the raw bytes before any JSON parsing. Dedupe on <code>delivery_id</code> and keep each id until <code>t</code> + 5 minutes on your clock. With several workers, record it with an atomic insert-if-absent. <code>X-LTAPI-Timestamp</code> repeats <code>t</code>, and <code>X-LTAPI-Event</code> names the frame type: <code>score</code>, <code>score_withdrawn</code>, <code>break_point</code>, <code>break_point_result</code>, <code>point</code> or <code>status</code>.
 
+Since 1.15.0 each body also carries <code>event_id</code>, after <code>delivery_id</code>. It names the event, the same on every delivery of that event, so dedupe your processing on it. Compare it whole and never parse it. <code>X-LTAPI-Event-Id</code> and <code>X-LTAPI-Delivery-Id</code> repeat the two ids. <code>X-LTAPI-Attempt</code> gives the attempt number, <code>1</code> at present. Events of one match reach a webhook one at a time, in order. One slow endpoint does not delay the other webhooks. Up to 1,000 events wait for one webhook. When another arrives, the oldest waiting one is dropped and counted as <code>dropped</code> in <code>GET /webhooks/{webhookId}/deliveries</code>.
+
 Deprecated: <code>X-LTAPI-Signature</code> (<code>sha256=&lt;hex&gt;</code>, HMAC-SHA256 of the raw body alone). It does not cover the timestamp, so a captured delivery still verifies when re-sent later under a fresh <code>X-LTAPI-Timestamp</code>. We keep sending it unchanged until 2027-02-01. Deliveries sent from 00:00 UTC on that date do not carry it. Both headers use the same secret and the same UTF-8 key. Once your receiver checks <code>X-LTAPI-Signature-V1</code>, require it and never fall back to the old header: a fallback lets a re-stamped replay through.
 
 Delivery is best-effort, at-most-once, no replay: one attempt per frame with a ~3s timeout and redirects disabled. Any 2xx response counts as a successful delivery. Redirects are not followed, so a 3xx response counts as a failed delivery toward the consecutive-failure count. Every <code>score</code> frame is the complete current score, so a missed delivery self-corrects on the next commit. A <code>point</code> frame is an EVENT, not a state — a missed one does NOT self-correct; recover it with <code>GET /matches/{matchId}/points?after_seq=</code> and dedup by <code>seq</code>.
@@ -1329,8 +1332,9 @@ A webhook pauses once 20 or more events in a row have failed over at least 60 se
 </section>
 <section class="op" id="listWebhooks">
 <h3><span class="method">GET</span> <code>/webhooks</code></h3>
-<p class="summary">List your webhooks (ULTRA, direct keys only; never includes the secret)</p>
+<p class="summary">List your webhooks with their delivery state (ULTRA, direct keys only, never includes the secret)</p>
 <p class="meta">Plan required: <strong>ULTRA</strong> &middot; operationId: <code>listWebhooks</code> &middot; In the spec since <strong>1.1.0</strong></p>
+<p>Since 1.15.0 each webhook also says whether we are delivering to it, and why not, in <code>state</code>, <code>paused_until</code>, <code>delivering</code>, <code>not_delivering_reason</code> and <code>deliveries_24h</code>. ULTRA.</p>
 <h4>Responses</h4><div class="scrollx" tabindex="0" role="region" aria-label="GET /webhooks responses"><table><caption class="vh">GET /webhooks — responses</caption><thead><tr><th scope="col">Status</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td><code>200</code></td><td>Your webhooks</td></tr><tr><td><code>401</code></td><td>Missing, unknown, or disabled credentials</td></tr><tr><td><code>403</code></td><td>Your tier doesn&#x27;t unlock this endpoint</td></tr><tr><td><code>429</code></td><td>Rate limit exceeded (Retry-After header present). Three body shapes, told apart by <code>error</code> and <code>scope</code>: the per-MINUTE limit (<code>rate_limited</code>, with <code>upgrade_url</code>, <code>tier</code> and <code>price</code> naming the next tier up); the per-DAY quota (<code>rate_limited</code> with <code>scope: &quot;day&quot;</code>, <code>limit_per_day</code>, and <code>resets_at</code> — the absolute ISO instant the daily window resets); and <code>abuse_throttled</code> with <code>retry_at_epoch</code> — a 24-hour block applied to clients that keep hammering far past their cap, which a well-behaved retry loop never sees. Fix the loop rather than retrying through it.</td></tr></tbody></table></div>
 <h4>Response fields</h4><div class="scrollx" tabindex="0" role="region" aria-label="GET /webhooks response fields"><table><caption class="vh">GET /webhooks — response fields</caption><thead><tr><th scope="col">Field</th><th scope="col">Type</th><th scope="col">Description</th></tr></thead><tbody><tr><td><code>data</code></td><td>array of <a href="#schema-webhook">Webhook</a></td><td></td></tr><tr><td><code>meta</code></td><td>object</td><td></td></tr><tr><td><code>meta.count</code></td><td>integer</td><td></td></tr></tbody></table></div>
 <h4>Example</h4><pre><code>curl https://api.livetennisapi.com/api/public/v1/webhooks \
@@ -1344,6 +1348,17 @@ A webhook pauses once 20 or more events in a row have failed over at least 60 se
 <h4>Responses</h4><div class="scrollx" tabindex="0" role="region" aria-label="DELETE /webhooks/{webhookId} responses"><table><caption class="vh">DELETE /webhooks/{webhookId} — responses</caption><thead><tr><th scope="col">Status</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td><code>200</code></td><td>Deleted</td></tr><tr><td><code>401</code></td><td>Missing, unknown, or disabled credentials</td></tr><tr><td><code>403</code></td><td>Your tier doesn&#x27;t unlock this endpoint</td></tr><tr><td><code>404</code></td><td>No such resource, or no data yet</td></tr><tr><td><code>429</code></td><td>Rate limit exceeded (Retry-After header present). Three body shapes, told apart by <code>error</code> and <code>scope</code>: the per-MINUTE limit (<code>rate_limited</code>, with <code>upgrade_url</code>, <code>tier</code> and <code>price</code> naming the next tier up); the per-DAY quota (<code>rate_limited</code> with <code>scope: &quot;day&quot;</code>, <code>limit_per_day</code>, and <code>resets_at</code> — the absolute ISO instant the daily window resets); and <code>abuse_throttled</code> with <code>retry_at_epoch</code> — a 24-hour block applied to clients that keep hammering far past their cap, which a well-behaved retry loop never sees. Fix the loop rather than retrying through it.</td></tr></tbody></table></div>
 <h4>Response fields</h4><div class="scrollx" tabindex="0" role="region" aria-label="DELETE /webhooks/{webhookId} response fields"><table><caption class="vh">DELETE /webhooks/{webhookId} — response fields</caption><thead><tr><th scope="col">Field</th><th scope="col">Type</th><th scope="col">Description</th></tr></thead><tbody><tr><td><code>deleted</code></td><td>integer</td><td></td></tr></tbody></table></div>
 <h4>Example</h4><pre><code>curl https://api.livetennisapi.com/api/public/v1/webhooks/{webhookId} \
+  -H &quot;Authorization: Bearer twjp_...&quot;</code></pre>
+</section>
+<section class="op" id="listWebhookDeliveries">
+<h3><span class="method">GET</span> <code>/webhooks/{webhookId}/deliveries</code></h3>
+<p class="summary">Failed deliveries and minute counts of one of your webhooks (ULTRA, direct keys only)</p>
+<p class="meta">Plan required: <strong>ULTRA</strong> &middot; operationId: <code>listWebhookDeliveries</code> &middot; In the spec since <strong>1.15.0</strong></p>
+<p>Failed deliveries of the last 72 hours, newest first, and the attempts, successes, failures and dropped events of each minute in the same window. A successful delivery is only counted, it has no row. No body, signature or URL is kept. Rows are kept 72 hours, at most 50,000 per webhook. A webhook that is not yours answers <code>404 not_found</code>. Answers <code>503 not_ready</code> while the log is not ready, with <code>Retry-After</code> in seconds.</p>
+<h4>Parameters</h4><div class="scrollx" tabindex="0" role="region" aria-label="GET /webhooks/{webhookId}/deliveries parameters"><table><caption class="vh">GET /webhooks/{webhookId}/deliveries — parameters</caption><thead><tr><th scope="col">Name</th><th scope="col">In</th><th scope="col">Type</th><th scope="col">Required</th><th scope="col">Notes</th></tr></thead><tbody><tr><td><code>webhookId</code></td><td>path</td><td>integer</td><td>yes</td><td></td></tr><tr><td><code>since</code></td><td>query</td><td>string</td><td>no</td><td>ISO 8601 time. The default is 24 hours ago. A time older than 72 hours reads as 72 hours ago.</td></tr><tr><td><code>limit</code></td><td>query</td><td>integer</td><td>no</td><td>Rows per page, 1 to 200. Default <code>50</code>. Range <code>1</code>&ndash;<code>200</code>.</td></tr><tr><td><code>cursor</code></td><td>query</td><td>string</td><td>no</td><td>The <code>meta.next_cursor</code> of the page before. Later pages carry an empty <code>minutes</code> list.</td></tr></tbody></table></div>
+<h4>Responses</h4><div class="scrollx" tabindex="0" role="region" aria-label="GET /webhooks/{webhookId}/deliveries responses"><table><caption class="vh">GET /webhooks/{webhookId}/deliveries — responses</caption><thead><tr><th scope="col">Status</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td><code>200</code></td><td>One page of failed deliveries, and the minute counts on the first page</td></tr><tr><td><code>400</code></td><td>Bad query parameter</td></tr><tr><td><code>401</code></td><td>Missing, unknown, or disabled credentials</td></tr><tr><td><code>403</code></td><td>Your tier doesn&#x27;t unlock this endpoint</td></tr><tr><td><code>404</code></td><td>No such resource, or no data yet</td></tr><tr><td><code>429</code></td><td>Rate limit exceeded (Retry-After header present). Three body shapes, told apart by <code>error</code> and <code>scope</code>: the per-MINUTE limit (<code>rate_limited</code>, with <code>upgrade_url</code>, <code>tier</code> and <code>price</code> naming the next tier up); the per-DAY quota (<code>rate_limited</code> with <code>scope: &quot;day&quot;</code>, <code>limit_per_day</code>, and <code>resets_at</code> — the absolute ISO instant the daily window resets); and <code>abuse_throttled</code> with <code>retry_at_epoch</code> — a 24-hour block applied to clients that keep hammering far past their cap, which a well-behaved retry loop never sees. Fix the loop rather than retrying through it.</td></tr><tr><td><code>503</code></td><td><code>not_ready</code>. The delivery log is not ready. Try again after <code>Retry-After</code> seconds.</td></tr></tbody></table></div>
+<h4>Response fields</h4><div class="scrollx" tabindex="0" role="region" aria-label="GET /webhooks/{webhookId}/deliveries response fields"><table><caption class="vh">GET /webhooks/{webhookId}/deliveries — response fields</caption><thead><tr><th scope="col">Field</th><th scope="col">Type</th><th scope="col">Description</th></tr></thead><tbody><tr><td><code>data</code></td><td>array of <a href="#schema-webhookdelivery">WebhookDelivery</a></td><td></td></tr><tr><td><code>minutes</code></td><td>array of <a href="#schema-webhookdeliveryminute">WebhookDeliveryMinute</a></td><td>One entry per minute with any activity, newest first, at most 1,440. Empty on pages after the first.</td></tr><tr><td><code>meta</code></td><td>object</td><td></td></tr><tr><td><code>meta.count</code></td><td>integer</td><td></td></tr><tr><td><code>meta.next_cursor</code></td><td>string or null</td><td></td></tr><tr><td><code>meta.since</code></td><td>string</td><td></td></tr><tr><td><code>meta.kept_hours</code></td><td>integer</td><td></td></tr></tbody></table></div>
+<h4>Example</h4><pre><code>curl https://api.livetennisapi.com/api/public/v1/webhooks/{webhookId}/deliveries \
   -H &quot;Authorization: Bearer twjp_...&quot;</code></pre>
 </section>
 <section class="op" id="getBroadcastMatch">
@@ -2774,7 +2789,52 @@ A <code>_of</code> suffix is the denominator of its base field and a <code>_pct<
 <tr><td><code>consecutive_failures</code></td><td>integer</td><td>Failed events in the current run of failures. A successful event resets it to 0.</td></tr>
 <tr><td><code>last_error</code></td><td>string or null</td><td>The latest error, such as <code>http 503</code>. Null after a successful delivery.</td></tr>
 <tr><td><code>secret</code></td><td>string</td><td>Present ONLY on the 201 registration response — shown exactly once. Signs every delivery: <code>X-LTAPI-Signature-V1</code> is HMAC-SHA256 of <code>&lt;t&gt;.&lt;raw request body&gt;</code> with this secret.</td></tr>
-<tr><td><code>secret_note</code></td><td>string</td><td></td></tr></tbody></table></div>
+<tr><td><code>secret_note</code></td><td>string</td><td></td></tr>
+<tr><td><code>state</code></td><td>string (active, paused, disabled), open vocabulary</td><td><code>paused</code> while deliveries wait until <code>paused_until</code>. A paused webhook stays enabled. ULTRA.</td></tr>
+<tr><td><code>paused_until</code></td><td>string or null</td><td>When a pause ends, UTC. Null unless <code>state</code> is <code>paused</code>.</td></tr>
+<tr><td><code>delivering</code></td><td>boolean</td><td>True when we send this webhook its events at present.</td></tr>
+<tr><td><code>not_delivering_reason</code></td><td>string or null (disabled, plan, paused, event_kind_unavailable, null), open vocabulary</td><td>Null while <code>delivering</code> is true. <code>disabled</code>, delete and register again. <code>plan</code>, the key no longer has webhook delivery. <code>paused</code>, see <code>paused_until</code>. <code>event_kind_unavailable</code>, none of the subscribed events is being sent at present.</td></tr>
+<tr><td><code>deliveries_24h</code></td><td>object or null</td><td>Counts of the last 24 hours. Null when they cannot be read.</td></tr>
+<tr><td><code>deliveries_24h.attempts</code></td><td>integer</td><td></td></tr>
+<tr><td><code>deliveries_24h.succeeded</code></td><td>integer</td><td></td></tr>
+<tr><td><code>deliveries_24h.failed</code></td><td>integer</td><td></td></tr>
+<tr><td><code>deliveries_24h.dropped</code></td><td>integer</td><td>Events that waited behind 1,000 others for this webhook and were dropped, the oldest first.</td></tr></tbody></table></div>
+</section>
+<section id="schema-webhookdeliveries">
+<h3>WebhookDeliveries</h3>
+<div class="scrollx" tabindex="0" role="region" aria-label="WebhookDeliveries fields"><table><caption class="vh">WebhookDeliveries schema — fields</caption><thead><tr><th scope="col">Field</th><th scope="col">Type</th><th scope="col">Description</th></tr></thead>
+<tbody><tr><td><code>data</code></td><td>array of <a href="#schema-webhookdelivery">WebhookDelivery</a></td><td></td></tr>
+<tr><td><code>minutes</code></td><td>array of <a href="#schema-webhookdeliveryminute">WebhookDeliveryMinute</a></td><td>One entry per minute with any activity, newest first, at most 1,440. Empty on pages after the first.</td></tr>
+<tr><td><code>meta</code></td><td>object</td><td></td></tr>
+<tr><td><code>meta.count</code></td><td>integer</td><td></td></tr>
+<tr><td><code>meta.next_cursor</code></td><td>string or null</td><td></td></tr>
+<tr><td><code>meta.since</code></td><td>string</td><td></td></tr>
+<tr><td><code>meta.kept_hours</code></td><td>integer</td><td></td></tr></tbody></table></div>
+</section>
+<section id="schema-webhookdelivery">
+<h3>WebhookDelivery</h3>
+<p>One failed delivery. It never holds the body or the signature.</p>
+<div class="scrollx" tabindex="0" role="region" aria-label="WebhookDelivery fields"><table><caption class="vh">WebhookDelivery schema — fields</caption><thead><tr><th scope="col">Field</th><th scope="col">Type</th><th scope="col">Description</th></tr></thead>
+<tbody><tr><td><code>delivery_id</code></td><td>string</td><td>The <code>delivery_id</code> of the body we sent.</td></tr>
+<tr><td><code>event_id</code></td><td>string</td><td>The <code>event_id</code> of the event. Compare it whole, never parse it.</td></tr>
+<tr><td><code>event</code></td><td>string</td><td>The frame type, as in <code>X-LTAPI-Event</code>.</td></tr>
+<tr><td><code>match_id</code></td><td>integer or null</td><td></td></tr>
+<tr><td><code>state</code></td><td>string</td><td><code>failed</code> at present. Treat a value you do not know as a failure.</td></tr>
+<tr><td><code>attempts</code></td><td>integer</td><td><code>1</code> at present, because each event is sent once.</td></tr>
+<tr><td><code>status_code</code></td><td>integer or null</td><td>Your endpoint&#x27;s HTTP status. Null when it gave none, for example on a timeout.</td></tr>
+<tr><td><code>error</code></td><td>string or null</td><td>What failed, such as <code>http 503</code>, <code>ReadTimeout</code> or <code>ConnectionError</code>.</td></tr>
+<tr><td><code>first_attempt_at</code></td><td>string</td><td></td></tr>
+<tr><td><code>last_attempt_at</code></td><td>string</td><td></td></tr>
+<tr><td><code>latency_ms</code></td><td>integer or null</td><td></td></tr></tbody></table></div>
+</section>
+<section id="schema-webhookdeliveryminute">
+<h3>WebhookDeliveryMinute</h3>
+<div class="scrollx" tabindex="0" role="region" aria-label="WebhookDeliveryMinute fields"><table><caption class="vh">WebhookDeliveryMinute schema — fields</caption><thead><tr><th scope="col">Field</th><th scope="col">Type</th><th scope="col">Description</th></tr></thead>
+<tbody><tr><td><code>minute</code></td><td>string</td><td></td></tr>
+<tr><td><code>attempts</code></td><td>integer</td><td></td></tr>
+<tr><td><code>succeeded</code></td><td>integer</td><td></td></tr>
+<tr><td><code>failed</code></td><td>integer</td><td></td></tr>
+<tr><td><code>dropped</code></td><td>integer</td><td></td></tr></tbody></table></div>
 </section>
 <section id="schema-breakpoint">
 <h3>BreakPoint</h3>
