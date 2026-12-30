@@ -5,6 +5,19 @@ All notable changes to the specification are recorded here.
 The API surface is versioned as `v1`. What may change inside `v1`, and what never does,
 is stated under "Compatibility within v1" in the description of `openapi.yaml`.
 
+## [1.15.0] - 2026-12-31
+
+### Added
+- **Webhook event ids (ULTRA).** Every webhook delivery carries `event_id`, after `delivery_id`. It is the same on every delivery of one event, so dedupe on it.
+- **Three new delivery headers.** `X-LTAPI-Event-Id` and `X-LTAPI-Delivery-Id` repeat the two ids. `X-LTAPI-Attempt` gives the attempt number, `1` at present.
+- **Delivery state on `GET /webhooks` (ULTRA).** Each webhook carries `state`, `paused_until`, `delivering`, `not_delivering_reason` and `deliveries_24h`, so a silent webhook says why.
+- **`GET /webhooks/{webhookId}/deliveries` (ULTRA, direct keys only).** It lists the failed deliveries of the last 72 hours, newest first, and the counts of each minute. A successful delivery is only counted.
+- **Two new open vocabularies.** `state` is `active`, `paused` or `disabled`. `not_delivering_reason` is `disabled`, `plan`, `paused` or `event_kind_unavailable`, and null while delivering.
+
+### Changed
+- **Events of one match reach a webhook in order, one at a time.** Different matches and webhooks are sent side by side. One slow endpoint no longer delays the other webhooks.
+- **Up to 1,000 events wait for one webhook.** When another arrives, the oldest waiting event is dropped and counted as `dropped` in the delivery log.
+
 ## [1.14.0] - 2026-12-31
 
 ### Added

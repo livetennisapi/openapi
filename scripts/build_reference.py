@@ -1807,7 +1807,9 @@ TOPICS: list[dict[str, Any]] = [
             "high-fan-out push feed, which streams score and point changes as they are written. "
             "<code>POST /webhooks</code> registers an outbound HTTP callback for the same events; "
             "<code>GET /webhooks</code> lists your registrations and never returns the signing secret. "
-            "Webhooks require a direct key, not a marketplace one."
+            "Since 1.15.0 it also says whether each webhook is delivering, and "
+            "<code>GET /webhooks/{webhookId}/deliveries</code> lists its failed deliveries of the last "
+            "72 hours. Webhooks require a direct key, not a marketplace one."
         ),
         "paths": lambda p: p.startswith("/webhooks") or p == "/ws-token",
         # Written sections after the endpoints: (id, heading, html). A topic with any gets a
@@ -2311,7 +2313,9 @@ def webhook_troubleshooting(spec: dict[str, Any]) -> list[tuple[str, str, str, s
          f"<code>t</code> + {w} minutes. With several workers, record the id with an atomic "
          "insert-if-absent, such as a unique key in your database. If the two copies carry "
          "different <code>delivery_id</code> values, check <code>GET /webhooks</code> for two "
-         "webhooks with the same <code>url</code>. For <code>point</code> frames you also fetch "
+         "webhooks with the same <code>url</code>. Every delivery of one event also carries the "
+         "same <code>event_id</code>, so you can dedupe your processing on it. "
+         "For <code>point</code> frames you also fetch "
          "from <code>GET /matches/{matchId}/points?after_seq=</code>, dedupe on "
          "<code>match_id</code> and <code>seq</code> together, because <code>seq</code> counts "
          "per match."),
@@ -2337,7 +2341,10 @@ def webhook_troubleshooting(spec: dict[str, Any]) -> list[tuple[str, str, str, s
          f"answers in a row of {f['permanent_codes']}.",
          "Call <code>GET /webhooks</code>. A paused webhook shows <code>enabled</code> as "
          "<code>true</code>. Its <code>consecutive_failures</code> counts the failed events in a "
-         "row, and <code>last_error</code> holds the latest error. Fix the cause. After the pause "
+         "row, and <code>last_error</code> holds the latest error. Its <code>state</code> and "
+         "<code>not_delivering_reason</code> say whether it is paused and why, and "
+         "<code>GET /webhooks/{webhookId}/deliveries</code> lists its failed deliveries. Fix the "
+         "cause. After the pause "
          "we send the next event, and one successful event ends the pauses. A disabled webhook "
          "shows <code>enabled</code> as <code>false</code>. Delete it and register it again. If the "
          f"key already holds {f['max_hooks']} webhooks, delete first, because one more gets "
@@ -2659,6 +2666,9 @@ ERROR_CODES: list[tuple[int, tuple[str, ...], str, str]] = [
      "Fix the retry loop. Do not retry until <code>retry_at_epoch</code>."),
     (503, ("coverage_unavailable",), "The coverage rollup has not been built yet, or cannot be read.",
      "Try again after the nightly build."),
+    (503, ("not_ready",), "<code>GET /webhooks/{webhookId}/deliveries</code> while the delivery log "
+     "is not ready, for example just after a restart on our side.",
+     "Try again after the <code>Retry-After</code> seconds."),
     (503, ("quote_mode_unavailable",), "<code>quote_mode=detailed</code> or <code>strict</code> while the "
      "quote modes are not available. The default read still answers.",
      "Read without <code>quote_mode</code>, or try again later."),
@@ -2673,6 +2683,9 @@ ERROR_CODE_RESPONSES = {
 }
 # Named in the Error schema's code list with no endpoint or status attached to them.
 ERROR_CODES_UNPLACED = ("bad_tour", "bad_year")
+# Values of a field that end like an error code and are not one: `event_kind_unavailable` is a
+# `not_delivering_reason` of the Webhook schema (1.15.0). The errors page leaves them out.
+NOT_ERROR_CODES = ("event_kind_unavailable",)
 # WebSocket refusals, from the close-code section of info.description: (close code, codes, action).
 WS_CLOSE_CODES = [
     ("1013", ("connection_limit", "service_unavailable"),
@@ -2695,7 +2708,8 @@ STATUS_ACTIONS: dict[int, tuple[str, str]] = {
     409: ("The webhook limit is reached.", "Delete a webhook first."),
     410: ("The id was merged or retired. The body forwards you.", "Re-point to <code>merged_into</code>."),
     429: ("A rate limit or quota was hit.", "Depends on the body. See below."),
-    503: ("<code>/history/coverage</code> is not built yet.", "Try again later."),
+    503: ("A part of the service is not built or not ready yet. The <code>error</code> code names it.",
+          "Try again later."),
 }
 
 # Client retry behaviour, one row per answer the API can give. Python and JS behave the same.
@@ -2815,7 +2829,7 @@ def _errors_drift(spec: dict[str, Any]) -> None:
     # Every code the REST surface names is on the page.
     rest = _texts(spec["paths"]) + _texts(spec["components"])
     named = {c for t in rest for c in _CODE_TOKEN.findall(t)}
-    for code in sorted(named - listed - set(ERROR_CODES_UNPLACED)):
+    for code in sorted(named - listed - set(ERROR_CODES_UNPLACED) - set(NOT_ERROR_CODES)):
         problems.append(f"{code} is named in the spec and missing from ERROR_CODES")
     # Every non-2xx status the spec documents has a row, and nothing else does.
     statuses = set(error_statuses(spec))

@@ -11,6 +11,29 @@
 <icon>https://docs.livetennisapi.com/icon-256.png</icon>
 <rights type="text">MIT licence, https://github.com/livetennisapi/openapi/blob/main/LICENSE</rights>
 <entry>
+<id>https://docs.livetennisapi.com/changelog.html#v1.15.0</id>
+<title type="text">1.15.0: Webhook event ids (ULTRA), and 6 more changes</title>
+<published>2026-12-31T00:00:00Z</published>
+<updated>2026-12-31T00:00:00Z</updated>
+<link rel="alternate" type="text/html" href="https://docs.livetennisapi.com/changelog.html#v1.15.0"/>
+<category term="Added"/>
+<category term="Changed"/>
+<summary type="text">Added: Webhook event ids (ULTRA). Three new delivery headers. Plus 5 more changes.</summary>
+<content type="html">&lt;h3&gt;Added&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Webhook event ids (ULTRA).&lt;/strong&gt; Every webhook delivery carries &lt;code&gt;event_id&lt;/code&gt;, after &lt;code&gt;delivery_id&lt;/code&gt;. It is the same on every delivery of one event, so dedupe on it.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Three new delivery headers.&lt;/strong&gt; &lt;code&gt;X-LTAPI-Event-Id&lt;/code&gt; and &lt;code&gt;X-LTAPI-Delivery-Id&lt;/code&gt; repeat the two ids. &lt;code&gt;X-LTAPI-Attempt&lt;/code&gt; gives the attempt number, &lt;code&gt;1&lt;/code&gt; at present.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Delivery state on &lt;code&gt;GET /webhooks&lt;/code&gt; (ULTRA).&lt;/strong&gt; Each webhook carries &lt;code&gt;state&lt;/code&gt;, &lt;code&gt;paused_until&lt;/code&gt;, &lt;code&gt;delivering&lt;/code&gt;, &lt;code&gt;not_delivering_reason&lt;/code&gt; and &lt;code&gt;deliveries_24h&lt;/code&gt;, so a silent webhook says why.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;GET /webhooks/{webhookId}/deliveries&lt;/code&gt; (ULTRA, direct keys only).&lt;/strong&gt; It lists the failed deliveries of the last 72 hours, newest first, and the counts of each minute. A successful delivery is only counted.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Two new open vocabularies.&lt;/strong&gt; &lt;code&gt;state&lt;/code&gt; is &lt;code&gt;active&lt;/code&gt;, &lt;code&gt;paused&lt;/code&gt; or &lt;code&gt;disabled&lt;/code&gt;. &lt;code&gt;not_delivering_reason&lt;/code&gt; is &lt;code&gt;disabled&lt;/code&gt;, &lt;code&gt;plan&lt;/code&gt;, &lt;code&gt;paused&lt;/code&gt; or &lt;code&gt;event_kind_unavailable&lt;/code&gt;, and null while delivering.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Changed&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Events of one match reach a webhook in order, one at a time.&lt;/strong&gt; Different matches and webhooks are sent side by side. One slow endpoint no longer delays the other webhooks.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Up to 1,000 events wait for one webhook.&lt;/strong&gt; When another arrives, the oldest waiting event is dropped and counted as &lt;code&gt;dropped&lt;/code&gt; in the delivery log.&lt;/li&gt;
+&lt;/ul&gt;</content>
+</entry>
+<entry>
 <id>https://docs.livetennisapi.com/changelog.html#v1.14.0</id>
 <title type="text">1.14.0: Quote modes on the per-point price history (ULTRA), and 5 more changes</title>
 <published>2026-12-31T00:00:00Z</published>
