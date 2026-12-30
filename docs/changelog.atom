@@ -11,6 +11,23 @@
 <icon>https://docs.livetennisapi.com/icon-256.png</icon>
 <rights type="text">MIT licence, https://github.com/livetennisapi/openapi/blob/main/LICENSE</rights>
 <entry>
+<id>https://docs.livetennisapi.com/changelog.html#v1.13.110</id>
+<title type="text">1.13.110: The men's doubles table (atp_doubles) is full depth again from the week of 2026-12-28, and 4 more changes</title>
+<published>2026-12-30T00:00:00Z</published>
+<updated>2026-12-30T00:00:00Z</updated>
+<link rel="alternate" type="text/html" href="https://docs.livetennisapi.com/changelog.html#v1.13.110"/>
+<category term="Changed"/>
+<summary type="text">Changed: The men's doubles table (atp_doubles) is full depth again from the week of 2026-12-28. We load the full table of each new men's week once the publisher posts it. Plus 3 more changes.</summary>
+<content type="html">&lt;h3&gt;Changed&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;The men&amp;#x27;s doubles table (&lt;code&gt;atp_doubles&lt;/code&gt;) is full depth again from the week of 2026-12-28.&lt;/strong&gt; That week holds 2,844 rows, ranks 1 to 2844.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;We load the full table of each new men&amp;#x27;s week once the publisher posts it.&lt;/strong&gt; It is stored under the Monday the publisher dates it.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;The Mondays from 2026-09-07 to 2026-12-21 still have no men&amp;#x27;s table.&lt;/strong&gt; The publisher keeps no past table, so they stay missing.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;A week can still be shallow.&lt;/strong&gt; If we could not load a Monday&amp;#x27;s full table, that week holds about the top 500, or nothing. &lt;code&gt;meta.total&lt;/code&gt; on the listing shows the depth of the week you were served.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;The 2026 ranking tables package now holds the full men&amp;#x27;s table of 2026-12-28.&lt;/strong&gt; Check &lt;code&gt;built_at&lt;/code&gt; on the manifest.&lt;/li&gt;
+&lt;/ul&gt;</content>
+</entry>
+<entry>
 <id>https://docs.livetennisapi.com/changelog.html#v1.13.109</id>
 <title type="text">1.13.109: Men's doubles results of the 2000 to 2020 seasons (ULTRA), and 9 more changes</title>
 <published>2026-12-30T00:00:00Z</published>

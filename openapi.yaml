@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Live Tennis API
-  version: "1.13.109"
+  version: "1.13.110"
   contact:
     name: Live Tennis API
     url: https://livetennisapi.com
@@ -5521,30 +5521,37 @@ paths:
         (2.9%) — measured 2026-08-17.
 
 
-        SYSTEM=ATP_DOUBLES AND WTA_DOUBLES, DEPTH AND MISSING WEEKS (stated
-        2026-12-28). From 2026-12-28 the `atp_doubles` table is about 500
-        deep, because the table we can load lists about the top 500. The week
-        of 2026-12-28 holds 500 rows, ranks 1 to 499. The 156 weekly men's
-        tables from 2023-01-02 to 2026-08-31 are full depth, with 2,792 rows
-        on 2026-08-31, and are still served by `as_of`. No men's table exists
-        for the Mondays from 2026-09-07 to 2026-12-21. A week we did not load
-        then cannot be loaded later. A new men's week is stored only when the
-        table we load is dated that Monday, and a missed week is not filled in
-        later. From 2026-12-28 a men's `player_name` is spelled as that table
-        prints it. The listing serves the newest table at or before `as_of`,
-        so an `as_of` from 2026-09-07 to 2026-12-27 serves the table of
-        2026-08-31. The per-player read answers the player's row from the
-        newest table, at or before `as_of`, in which that player appears. A
-        player outside the new top 500 still gets his row of 2026-08-31, with
-        that `effective_date`. So does a player whose row in the new table we
-        could not link to his id. To tell a current rank from an old one,
-        compare a record's `effective_date` with the listing's
-        `meta.coverage.effective_date`. `wta_doubles` is complete, with weekly
-        tables to 2026-12-28 and 1,795 rows in the newest. The tour published
-        no table for 2026-09-07 or 2026-10-05, so those dates serve the week
-        before. The 2026 file of the `ranking_tables` package holds the same
-        men's weeks. Its build of 2026-12-27 has no row of 2026-12-28, and a
-        later build adds those 500 rows.
+        SYSTEM=ATP_DOUBLES AND WTA_DOUBLES, DEPTH AND MISSING WEEKS
+        (stated 2026-12-30). From 2026-12-28 the `atp_doubles` table
+        is full depth again. The week of 2026-12-28 holds 2,844 rows,
+        ranks 1 to 2844. The 156 weekly men's tables from 2023-01-02
+        to 2026-08-31 are full depth, with 2,792 rows on 2026-08-31,
+        and are still served by `as_of`. No men's table exists for the
+        Mondays from 2026-09-07 to 2026-12-21. The publisher keeps no
+        past table, so those weeks stay missing. A new men's week is
+        stored only when the publisher dates the table that Monday. We
+        load the full table of each new week once the publisher posts
+        it. If we could not load a Monday's full table, that week
+        holds about the top 500, or nothing. A shallow week can turn
+        full later, while the publisher still posts that table.
+        `meta.total` on the listing shows the depth of the week you
+        were served. From 2026-12-28 a men's `player_name` is spelled
+        as the publisher prints it. The listing serves the newest
+        table at or before `as_of`, so an `as_of` from 2026-09-07 to
+        2026-12-27 serves the table of 2026-08-31. The per-player read
+        answers the player's row from the newest table, at or before
+        `as_of`, in which that player appears. A player who has left
+        the table still gets his last row, with that row's own
+        `effective_date`. So does a player whose row in the newest
+        table we could not link to his id. To tell a current rank from
+        an old one, compare a record's `effective_date` with the
+        listing's `meta.coverage.effective_date`. `wta_doubles` is
+        complete, with weekly tables to 2026-12-28 and 1,795 rows in
+        the newest. The tour published no table for 2026-09-07 or
+        2026-10-05, so those dates serve the week before. The 2026
+        file of the `ranking_tables` package holds the same men's
+        weeks. A build of that file made before 2026-12-30 holds the
+        week of 2026-12-28 with 500 rows or none.
 
 
         SYSTEM=ELO — THE AS-OF ELO TAPE (ULTRA in BOTH modes). Our own

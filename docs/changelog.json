@@ -15,6 +15,36 @@
  ],
  "items": [
   {
+   "id": "https://docs.livetennisapi.com/changelog.html#v1.13.110",
+   "url": "https://docs.livetennisapi.com/changelog.html#v1.13.110",
+   "title": "1.13.110: The men's doubles table (atp_doubles) is full depth again from the week of 2026-12-28, and 4 more changes",
+   "summary": "Changed: The men's doubles table (atp_doubles) is full depth again from the week of 2026-12-28. We load the full table of each new men's week once the publisher posts it. Plus 3 more changes.",
+   "content_html": "<h3>Changed</h3>\n<ul>\n<li><strong>The men&#x27;s doubles table (<code>atp_doubles</code>) is full depth again from the week of 2026-12-28.</strong> That week holds 2,844 rows, ranks 1 to 2844.</li>\n<li><strong>We load the full table of each new men&#x27;s week once the publisher posts it.</strong> It is stored under the Monday the publisher dates it.</li>\n<li><strong>The Mondays from 2026-09-07 to 2026-12-21 still have no men&#x27;s table.</strong> The publisher keeps no past table, so they stay missing.</li>\n<li><strong>A week can still be shallow.</strong> If we could not load a Monday&#x27;s full table, that week holds about the top 500, or nothing. <code>meta.total</code> on the listing shows the depth of the week you were served.</li>\n<li><strong>The 2026 ranking tables package now holds the full men&#x27;s table of 2026-12-28.</strong> Check <code>built_at</code> on the manifest.</li>\n</ul>",
+   "date_published": "2026-12-30T00:00:00Z",
+   "tags": [
+    "Changed"
+   ],
+   "_livetennisapi": {
+    "about": "https://docs.livetennisapi.com/llms.txt",
+    "version": "1.13.110",
+    "date": "2026-12-30",
+    "sections": [
+     {
+      "name": "Changed",
+      "items": [
+       "The men's doubles table (atp_doubles) is full depth again from the week of 2026-12-28. That week holds 2,844 rows, ranks 1 to 2844.",
+       "We load the full table of each new men's week once the publisher posts it. It is stored under the Monday the publisher dates it.",
+       "The Mondays from 2026-09-07 to 2026-12-21 still have no men's table. The publisher keeps no past table, so they stay missing.",
+       "A week can still be shallow. If we could not load a Monday's full table, that week holds about the top 500, or nothing. meta.total on the listing shows the depth of the week you were served.",
+       "The 2026 ranking tables package now holds the full men's table of 2026-12-28. Check built_at on the manifest."
+      ],
+      "notes": []
+     }
+    ],
+    "client_libraries": []
+   }
+  },
+  {
    "id": "https://docs.livetennisapi.com/changelog.html#v1.13.109",
    "url": "https://docs.livetennisapi.com/changelog.html#v1.13.109",
    "title": "1.13.109: Men's doubles results of the 2000 to 2020 seasons (ULTRA), and 9 more changes",
