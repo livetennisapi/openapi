@@ -5,6 +5,24 @@ All notable changes to the specification are recorded here.
 The API surface is versioned as `v1`. What may change inside `v1`, and what never does,
 is stated under "Compatibility within v1" in the description of `openapi.yaml`.
 
+## [1.13.109] - 2026-12-30
+
+### Added
+- **Men's doubles results of the 2000 to 2020 seasons (ULTRA).** `GET /history/archive/doubles` and `GET /history/archive/doubles/{archiveDoublesId}` serve 26,399 men's doubles results, with both teams and all four players. Each doubles result carries the round, the surface, the score as published and the outcome. `meta.coverage` lists the results held per season. Not held: women's doubles, and doubles results before 2000 or from 2021 and 2022. The 2020 season holds results up to early March only. A History plan does not open these two routes.
+- **The `Error` schema lists the fields of an upgrade body.** A `403 upgrade_required` body carries `capability`, `docs`, `upgrade_channel` and `upgrade_tier`. A direct key's body also carries `upgrade_url` and `upgrade_price_usd_month`. A `429 rate_limited` body carries them too when we know the caller, without `capability`. The API already sent these fields, and no response changed.
+
+### Changed
+- **Bulk history packages are on ULTRA since 30 December 2026.** The `/history/packages` routes, every kind and format, are part of the ULTRA plan. Customers whose Pro subscription was active when the change took effect keep them while that subscription runs. A Pro subscription started later does not include them. History plans are unchanged.
+- **Match events are on ULTRA since 30 December 2026.** `GET /matches/{matchId}/events`, `GET /events`, `GET /players/{playerId}/stoppages` and its alias `GET /players/{playerId}/injuries` are part of the ULTRA plan. Customers whose Pro subscription was active when the change took effect keep them while that subscription runs. A Pro subscription started later does not include them.
+- **Market prices are on ULTRA since 30 December 2026.** `GET /markets`, `GET /markets/{matchId}/prices`, `GET /matches/{matchId}/prices` and the per-point price history `GET /history/matches/{matchId}/prices` are part of the ULTRA plan. So are the `market` and `market_price` fields of `GET /matches/{matchId}`. Customers whose Pro subscription was active when the change took effect keep them while that subscription runs. A Pro subscription started later does not include them.
+- **The rankings listing is on ULTRA since 30 December 2026.** `GET /rankings?system=` without player ids is part of the ULTRA plan. Customers whose Pro subscription was active when the change took effect keep it while that subscription runs. A Pro subscription started later does not include it.
+- **Player statistics are on ULTRA since 30 December 2026.** `GET /players/{playerId}/stats` is part of the ULTRA plan. Customers whose Pro subscription was active when the change took effect keep it while that subscription runs. As before, their reads carry no `serve_return` block. A Pro subscription started later does not include it.
+- **Refusals and `GET /usage` follow these moves.** Without access, a moved feature answers `403 upgrade_required` with `upgrade_tier` `ultra`. On a Pro key, `GET /usage` carries `moved_to_ultra`, which says for each moved feature whether that key keeps it. Pro keeps its 10,000 calls a day and 300 a minute. A Pro subscription started after the change carries the Basic data.
+
+### Fixed
+- **A charted match keeps its `charting_match_id`.** Since 30 December 2026 a rebuild of the charting tables never changes the id of a charted match. A newly charted match gets an id never used before. Before, a rebuild numbered the matches again, so a stored id could point at another match.
+- **The charting coverage note states the real count.** The `coverage` text of `GET /charting/players` and `GET /charting/matches/{chartingMatchId}` said 11,803 charted matches. The table holds 12,412. The text now states the count of charted matches we hold.
+
 ## [1.13.108] - 2026-12-29
 
 ### Added

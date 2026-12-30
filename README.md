@@ -23,7 +23,7 @@ over REST and WebSocket, across ATP, WTA, Challenger, ITF and juniors.
 
 | File | Purpose |
 |---|---|
-| [`openapi.yaml`](openapi.yaml) | The specification in OpenAPI 3.1.0: 50 operations (49 paths), 74 schemas |
+| [`openapi.yaml`](openapi.yaml) | The specification in OpenAPI 3.1.0: 52 operations (51 paths), 80 schemas |
 | [`docs/`](docs/) | Rendered reference, published to <https://docs.livetennisapi.com> |
 | [`code-samples/sdk-methods.yaml`](code-samples/sdk-methods.yaml) | The method each official client calls for each operation. The code samples in the spec are built from it |
 | [`scripts/spec_drift.py`](scripts/spec_drift.py) | Compares this spec with another copy of the contract and reports what only one of them holds |
@@ -85,8 +85,9 @@ X-API-Key: twjp_…
 your own usage stats — self-serve, no card:
 <https://livetennisapi.com/subscribe/free>) · BASIC (+ history in two halves: the
 point-by-point tape (2023→now) and the results archive (1967–2022) with `/h2h` and
-career aggregates) · PRO (+ events, market prices, bulk packages, the rankings
-listing, per-player W/L records) · ULTRA (+ analysis, model fields, in-play statistics
+career aggregates) · PRO (the BASIC data at 10,000 calls a day) · ULTRA (+ events,
+market prices, bulk packages, the rankings listing, per-player W/L records, the men's
+doubles results of 2000 to 2020, analysis, model fields, in-play statistics
 and their per-player sums, live per-point
 events (`/matches/{matchId}/points` + the WebSocket `point` frames, where a
 point-level feed covers the match), per-player as-of
@@ -94,6 +95,9 @@ rankings, rally construction, shot-level charting, the reconstructed 2013–2022
 archive tape — which **any** active History plan, Starter included, also opens —
 WebSocket + the `/ws-token` push feed, webhooks).
 Calling above your tier returns `403 {"error":"upgrade_required"}`.
+Events, market prices, bulk packages, the rankings listing and the W/L records moved
+from PRO to ULTRA on 30 December 2026. A PRO subscription that was active at that change
+keeps them while it runs.
 When a paid plan ends — at the period end after a cancellation, or when a renewal
 goes unpaid — the **same key drops back to FREE automatically**: nothing is
 re-issued, free endpoints keep answering at the free limits, paid ones return

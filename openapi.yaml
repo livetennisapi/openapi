@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Live Tennis API
-  version: "1.13.108"
+  version: "1.13.109"
   contact:
     name: Live Tennis API
     url: https://livetennisapi.com
@@ -39,14 +39,19 @@ info:
     (`/history/archive/career`) and head-to-head (`/h2h`).
     60 requests/minute, 1,000/day.
 
-    `PRO` — adds match events (`/matches/{matchId}/events`), market prices
+    `PRO` gives the BASIC data at 300 requests/minute, 10,000/day. Since
+    30 December 2026 match events, market prices, the bulk history packages, the
+    rankings listing and player statistics are on ULTRA. A PRO key whose paid
+    subscription was active when the change took effect keeps them while that
+    subscription runs. A PRO subscription started later does not include them.
+
+    `ULTRA` — adds match events (`/matches/{matchId}/events`), market prices
     (`/markets`, `/markets/{matchId}/prices`, `/matches/{matchId}/prices`),
     the pre-built monthly bulk history packages (`/history/packages`), the
-    rank-ordered rankings listing (`/rankings?system=`) and one player's
-    win/loss and set-based record (`/players/{playerId}/stats`).
-    300 requests/minute, 10,000/day.
-
-    `ULTRA` — adds model analysis (`/matches/{matchId}/analysis`), the live
+    rank-ordered rankings listing (`/rankings?system=`), one player's
+    win/loss and set-based record (`/players/{playerId}/stats`), the men's
+    doubles results of 2000 to 2020 (`/history/archive/doubles`),
+    model analysis (`/matches/{matchId}/analysis`), the live
     model fields (`win_probability_p1`, `danger`) on every score object,
     in-play match statistics (`/matches/{matchId}/statistics`) and their
     per-player sums (`serve_return` on `/players/{playerId}/stats`), per-player
@@ -568,7 +573,7 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
   /matches/{matchId}:
     get:
-      summary: Full match detail (FREE; +market PRO, +analysis ULTRA)
+      summary: Full match detail (FREE. The market part is ULTRA, or a PRO key kept from 30 December 2026. The analysis part is ULTRA)
       x-since: "1.0"
       operationId: getMatch
       x-codeSamples:
@@ -679,7 +684,7 @@ paths:
       parameters: [ { $ref: "#/components/parameters/matchId" } ]
       responses:
         "200":
-          description: Match with score; `market` embed at PRO+, `analysis` embed at ULTRA
+          description: Match with score. The `market` embed is ULTRA, or a PRO key kept from 30 December 2026. The `analysis` embed is ULTRA
           content:
             application/json:
               schema: { $ref: "#/components/schemas/MatchDetail" }
@@ -880,7 +885,7 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
   /matches/{matchId}/events:
     get:
-      summary: Match events, newest first (PRO)
+      summary: Match events, newest first (ULTRA, or a PRO key kept from 30 December 2026)
       x-since: "1.0"
       operationId: listMatchEvents
       x-codeSamples:
@@ -1002,7 +1007,7 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
   /events:
     get:
-      summary: Slate-wide events feed — every match's events in one call, oldest first, cursor by id (PRO)
+      summary: Slate-wide events feed, every match's events in one call, oldest first, cursor by id (ULTRA, or a PRO key kept from 30 December 2026)
       x-since: "1.13.0"
       operationId: listSlateEvents
       x-codeSamples:
@@ -1062,7 +1067,7 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
   /players/{playerId}/stoppages:
     get:
-      summary: One player's in-match stoppages and did-not-finish outcomes, newest first over a window (PRO)
+      summary: One player's in-match stoppages and did-not-finish outcomes, newest first over a window (ULTRA, or a PRO key kept from 30 December 2026)
       description: >-
         Added 2026-09-16. Medical timeouts and trainer calls on the player's matches
         (from the stoppage family of GET /matches/{matchId}/events), plus retirements
@@ -1075,7 +1080,7 @@ paths:
         whatever the page or the kind filter. `meta.record_starts` states how far back
         each family goes: stoppage rows exist from 2026-09-12 only; outcome rows from the
         oldest match with a stated winner. In-match stoppages and match outcomes only —
-        no off-court injury record exists here. Same PRO capability as /events.
+        no off-court injury record exists here. Same ULTRA capability as /events.
         `GET /players/{playerId}/injuries` serves the identical response.
       x-since: "1.13.11"
       operationId: listPlayerStoppages
@@ -1152,7 +1157,7 @@ paths:
           $ref: '#/components/responses/RateLimited'
   /players/{playerId}/injuries:
     get:
-      summary: Alias of /players/{playerId}/stoppages — the identical response (PRO)
+      summary: Alias of /players/{playerId}/stoppages, the identical response (ULTRA, or a PRO key kept from 30 December 2026)
       description: >-
         Added 2026-09-16. The same handler, parameters, rows and meta as
         /players/{playerId}/stoppages, under the word the request used. The honest name
@@ -1345,7 +1350,7 @@ paths:
 
         ONE CALL INSTEAD OF THREE. `GET /matches/{matchId}` carries the same
         thesis and profile in its `analysis` key on ULTRA, alongside `market`
-        and `market_price` on PRO and above, next to the live score. It answers
+        and `market_price` on ULTRA, or a PRO key kept from 30 December 2026, next to the live score. It answers
         `200` whether or not analysis and a market exist — the keys are `null`
         instead — so a per-match poll built on the detail route replaces the
         score, analysis and prices calls with one request and never spends a
@@ -2165,14 +2170,14 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
   /players/{playerId}/stats:
     get:
-      summary: One player's record over our completed singles matches — W/L splits, set-based record, recent matches (PRO; +serve_return ULTRA)
+      summary: One player's record over our completed singles matches, W/L splits, set-based record, recent matches (ULTRA, or a PRO key kept from 30 December 2026). Serve/return aggregates (ULTRA)
       description: >-
         Added 2026-10-22. Aggregates over OUR OWN completed singles matches
         (2023 onward); the default window is the 365 days ending now. For
         1967–2022 use `/history/archive/career`.
 
 
-        PRO returns `records`: W/L overall, `last_12_months`, `by_surface`,
+        ULTRA, or a PRO key kept from 30 December 2026, returns `records`: W/L overall, `last_12_months`, `by_surface`,
         `by_venue` (indoor / outdoor / unknown), `by_level` (the match `tour`
         vocabulary) and `by_season` (UTC calendar year); the set-based record
         (tiebreaks, deciding sets, after winning or losing the first set,
@@ -2612,7 +2617,7 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
   /markets:
     get:
-      summary: The match's match-winner market (PRO)
+      summary: The match's match-winner market (ULTRA, or a PRO key kept from 30 December 2026)
       description: >-
         The match-winner market mapped to this match — `data` holds at most one
         object, and `meta.count` is 0 when nothing is mapped.
@@ -2757,7 +2762,7 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
   /markets/{matchId}/prices:
     get:
-      summary: Market + recent price ticks per side, newest first (PRO)
+      summary: Market and recent price ticks per side, newest first (ULTRA, or a PRO key kept from 30 December 2026)
       description: >-
         The mapped match-winner market for one match, with its recent price
         ticks per side, newest first.
@@ -2904,7 +2909,7 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
   /matches/{matchId}/prices:
     get:
-      summary: Bare price ticks of the mapped match-winner market, newest first (PRO)
+      summary: Bare price ticks of the mapped match-winner market, newest first (ULTRA, or a PRO key kept from 30 December 2026)
       description: >-
         Recent ticks only (no market wrapper). `limit` caps at 500; `minutes` bounds the lookback
         window; `cursor` pages an older match. 404 `no_market` when the match exists but has no
@@ -3062,7 +3067,7 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
   /history/matches/{matchId}/prices:
     get:
-      summary: Per-point price history — the match-winner quote in force at every played point (PRO)
+      summary: Per-point price history, the match-winner quote in force at every played point (ULTRA, or a PRO key kept from 30 December 2026)
       x-since: "1.13.6"
       operationId: listHistoryMatchPrices
       x-codeSamples:
@@ -4309,6 +4314,169 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/UpgradeRequired" }
         "429": { $ref: "#/components/responses/RateLimited" }
+  /history/archive/doubles:
+    get:
+      summary: Doubles results, men's tour level, 2000 to 2020 seasons (ULTRA)
+      description: >-
+        Men's doubles results of the 2000 to 2020 seasons: Grand Slams, Masters, the other tour events and,
+        in most seasons, the season finals. Each record has both teams and all four players, the round,
+        the surface, the score as published and the outcome. Newest tournament first. No women's doubles
+        and no season after 2020 are held. The 2020 season holds results up to early March only. meta.coverage
+        states the tours and seasons held. ULTRA by core tier only: a History plan does not open it. Every
+        call counts as a history call.
+      x-since: "1.13.109"
+      operationId: listArchiveDoublesMatches
+      x-codeSamples:
+        - lang: shell
+          label: "curl"
+          source: |-
+            curl "https://api.livetennisapi.com/api/public/v1/history/archive/doubles" \
+              -H "Authorization: Bearer $LIVETENNISAPI_KEY"
+      parameters:
+      - name: tour
+        in: query
+        schema:
+          type: string
+          enum:
+          - atp
+          - wta
+          x-vocabulary: open
+        description: Only results of this tour. wta holds none at present.
+      - name: player_id
+        in: query
+        schema:
+          type: integer
+        description: >-
+          Results where one of the four players has this archive person id, the id of /history/archive/players.
+          Not an integer is 400 bad_id.
+      - name: name
+        in: query
+        schema:
+          type: string
+          minLength: 3
+        description: >-
+          Case-insensitive substring of any of the four players' names, at least 3 characters. The typed
+          name is also tried with its accents removed. % and _ are literal characters.
+      - name: tournament
+        in: query
+        schema:
+          type: string
+          minLength: 3
+        description: >-
+          Case-insensitive substring of the tournament name, at least 3 characters.
+      - name: surface
+        in: query
+        schema:
+          type: string
+          enum:
+          - hard
+          - clay
+          - grass
+          - carpet
+          x-vocabulary: open
+        description: Another value is 400 bad_surface.
+      - name: from
+        in: query
+        schema:
+          type: string
+          format: date
+        description: Earliest tournament start date (YYYY-MM-DD)
+      - name: to
+        in: query
+        schema:
+          type: string
+          format: date
+        description: Latest tournament start date (YYYY-MM-DD)
+      - name: round
+        in: query
+        schema:
+          type: string
+          enum:
+          - F
+          - SF
+          - QF
+          - R16
+          - R32
+          - R64
+          - R128
+          - RR
+          - BR
+          - Q1
+          - Q2
+          - Q3
+          - Q4
+          - ER
+          x-vocabulary: open
+      - name: level
+        in: query
+        schema:
+          type: string
+        description: >-
+          Tier code as on singles archive records: G grand slam, M masters, A tour, F finals, D Davis Cup.
+      - $ref: "#/components/parameters/limit"
+      - $ref: "#/components/parameters/offset"
+      responses:
+        '200':
+          description: Doubles results, newest tournament first
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ArchiveDoublesMatch"
+                  meta:
+                    allOf:
+                    - $ref: "#/components/schemas/ListMeta"
+                    - type: object
+                      properties:
+                        coverage:
+                          $ref: "#/components/schemas/ArchiveDoublesCoverage"
+        '400':
+          $ref: "#/components/responses/BadRequest"
+        '401':
+          $ref: "#/components/responses/Unauthorized"
+        '403':
+          $ref: "#/components/responses/UpgradeRequired"
+        '429':
+          $ref: "#/components/responses/RateLimited"
+  /history/archive/doubles/{archiveDoublesId}:
+    get:
+      summary: One doubles result, with team serve statistics where recorded (ULTRA)
+      x-since: "1.13.109"
+      operationId: getArchiveDoublesMatch
+      x-codeSamples:
+        - lang: shell
+          label: "curl"
+          source: |-
+            curl "https://api.livetennisapi.com/api/public/v1/history/archive/doubles/1" \
+              -H "Authorization: Bearer $LIVETENNISAPI_KEY"
+      parameters:
+      - name: archiveDoublesId
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: >-
+          The id of a doubles result. Its own id space, never a match id or a singles archive id.
+      responses:
+        '200':
+          description: >-
+            The doubles result. stats is null where the record holds no serve statistics, never filled in.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArchiveDoublesMatch"
+        '401':
+          $ref: "#/components/responses/Unauthorized"
+        '403':
+          $ref: "#/components/responses/UpgradeRequired"
+        '404':
+          $ref: "#/components/responses/NotFound"
+        '429':
+          $ref: "#/components/responses/RateLimited"
   /history/archive/career:
     get:
       summary: Career aggregates over the results archive, 1967–2022 (BASIC)
@@ -4606,11 +4774,11 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
   /history/packages:
     get:
-      summary: List the pre-built monthly bulk history packages (PRO)
+      summary: List the pre-built monthly bulk history packages (ULTRA, a PRO key kept from 30 December 2026, or a package subscription)
       description: >-
         Bulk downloads are a heavier product than single-match tape reads.
-        Requires PRO on the live API, or the Historical Data API Pro plan and
-        up, or a one-off package access pass. A key that can read the tape but
+        Requires ULTRA on the live API, a PRO key kept from 30 December 2026, the Historical Data API Pro
+        plan and up, or a one-off package access pass. A key that can read the tape but
         is not package-entitled receives `403 upgrade_required`.
       x-since: "1.0"
       operationId: listHistoryPackages
@@ -4770,7 +4938,7 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
   /history/packages/{period}:
     get:
-      summary: One monthly package — manifest, or the bulk file itself (PRO)
+      summary: One monthly package, the manifest or the bulk file itself (ULTRA, a PRO key kept from 30 December 2026, or a package subscription)
       description: >-
         Without `format` returns the package manifest (file set, counts,
         sha256). With `format=jsonl` or `format=csv` streams that file as an
@@ -5320,7 +5488,7 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
   /rankings:
     get:
-      summary: Rankings and Elo — rank-ordered listing (PRO) or per-player as-of records (ULTRA); the as-of Elo tape is ULTRA in both modes
+      summary: Rankings and Elo, the rank-ordered listing or per-player as-of records (ULTRA. A PRO key kept from 30 December 2026 also reads the listing. The as-of Elo tape is ULTRA in both modes)
       description: >-
         Returns, per ranking system, the newest record effective ON OR BEFORE
         `as_of` — never one dated after it. Every other ranking field in this
@@ -5334,7 +5502,7 @@ paths:
 
 
         TWO MODES — with `player` ids (ULTRA) — the per-player point-in-time
-        records described above. WITHOUT `player` (PRO) — the FULL published
+        records described above. WITHOUT `player` (ULTRA, or a PRO key kept from 30 December 2026) — the FULL published
         table in rank order for exactly one `system`, the newest week at or
         before `as_of`; rows carry `player_name` as published and a null
         `player_id` for players outside our roster, so the table has no
@@ -5550,7 +5718,7 @@ paths:
           explode: true
           description: >-
             Player id — repeatable, max 50 (ULTRA per-player mode). OMIT it
-            for the rank-ordered listing mode (PRO), which then requires
+            for the rank-ordered listing mode (ULTRA, or a PRO key kept from 30 December 2026), which then requires
             exactly one `system`.
         - name: archive_player
           in: query
@@ -6437,7 +6605,9 @@ paths:
               schema:
                 type: object
                 properties:
-                  charting_match_id: { type: integer }
+                  charting_match_id:
+                    type: integer
+                    description: It is stable since 30 December 2026. A rebuild of the charting tables never changes it, and a newly charted match gets an id never used before.
                   mcp_id: { type: string }
                   gender: { type: string }
                   players: { type: object }
@@ -7664,6 +7834,35 @@ components:
             On upgrade_required from a history endpoint only - present when a
             direct FREE key has spent its 20 free history calls this calendar
             month (the evaluation taste). Absent on every other refusal.
+        capability:
+          type: string
+          description: >-
+            On upgrade_required: the capability the request was refused, such as events or history_packages.
+        docs:
+          type: string
+          description: >-
+            On upgrade_required, and on rate_limited for a known key: the public reference root, https://docs.livetennisapi.com.
+        upgrade_channel:
+          type: string
+          description: >-
+            On upgrade_required, and on rate_limited for a known key. direct for a key from our site, rapidapi
+            for a marketplace subscriber, who upgrades on the marketplace listing.
+        upgrade_tier:
+          type: string
+          description: >-
+            The plan that lifts the refusal, in lower case: basic, pro or ultra. On upgrade_required it is the
+            lowest plan that holds the capability. On rate_limited it is the next plan up, and it is absent when
+            no plan would raise the limit. Since 30 December 2026 a refusal of a feature that moved to ULTRA names
+            ultra.
+        upgrade_url:
+          type: string
+          description: >-
+            Direct keys only: the page to upgrade on, https://livetennisapi.com/subscribe/upgrade.
+        upgrade_price_usd_month:
+          type: string
+          description: >-
+            Direct keys only, beside upgrade_tier: the monthly price of that plan in US dollars, as a string such
+            as "99.99".
     ListMeta:
       type: object
       properties:
@@ -8237,8 +8436,9 @@ components:
     PlayerStats:
       type: object
       description: >-
-        GET /players/{playerId}/stats (added 2026-10-22). `records` is PRO;
-        `serve_return` is ULTRA and absent, not null, below ULTRA.
+        GET /players/{playerId}/stats (added 2026-10-22). `records` is ULTRA,
+        or a PRO key kept from 30 December 2026. `serve_return` is ULTRA and absent, not null,
+        below ULTRA.
       properties:
         player:
           type: object
@@ -8282,7 +8482,7 @@ components:
     PlayerRecords:
       type: object
       description: >-
-        The results-based record (PRO). W/L blocks count matches with a published winner and
+        The results-based record (ULTRA, or a PRO key kept from 30 December 2026). W/L blocks count matches with a published winner and
         an outcome of completed, retired, walkover or default.
       properties:
         overall:
@@ -9422,13 +9622,13 @@ components:
               oneOf:
                 - { $ref: "#/components/schemas/Market" }
                 - { type: "null" }
-              description: PRO+ only (absent below)
+              description: ULTRA, or a PRO key kept from 30 December 2026 (absent below)
             market_price:
               type:
               - object
               - 'null'
               description: >-
-                PRO and above, absent below, like `market`. A summary of the newest tick of the
+                ULTRA, or a PRO key kept from 30 December 2026, absent below, like `market`. A summary of the newest tick of the
                 match-winner market, so you need not page the tick endpoint for the current
                 price. Null when the match has no mapped market or its market has no tick.
               properties:
@@ -11156,8 +11356,8 @@ components:
     HistoryPackage:
       type: object
       description: >-
-        Manifest of one pre-built bulk package (PRO, Historical Data API
-        Pro+, or a one-off package pass). Tape coverage is not a contiguous
+        Manifest of one pre-built bulk package (ULTRA, a PRO key kept from 30 December 2026,
+        Historical Data API Pro+, or a one-off package pass). Tape coverage is not a contiguous
         run of months and is still being extended backwards, so treat the
         packages listing as the authoritative set of periods that exist. For
         `kind=tape` the JSONL file holds ONE LINE PER MATCH (a whole
@@ -11524,6 +11724,23 @@ components:
                     is a nightly-reconverged cache; this is the as-of to
                     quote with any of them. Null when the match has not been
                     measured. Present where enabled.
+    MovedFeatureAccess:
+      type: object
+      properties:
+        access:
+          type: boolean
+          description: True when this key may use the feature.
+        basis:
+          type: string
+          enum:
+          - kept_pro
+          - history_plan
+          - none
+          x-vocabulary: open
+          description: >-
+            kept_pro for a PRO subscription that was active when the change took effect on 30 December 2026.
+            history_plan for a History plan or package on the key, bulk packages only. none when the key has
+            no access.
     Usage:
       type: object
       properties:
@@ -11570,6 +11787,22 @@ components:
           format: date-time
           description: >-
             Set only on a paused plan whose resume date was agreed in advance. Null otherwise.
+        moved_to_ultra:
+          type: object
+          description: >-
+            Present on a core PRO key only, once a feature has moved to ULTRA. One entry per moved feature, saying
+            whether this key still reaches it.
+          properties:
+            bulk_packages:
+              $ref: "#/components/schemas/MovedFeatureAccess"
+            events:
+              $ref: "#/components/schemas/MovedFeatureAccess"
+            prices:
+              $ref: "#/components/schemas/MovedFeatureAccess"
+            rankings:
+              $ref: "#/components/schemas/MovedFeatureAccess"
+            player_stats:
+              $ref: "#/components/schemas/MovedFeatureAccess"
         history_limits:
           type:
           - object
@@ -12873,6 +13106,162 @@ components:
             double_faults, serve_points, first_in, first_won, second_won,
             serve_games, bp_saved, bp_faced where the source recorded them;
             null otherwise (most rows before 1991) — never synthesised.
+    ArchiveDoublesMatch:
+      type: object
+      description: >-
+        One doubles result of the results archive. Winner and loser are teams, each with two players. Its
+        own id space. source_id is the archive's own key for the record.
+      properties:
+        id:
+          type: integer
+        source_id:
+          type: string
+        tour:
+          type: string
+          enum:
+          - atp
+          - wta
+          x-vocabulary: open
+        level:
+          type:
+          - string
+          - 'null'
+          description: G grand slam, M masters, A tour, F finals, D Davis Cup
+        tournament:
+          type:
+          - string
+          - 'null'
+        surface:
+          type:
+          - string
+          - 'null'
+          description: hard, clay, grass or carpet
+        draw_size:
+          type:
+          - integer
+          - 'null'
+        event_date:
+          type: string
+          format: date
+          description: Tournament start date. Results of this era carry no match date.
+        season:
+          type: integer
+          description: >-
+            The season the result belongs to. A season can open in the last days of the year before, so it
+            can be one more than the year of event_date.
+        round:
+          type:
+          - string
+          - 'null'
+        best_of:
+          type:
+          - integer
+          - 'null'
+        minutes:
+          type:
+          - integer
+          - 'null'
+        winner:
+          $ref: "#/components/schemas/ArchiveDoublesTeam"
+        loser:
+          $ref: "#/components/schemas/ArchiveDoublesTeam"
+        score:
+          type:
+          - string
+          - 'null'
+          description: The final score as published, e.g. "6-4 7-6(5)", "6-3 RET", "W/O"
+        outcome:
+          type:
+          - string
+          - 'null'
+          enum:
+          - completed
+          - retired
+          - walkover
+          - default
+          - abandoned
+          - null
+          x-vocabulary: open
+          description: >-
+            Read from the score's own words as on singles archive records. Null when it says nothing we know.
+        stats:
+          type:
+          - object
+          - 'null'
+          description: >-
+            Detail read only. {"winner": {...}, "loser": {...}} team serve statistics with aces, double_faults,
+            serve_points, first_in, first_won, second_won, serve_games, bp_saved and bp_faced, where the record
+            holds them. Null otherwise.
+    ArchiveDoublesTeam:
+      type: object
+      properties:
+        seed:
+          type:
+          - integer
+          - 'null'
+        entry:
+          type:
+          - string
+          - 'null'
+          description: WC, Q, LL, PR, Alt and the like, as published
+        players:
+          type: array
+          description: The two team members, in the order the record lists them.
+          items:
+            $ref: "#/components/schemas/ArchiveDoublesPlayer"
+    ArchiveDoublesPlayer:
+      type: object
+      properties:
+        name:
+          type:
+          - string
+          - 'null'
+          description: As the result record prints it. Null where the record names nobody.
+        country:
+          type:
+          - string
+          - 'null'
+          description: Three-letter country code, lowercase, as on singles archive records
+        hand:
+          type:
+          - string
+          - 'null'
+        player_id:
+          type:
+          - integer
+          - 'null'
+          description: >-
+            The archive person id, the id of /history/archive/players on the same tour. Null when the archive
+            holds no person record for this player. Never matched by name.
+    ArchiveDoublesCoverage:
+      type: object
+      description: >-
+        What the doubles archive holds, per tour, whatever the filters. Null for a tour with no results.
+      properties:
+        atp:
+          oneOf:
+          - $ref: "#/components/schemas/ArchiveDoublesTourCoverage"
+          - type: 'null'
+        wta:
+          oneOf:
+          - $ref: "#/components/schemas/ArchiveDoublesTourCoverage"
+          - type: 'null'
+    ArchiveDoublesTourCoverage:
+      type: object
+      properties:
+        results:
+          type: integer
+        first_event_date:
+          type: string
+          format: date
+        last_event_date:
+          type: string
+          format: date
+        seasons:
+          type: object
+          description: Results per season, keyed by the season as a string.
+          additionalProperties:
+            type: integer
     ArchivePlayer:
       type: object
       description: One participant of an archive result, as the corpus records them.
@@ -13287,7 +13676,7 @@ components:
           description: >-
             The id of the same match's charting statistics, for
             `GET /charting/matches/{chartingMatchId}`. Null when the match has
-            none.
+            none. It is stable since 30 December 2026. A rebuild of the charting tables never changes it, and a newly charted match gets an id never used before.
     ChartingMatchRow:
       type: object
       description: >-
@@ -13296,7 +13685,8 @@ components:
       properties:
         charting_match_id:
           type: integer
-          description: The id `GET /charting/matches/{chartingMatchId}` takes.
+          description: >-
+            The id `GET /charting/matches/{chartingMatchId}` takes. It is stable since 30 December 2026. A rebuild of the charting tables never changes it, and a newly charted match gets an id never used before.
         rally_match_id:
           type: [integer, "null"]
           description: The rally row of the same match, or null when it has none.

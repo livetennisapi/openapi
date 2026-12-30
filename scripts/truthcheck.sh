@@ -78,6 +78,14 @@ forbid_phrase 'every row older than that reads true' 'only the newest tape row o
 require_phrase openapi.yaml 'Only the newest row of a live match can read true' 'tape row stale describes the match'
 # GET /charting/matches lists the charted matches with statistics and maps one match in one call. Since 1.13.108.
 require_phrase openapi.yaml 'Pass `rally_match_id` or `source_id` to map one match in one call' 'the charting match list'
+# Five PRO features moved to ULTRA on 30 December 2026. A PRO subscription active at the change keeps them. Since 1.13.109.
+forbid_phrase '`PRO` — adds match events' 'match events, prices, packages, the listing and player statistics are ULTRA since 30 December 2026'
+forbid_phrase 'PRO ($29.99/mo) — adds match events' 'match events, prices, packages, the listing and player statistics are ULTRA since 30 December 2026'
+require_phrase openapi.yaml 'A PRO key whose paid subscription was active when the change took effect keeps them while that subscription runs.' 'the five features on ULTRA and the kept PRO customers'
+# Men's doubles results of the 2000 to 2020 seasons are served on ULTRA. Since 1.13.109.
+require_phrase openapi.yaml "Men's doubles results of the 2000 to 2020 seasons" 'the doubles results archive'
+# A rebuild of the charting tables keeps every charting_match_id. Since 1.13.109.
+require_phrase openapi.yaml 'A rebuild of the charting tables never changes it' 'stable charting ids'
 
 # This repo states quotas, so the current anchors must be present.
 if ! grep -qE '100( *requests?)?/day' openapi.yaml README.md; then

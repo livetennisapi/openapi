@@ -67,7 +67,7 @@ The /health endpoint requires no key.
 
 ## Errors and retries
 Every error is JSON with a stable `error` code. Full table: https://docs.livetennisapi.com/errors-and-rate-limits.html
-- 400: ambiguous_name, bad_after_id, bad_after_seq, bad_basis, bad_category, bad_changed_since, bad_combination, bad_country, bad_coverage, bad_cursor, bad_date, bad_draw, bad_format, bad_gender, bad_has_analysis, bad_has_market, bad_is_qualifying, bad_kind, bad_label, bad_last, bad_level, bad_period, bad_points, bad_points_complete, bad_rally_match_id, bad_request, bad_restated_since, bad_sequence, bad_since, bad_status, bad_surface, bad_tier, bad_tournament_id, bad_type, bad_until, bad_updated_since, bad_window, bad_withdrawn_since, doubles_not_supported, points_disabled, points_read_disabled, window_too_long
+- 400: ambiguous_name, bad_after_id, bad_after_seq, bad_basis, bad_category, bad_changed_since, bad_combination, bad_country, bad_coverage, bad_cursor, bad_date, bad_draw, bad_format, bad_gender, bad_has_analysis, bad_has_market, bad_id, bad_is_qualifying, bad_kind, bad_label, bad_last, bad_level, bad_period, bad_points, bad_points_complete, bad_rally_match_id, bad_request, bad_restated_since, bad_sequence, bad_since, bad_status, bad_surface, bad_tier, bad_tournament_id, bad_type, bad_until, bad_updated_since, bad_window, bad_withdrawn_since, doubles_not_supported, points_disabled, points_read_disabled, window_too_long
 - 403: upgrade_required
 - 404: no_analysis, no_market, not_charted, not_derivable, not_found
 - 409: webhook_limit
@@ -90,10 +90,14 @@ Every plan includes the plans below it. The concrete deltas:
   per tour × draw bucket (/history/coverage) — and the results archive
   (1967–2022): deep results, archive player bios, career aggregates and
   head-to-head (/h2h). 60 req/min, 1,000 req/day.
-- PRO ($29.99/mo) — adds match events, market prices, bulk history packages
-  (JSONL/CSV), the rank-ordered rankings listing, and per-player records over our
-  matches (/players/{playerId}/stats). 300 req/min, 10,000 req/day.
-- ULTRA ($99.99/mo) — adds model analysis, live win_probability_p1 + danger,
+- PRO ($29.99/mo): the BASIC data at 300 req/min, 10,000 req/day. Since 30 December 2026
+  match events, market prices, bulk history packages, the rankings listing and
+  player statistics are on ULTRA. A PRO subscription that was active when the change
+  took effect keeps them while it runs.
+- ULTRA ($99.99/mo) — adds match events, market prices, bulk history packages
+  (JSONL/CSV), the rank-ordered rankings listing, per-player records over our
+  matches (/players/{playerId}/stats), the men's doubles results of 2000 to 2020
+  (/history/archive/doubles), model analysis, live win_probability_p1 + danger,
   in-play match statistics, live per-point events (/matches/{matchId}/points +
   the WebSocket point frames, where a point-level feed covers the match),
   serve_return on /players/{playerId}/stats (per-match statistics summed over the
@@ -126,12 +130,12 @@ Prices: https://livetennisapi.com/historical-tennis-data-api
 ## Endpoints
 - GET /health — Liveness probe (no auth)
 - GET /matches — List matches by lifecycle status, each with its latest score (FREE)
-- GET /matches/{matchId} — Full match detail (FREE; +market PRO, +analysis ULTRA)
+- GET /matches/{matchId} — Full match detail (FREE. The market part is ULTRA, or a PRO key kept from 30 December 2026. The analysis part is ULTRA)
 - GET /matches/{matchId}/score — Current score only — lowest-latency REST read (FREE)
-- GET /matches/{matchId}/events — Match events, newest first (PRO)
-- GET /events — Slate-wide events feed — every match's events in one call, oldest first, cursor by id (PRO)
-- GET /players/{playerId}/stoppages — One player's in-match stoppages and did-not-finish outcomes, newest first over a window (PRO)
-- GET /players/{playerId}/injuries — Alias of /players/{playerId}/stoppages — the identical response (PRO)
+- GET /matches/{matchId}/events — Match events, newest first (ULTRA, or a PRO key kept from 30 December 2026)
+- GET /events — Slate-wide events feed, every match's events in one call, oldest first, cursor by id (ULTRA, or a PRO key kept from 30 December 2026)
+- GET /players/{playerId}/stoppages — One player's in-match stoppages and did-not-finish outcomes, newest first over a window (ULTRA, or a PRO key kept from 30 December 2026)
+- GET /players/{playerId}/injuries — Alias of /players/{playerId}/stoppages, the identical response (ULTRA, or a PRO key kept from 30 December 2026)
 - GET /matches/{matchId}/status-history — The per-match status ledger — every status / event_status transition with its UTC instant (BASIC, history)
 - GET /matches/{matchId}/withdrawals — The durable record of every score state we withdrew on this match (ULTRA)
 - GET /matches/{matchId}/analysis — Model analysis for a match (ULTRA)
@@ -139,13 +143,13 @@ Prices: https://livetennisapi.com/historical-tennis-data-api
 - GET /matches/{matchId}/points — Live per-point events in seq order — the REST catch-up for the WebSocket point stream (ULTRA)
 - GET /players — Search players by name (FREE)
 - GET /players/{playerId} — One player's bio + ranking + cached stats (FREE)
-- GET /players/{playerId}/stats — One player's record over our completed singles matches — W/L splits, set-based record, recent matches (PRO; +serve_return ULTRA)
+- GET /players/{playerId}/stats — One player's record over our completed singles matches, W/L splits, set-based record, recent matches (ULTRA, or a PRO key kept from 30 December 2026). Serve/return aggregates (ULTRA)
 - GET /tournaments — Tournament catalogue — the id space `Match.tournament_id` joins (FREE)
 - GET /tournaments/{tournamentId} — One tournament by its stable id (FREE)
-- GET /markets — The match's match-winner market (PRO)
-- GET /markets/{matchId}/prices — Market + recent price ticks per side, newest first (PRO)
-- GET /matches/{matchId}/prices — Bare price ticks of the mapped match-winner market, newest first (PRO)
-- GET /history/matches/{matchId}/prices — Per-point price history — the match-winner quote in force at every played point (PRO)
+- GET /markets — The match's match-winner market (ULTRA, or a PRO key kept from 30 December 2026)
+- GET /markets/{matchId}/prices — Market and recent price ticks per side, newest first (ULTRA, or a PRO key kept from 30 December 2026)
+- GET /matches/{matchId}/prices — Bare price ticks of the mapped match-winner market, newest first (ULTRA, or a PRO key kept from 30 December 2026)
+- GET /history/matches/{matchId}/prices — Per-point price history, the match-winner quote in force at every played point (ULTRA, or a PRO key kept from 30 December 2026)
 - GET /history/matches — Completed matches, newest first, with derived winner and tape coverage (BASIC)
 - GET /history/coverage — Measured completeness rollup per tour × draw bucket (BASIC)
 - GET /history/matches/{matchId} — Per-match tape — point-by-point score + per-point model probabilities (BASIC)
@@ -155,13 +159,15 @@ Prices: https://livetennisapi.com/historical-tennis-data-api
 - GET /history/archive/matches/{archiveId} — One archive result, with serve statistics where recorded (BASIC)
 - GET /history/archive/matches/{archiveId}/tape — Reconstructed 2013–2022 point-by-point tape for one archive result (ULTRA, or any History plan)
 - GET /history/archive/players — Archive player bios — hand, DOB, country, height, career-high (BASIC)
+- GET /history/archive/doubles — Doubles results, men's tour level, 2000 to 2020 seasons (ULTRA)
+- GET /history/archive/doubles/{archiveDoublesId} — One doubles result, with team serve statistics where recorded (ULTRA)
 - GET /history/archive/career — Career aggregates over the results archive, 1967–2022 (BASIC)
 - GET /h2h — Head-to-head across the results archive (1967–2022) and our own completed matches (2023→now) (BASIC)
-- GET /history/packages — List the pre-built monthly bulk history packages (PRO)
-- GET /history/packages/{period} — One monthly package — manifest, or the bulk file itself (PRO)
+- GET /history/packages — List the pre-built monthly bulk history packages (ULTRA, a PRO key kept from 30 December 2026, or a package subscription)
+- GET /history/packages/{period} — One monthly package, the manifest or the bulk file itself (ULTRA, a PRO key kept from 30 December 2026, or a package subscription)
 - GET /fixtures — Upcoming scheduled fixtures, earliest first (FREE)
 - GET /usage — Your own usage vs quota (FREE — any tier)
-- GET /rankings — Rankings and Elo — rank-ordered listing (PRO) or per-player as-of records (ULTRA); the as-of Elo tape is ULTRA in both modes
+- GET /rankings — Rankings and Elo, the rank-ordered listing or per-player as-of records (ULTRA. A PRO key kept from 30 December 2026 also reads the listing. The as-of Elo tape is ULTRA in both modes)
 - GET /rally/matches — Charted matches with shot-by-shot data (ULTRA)
 - GET /rally/matches/{rallyMatchId} — Rally construction for one charted match (ULTRA)
 - GET /history/matches/{matchId}/rally — Rally construction by OUR match id (ULTRA)
@@ -178,9 +184,9 @@ Prices: https://livetennisapi.com/historical-tennis-data-api
 ## FAQ
 How much data can I access on each plan? FREE = the current state only, 100
 req/day. BASIC = + every completed match and its full point-by-point tape, one
-match per request, 1,000/day. PRO = + whole months of history in one bulk file,
-plus events and market prices, 10,000/day. ULTRA = + model analysis and live
-push, 500,000/day.
+match per request, 1,000/day. PRO = the same data at 10,000/day. ULTRA = + whole
+months of history in one bulk file, events, market prices, model analysis and
+live push, 500,000/day.
 How far back does history go? 1967, in two continuous halves. The point-by-point
 tape (2023→now): /history/matches pages every completed match from January 2023
 on (filter with from/to). The results archive (1967–2022): /history/archive/matches

@@ -202,12 +202,12 @@
 <header class="docs-site-header"><a class="docs-brand" href="./"><img src="logo.svg" width="28" height="28" alt="">Live Tennis API <span>Docs</span></a><nav class="docs-desktop-nav" aria-label="Documentation"><a href="./">Overview</a><a href="./reference.html">API reference</a><a href="./changelog.html">Changelog</a></nav><a class="docs-key" href="https://livetennisapi.com/subscribe/free">Get a free key <span aria-hidden="true">↗</span></a></header><details class="docs-topic-menu"><summary>Explore the documentation</summary><nav aria-label="Documentation topics"><a href="./">Overview</a><a href="./reference.html">API reference</a><a href="./changelog.html">Changelog</a><a href="./live-scores.html">Live tennis scores API</a><a href="./players-and-tournaments.html">Tennis players, tournaments and rankings API</a><a href="./tennis-odds.html" aria-current="page">Tennis odds API — markets and price ticks</a><a href="./point-by-point-history.html">Point-by-point tennis data API</a><a href="./historical-results-archive.html">Historical tennis results API — 1968 onward</a><a href="./shot-level-rally-data.html">Shot-by-shot tennis rally and charting API</a><a href="./broadcast-graphics.html">Tennis scores for on-air graphics</a><a href="./push-feed-and-webhooks.html">Tennis WebSocket feed and webhooks</a><a href="./auth-quota-and-health.html">Tennis API authentication, quota and status</a><a href="./ai-sdk.html">Live Tennis API tools for the Vercel AI SDK</a><a href="./errors-and-rate-limits.html">Errors and rate limits</a><a href="./export-formats.html">Export tennis data to CSV, JSON Lines or Parquet</a><a href="./client-libraries.html">Live Tennis API client libraries</a><a href="./sportsml.html">Tennis score mapping to IPTC SportsML</a><a href="./tennis-data-vocabulary.html">Tennis data vocabulary: tiers, rounds, surfaces and results</a></nav></details>
 <div class="wrap">
 <header>
-<p class="meta">Live Tennis API &middot; docs &middot; version 1.13.108</p>
+<p class="meta">Live Tennis API &middot; docs &middot; version 1.13.109</p>
 <h1>Tennis odds API — markets and price ticks</h1>
-<p><strong>How do you read tennis match-winner odds and their price history?</strong> <code>GET /markets</code> returns the match-winner market for a match and <code>GET /markets/{matchId}/prices</code> the recent price ticks per side, newest first; <code>GET /matches/{matchId}/prices</code> is the same ticks addressed by match id. All three are PRO. Every tick carries its own timestamp, so a series can be reconstructed rather than inferred from poll times.</p>
+<p><strong>How do you read tennis match-winner odds and their price history?</strong> <code>GET /markets</code> returns the match-winner market for a match and <code>GET /markets/{matchId}/prices</code> the recent price ticks per side, newest first; <code>GET /matches/{matchId}/prices</code> is the same ticks addressed by match id. All three are ULTRA, and a PRO key kept from 30 December 2026 reads them too. Every tick carries its own timestamp, so a series can be reconstructed rather than inferred from poll times.</p>
 <p class="meta">3 endpoints on this page. Base URL
 <code>https://api.livetennisapi.com/api/public/v1</code>; authenticate with the <code>X-API-Key</code> header. Plans involved:
-PRO. A free key needs no card.</p>
+ULTRA. A free key needs no card.</p>
 <nav class="pagenav" aria-label="Related pages">
 <a href="./reference.html">Full reference — all endpoints</a>
 <a href="./">Interactive reference</a>
@@ -221,11 +221,11 @@ PRO. A free key needs no card.</p>
 <h2 id="endpoints">The endpoints</h2>
 <p>Each one below lists its plan tier, every parameter, the response shape and an example. They
 are the same entries as in <a href="./reference.html#endpoints">the full reference</a>, which
-carries all 50 operations of the API on one page.</p>
+carries all 52 operations of the API on one page.</p>
 <section class="op" id="listMarkets">
 <h3><span class="method">GET</span> <code>/markets</code></h3>
-<p class="summary">The match&#x27;s match-winner market (PRO)</p>
-<p class="meta">Plan required: <strong>PRO</strong> &middot; operationId: <code>listMarkets</code> &middot; In the spec since <strong>1.0</strong></p>
+<p class="summary">The match&#x27;s match-winner market (ULTRA, or a PRO key kept from 30 December 2026)</p>
+<p class="meta">Plan required: <strong>ULTRA</strong> &middot; operationId: <code>listMarkets</code> &middot; In the spec since <strong>1.0</strong></p>
 <p>The match-winner market mapped to this match — <code>data</code> holds at most one object, and <code>meta.count</code> is 0 when nothing is mapped.
 
 MATCH-WINNER ONLY. No handicaps or game spreads, no totals, no set-winner books, and no per-game or per-set derivative of any kind. A quote here is the probability that a player WINS THE MATCH. Venues do list tennis derivatives beside the match-winner book — game spreads such as &quot;A (-3.5) vs B (+3.5)&quot; among them — and this API deliberately publishes none of them: a derivative is refused at the mapping step so it can never be served as, or beside, a match-winner price (2026-09-22).
@@ -238,8 +238,8 @@ Each market carries its <code>opening</code> tick. Retention: in-play ticks and 
   -H &quot;Authorization: Bearer twjp_...&quot;</code></pre>
 </section><section class="op" id="getMarketPrices">
 <h3><span class="method">GET</span> <code>/markets/{matchId}/prices</code></h3>
-<p class="summary">Market + recent price ticks per side, newest first (PRO)</p>
-<p class="meta">Plan required: <strong>PRO</strong> &middot; operationId: <code>getMarketPrices</code> &middot; In the spec since <strong>1.0</strong></p>
+<p class="summary">Market and recent price ticks per side, newest first (ULTRA, or a PRO key kept from 30 December 2026)</p>
+<p class="meta">Plan required: <strong>ULTRA</strong> &middot; operationId: <code>getMarketPrices</code> &middot; In the spec since <strong>1.0</strong></p>
 <p>The mapped match-winner market for one match, with its recent price ticks per side, newest first.
 
 404 with <code>error: no_market</code> (since 2026-09-02; <code>match_id</code> and <code>coverage: &quot;none&quot;</code> alongside) when no match-winner market is mapped to the match — a market is mapped only where one is published for that fixture, so a client walking every live match will meet this. A bare <code>not_found</code> means the match id itself does not exist. Every row of <code>GET /matches</code> carries <code>has_market</code>, so a slate can be filtered before any call here. <code>GET /matches/{matchId}</code> answers <code>200</code> for the same match with <code>market</code> and <code>market_price</code> set to <code>null</code> instead, and carries the live score in the same response, so a per-match poll built on the detail route never spends a call on a 404.
@@ -258,8 +258,8 @@ Ids are stable for the life of a match, so one captured before it starts still r
   -H &quot;Authorization: Bearer twjp_...&quot;</code></pre>
 </section><section class="op" id="listMatchPrices">
 <h3><span class="method">GET</span> <code>/matches/{matchId}/prices</code></h3>
-<p class="summary">Bare price ticks of the mapped match-winner market, newest first (PRO)</p>
-<p class="meta">Plan required: <strong>PRO</strong> &middot; operationId: <code>listMatchPrices</code> &middot; In the spec since <strong>1.1.0</strong></p>
+<p class="summary">Bare price ticks of the mapped match-winner market, newest first (ULTRA, or a PRO key kept from 30 December 2026)</p>
+<p class="meta">Plan required: <strong>ULTRA</strong> &middot; operationId: <code>listMatchPrices</code> &middot; In the spec since <strong>1.1.0</strong></p>
 <p>Recent ticks only (no market wrapper). <code>limit</code> caps at 500; <code>minutes</code> bounds the lookback window; <code>cursor</code> pages an older match. 404 <code>no_market</code> when the match exists but has no mapped market (404 <code>not_found</code> for an unknown id).
 
 RETENTION, one rule per kind of tick, as the service runs at present. (1) In-play ticks. We keep a mapped market&#x27;s ticks at full resolution from five minutes before its match went live to five minutes after it completed. They are not thinned and not deleted. This holds for matches live on or after 2026-09-15. (2) In-play ticks before 2026-09-15 are kept, but they had already been thinned to about one tick per five minutes per side. Nothing observed before 2026-08-25 is held. (3) Every other tick: this covers pre-match ticks, ticks after completion and every tick of a match that never went live. We keep every tick for one hour. Up to 24 hours we keep about one per minute per side, and after that about one per five minutes per side. These ticks are deleted after 30 days. (4) The opening tick, the first tick we stored for a mapped market, is never deleted by age. This holds for markets first seen after 02:00 UTC on 2026-08-25. So a match older than 30 days still returns its in-play ticks and its opening tick. A match played before 2026-08-25 returns an empty <code>data</code> list. An empty list is retention, not an error.
